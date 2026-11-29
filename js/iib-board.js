@@ -55,7 +55,7 @@ function showInvestments(){
  reward.textContent='Estimated EMP reward: '+micro(player.rewardMicro)+' EMP';results.append(reward);
  for(const item of player.investments){
   const section=document.createElement('div');section.className='notice';section.style.marginTop='10px';
-  const title=document.createElement('strong');title.textContent=(labels[item.industry]||item.industry)+' · '+(item.kind==='free'?'Free investment':'Purchased IIC');
+  const title=document.createElement('strong');title.textContent=(labels[item.industry]||item.industry)+' · '+(item.kind==='free'?'Free investment':item.kind==='combined'?'Combined IIC investment':'Purchased IIC');
   const details=document.createElement('div');
   details.textContent='Invested: '+micro(item.investedMicro)+' IIC · Withdrawn after fees: '+micro(item.withdrawnMicro)+' IIC · Current value: '+micro(item.valueMicro)+' IIC';
   const result=document.createElement('div'),profit=BigInt(item.profitMicro);
