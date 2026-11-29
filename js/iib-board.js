@@ -198,7 +198,7 @@ async function connectBoardWallet(){
  try{
   await window.MDEAuth.signIn(name);
   // Drop any username query parameter; authentication uses the signed session.
-  location.replace('iib-player-board.html');
+  location.replace('industrial-investment-board.html');
  }catch(error){message(error.message||'Unable to sign in.',true);}
  finally{state.busy=false;render();}
 }
