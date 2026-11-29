@@ -45,6 +45,36 @@ function render(){
  const selected=state.prices[el('industry').value];
  el('quote').textContent=selected?'Industry change this week: '+((Number(selected.priceMicro)/100000000-1)*100).toFixed(2)+'%.':'No current market value.';
 }
+let publicInvestments=null;
+function showInvestments(){
+ const name=el('investments-player').value;
+ const player=publicInvestments?.players?.find(p=>p.username===name);
+ const results=el('investments-results');results.replaceChildren();
+ if(!player)return;
+ const reward=document.createElement('strong');reward.className='iib-reward';
+ reward.textContent='Estimated EMP reward: '+micro(player.rewardMicro)+' EMP';results.append(reward);
+ for(const item of player.investments){
+  const section=document.createElement('div');section.className='notice';section.style.marginTop='10px';
+  const title=document.createElement('strong');title.textContent=(labels[item.industry]||item.industry)+' · '+(item.kind==='free'?'Free investment':item.kind==='combined'?'Combined IIC investment':'Purchased IIC');
+  const details=document.createElement('div');
+  details.textContent='Invested: '+micro(item.investedMicro)+' IIC · Withdrawn after fees: '+micro(item.withdrawnMicro)+' IIC · Current value: '+micro(item.valueMicro)+' IIC';
+  const result=document.createElement('div'),profit=BigInt(item.profitMicro);
+  result.className=profit<0n?'error':'ok';
+  result.textContent='Profit / loss: '+(profit>0n?'+':profit<0n?'-':'')+micro((profit<0n?-profit:profit).toString())+' IIC · Estimated reward: '+micro(item.rewardMicro)+' EMP';
+  section.append(title,details,result);results.append(section);
+ }
+}
+el('investments-player').addEventListener('change',showInvestments);
+el('open-investments').addEventListener('click',async()=>{
+ const dialog=el('investments-dialog'),select=el('investments-player');
+ dialog.showModal();el('investments-status').textContent='Loading players…';el('investments-results').replaceChildren();select.replaceChildren();
+ try{
+  publicInvestments=await api('/investments');
+  for(const p of publicInvestments.players){const option=document.createElement('option');option.value=p.username;option.textContent='@'+p.username;select.append(option);}
+  el('investments-status').textContent=publicInvestments.players.length?'Select a player to see their investments.':'No investments have been made this week.';
+  showInvestments();
+ }catch(_){publicInvestments=null;el('investments-status').textContent='Player investments unavailable. Please try again.';}
+});
 let leaderboardData=null,leaderboardPeriod='current';
 function renderLeaderboard(){
  const current=leaderboardPeriod==='current',board=leaderboardData?.[leaderboardPeriod],rows=el('leaderboardRows');rows.replaceChildren();
