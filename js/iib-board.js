@@ -68,15 +68,15 @@ function renderViewedPlayer(){
  el('account-title').textContent='@'+name+' investment account';
  el('view-player-status').textContent='Viewing @'+name+' · read-only. Return to My account to trade.';
  el('loginStatus').textContent='Public player view';el('boardSignIn').hidden=true;
- el('account').textContent=player?'Current-week investments':'Player investments are unavailable or no longer active this week.';
+ el('account').textContent=player?'Available: '+micro(String(player.availableMicro))+' IIC':'Player investments are unavailable or no longer active this week.';
  el('holdings').replaceChildren();el('freePosition').hidden=true;
  const box=el('liveProfit');box.replaceChildren();box.hidden=!player;
  if(!player)return;
- let loss=0n;
+ let loss=0n,total=BigInt(player.availableMicro||'0');
  const reward=document.createElement('strong');reward.className='iib-reward';reward.textContent='Estimated EMP reward: '+micro(player.rewardMicro)+' EMP';
  const title=document.createElement('strong'),rows=document.createElement('div');
  for(const item of player.investments){
-  const profit=BigInt(item.profitMicro);if(profit<0n)loss-=profit;
+  const profit=BigInt(item.profitMicro);if(profit<0n)loss-=profit;total+=BigInt(item.valueMicro);
   const row=document.createElement('div');row.className='row';
   const left=document.createElement('span');left.textContent=(labels[item.industry]||item.industry)+' · '+(item.kind==='free'?'Free':item.kind==='combined'?'Combined':'Purchased');
   const right=document.createElement('span');right.textContent='Current '+micro(item.valueMicro)+' IIC · '+(profit>0n?'+':profit<0n?'-':'')+micro((profit<0n?-profit:profit).toString())+' IIC · '+micro(item.rewardMicro)+' EMP';
@@ -84,8 +84,9 @@ function renderViewedPlayer(){
   const detail=document.createElement('small');detail.textContent='Invested: '+micro(item.investedMicro)+' IIC · Withdrawn after fees: '+micro(item.withdrawnMicro)+' IIC';rows.append(detail);
  }
  title.className=loss>0n?'error':'ok';title.textContent='Loss in losing investments: '+micro(loss.toString())+' IIC';
- const hint=document.createElement('small');hint.textContent='Estimated at current published values. Available cash is not included in this public view.';
- box.append(reward,title,rows,hint);
+ const totalLine=document.createElement('div');totalLine.textContent='Total current value: '+micro(total.toString())+' IIC';
+ const hint=document.createElement('small');hint.textContent='Estimated at current published values; the final reward is calculated at the weekly reset.';
+ box.append(reward,title,totalLine,rows,hint);
 }
 el('view-player').addEventListener('change',()=>{
  state.viewPlayer=el('view-player').value;
