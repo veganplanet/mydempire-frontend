@@ -41,6 +41,9 @@ function render(){
  el('investFree').hidden=!state.separateFree;
  el('purchase').disabled=!ready||!state.purchase?.enabled||!!localStorage.getItem(key('payment'));
  el('claim').disabled=!signed||state.busy||viewing||state.eligible!==true;
+ el('walletPurchase').disabled=!ready||!!localStorage.getItem(key('walletPurchase'));
+ el('retryWalletPurchase').hidden=!signed||!localStorage.getItem(key('walletPurchase'));
+ el('retryWalletPurchase').disabled=!ready;
  el('retryTrade').hidden=viewing||!signed||!sessionStorage.getItem(key('order'));
  const selected=state.prices[el('industry').value];
  el('quote').textContent=selected?'Industry change this week: '+((Number(selected.priceMicro)/100000000-1)*100).toFixed(2)+'%.':'No current market value.';
@@ -127,6 +130,7 @@ async function refresh(){
  state.eligible=null;state.account=null;state.positions=[];state.dashboardPrices={};el('holdings').replaceChildren();
  el('liveProfit').hidden=true;el('liveProfit').textContent='';
  if(username()){
+  try{const wallet=await api('/wallet-hive');el('walletHiveBalance').textContent='Wallet HIVE: '+wallet.balance+' HIVE';}catch(_){el('walletHiveBalance').textContent='Wallet HIVE balance unavailable.';}
   try{const eligibility=await api('/eligibility');state.eligible=eligibility.eligible===true;}catch(_){state.eligible=null;}
   try{
    const data=await api('/dashboard');const d=data.dashboard;state.account=d?.account||null;state.separateFree=!!d?.separateFree;state.freePosition=d?.freePosition||null;state.positions=d?.positions||[];state.dashboardPrices=Object.fromEntries((d?.prices||[]).map(p=>[p.industry,p]));
@@ -184,7 +188,7 @@ async function refresh(){
    }
   }catch(e){el('account').textContent='Account unavailable. Please refresh.';}
   const pending=localStorage.getItem(key('payment'));if(pending&&pending!=='unknown')el('txid').value=pending;
- }else el('account').textContent='Sign in to view your IIC and holdings.';
+ }else {el('account').textContent='Sign in to view your IIC and holdings.';el('walletHiveBalance').textContent='Wallet HIVE: sign in to view';}
  render();renderViewedPlayer();
 }
 async function run(fn){if(state.busy||state.viewPlayer||state.eligible!==true)return;state.busy=true;render();try{await fn();}catch(e){message(e.message||'Request failed.',true);}finally{state.busy=false;render();}}
@@ -216,6 +220,27 @@ async function claim(txId){
  localStorage.removeItem(key('payment'));message('HIVE payment credited to your IIC account.');await refresh();
 }
 el('claim').onclick=()=>run(async()=>{await claim(el('txid').value.trim().toLowerCase());});
+async function finishWalletPurchase(saved){
+ try{
+  await api('/wallet-purchase',{method:'POST',body:JSON.stringify(saved)});
+  localStorage.removeItem(key('walletPurchase'));message('Wallet HIVE purchase credited to your IIC account.');await refresh();
+ }catch(e){
+  if(e.status===400||e.status===403)localStorage.removeItem(key('walletPurchase'));
+  throw Error(e.message+(e.status===400||e.status===403?'':' Retry the same purchase to check the result.'));
+ }
+}
+el('walletPurchase').onclick=()=>run(async()=>{
+ if(localStorage.getItem(key('walletPurchase')))throw Error('Retry the pending Wallet HIVE purchase first.');
+ const amount=el('hiveAmount').value.trim();
+ if(!/^[1-9][0-9]{0,5}$/.test(amount)||Number(amount)>100000)throw Error('Enter a positive whole HIVE amount.');
+ if(!crypto.randomUUID)throw Error('Secure purchase IDs are unavailable in this browser.');
+ const saved={hiveAmount:amount,requestId:crypto.randomUUID()};
+ localStorage.setItem(key('walletPurchase'),JSON.stringify(saved));await finishWalletPurchase(saved);
+});
+el('retryWalletPurchase').onclick=()=>run(async()=>{
+ const pending=localStorage.getItem(key('walletPurchase'));if(!pending)throw Error('No pending Wallet HIVE purchase.');
+ await finishWalletPurchase(JSON.parse(pending));
+});
 el('purchase').onclick=()=>run(async()=>{
  if(!window.hive_keychain)throw Error('Install or enable Hive Keychain first.');
  if(localStorage.getItem(key('payment')))throw Error('A previous payment needs to be credited first.');
