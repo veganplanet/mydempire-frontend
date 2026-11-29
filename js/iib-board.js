@@ -4,7 +4,7 @@ const base=(location.hostname==='localhost'||location.hostname==='127.0.0.1'?'ht
 const ids=['food','textile','pharma','chemical','supermarket'];
 const labels={food:'🌾 Food',textile:'🧵 Textile',pharma:'💊 Pharma',chemical:'⚗️ Chemical',supermarket:'🛒 Supermarket'};
 const el=id=>document.getElementById(id);
-const state={viewPlayer:'',active:false,weekId:null,account:null,prices:{},purchase:null,busy:false,separateFree:false,freePosition:null,positions:[],dashboardPrices:{}};
+const state={eligible:null,viewPlayer:'',active:false,weekId:null,account:null,prices:{},purchase:null,busy:false,separateFree:false,freePosition:null,positions:[],dashboardPrices:{}};
 function username(){return window.MDEAuth?.getUsername()||'';}
 function key(kind){return 'myd_iib_'+kind+'_'+username();}
 function message(text,error){el('message').textContent=text;el('message').className=error?'error':'ok';}
@@ -28,8 +28,8 @@ function render(){
   const price=document.createElement('span');price.textContent=state.prices[id]?((Number(state.prices[id].priceMicro)/100000000-1)*100).toFixed(2)+'% this week':'Awaiting update';
   box.append(title,price);root.append(box);
  }
- const signed=!!username(),viewing=!!state.viewPlayer,ready=state.active&&signed&&!state.busy&&!viewing;
- el('loginStatus').textContent=signed?'Signed in as @'+username():'Sign in with Hive Keychain to invest.';
+ const signed=!!username(),viewing=!!state.viewPlayer,ready=state.active&&signed&&state.eligible===true&&!state.busy&&!viewing;
+ el('loginStatus').textContent=signed?(state.eligible===false?'Signed in as @'+username()+' · Read-only: 1,000 EP/day is needed to participate.':state.eligible===null?'Signed in as @'+username()+' · Checking eligibility…':'Signed in as @'+username()):'Read-only view. Sign in with Hive Keychain to participate.';
  el('boardSignIn').hidden=signed;
  el('boardSignIn').disabled=state.busy;
  el('enroll').disabled=!ready||!!state.account;
@@ -40,7 +40,7 @@ function render(){
  el('investFree').disabled=!ready||!state.account||!state.separateFree||!!state.freePosition||String(state.account.freeGrantMicro)!=='1000000000';
  el('investFree').hidden=!state.separateFree;
  el('purchase').disabled=!ready||!state.purchase?.enabled||!!localStorage.getItem(key('payment'));
- el('claim').disabled=!signed||state.busy||viewing;
+ el('claim').disabled=!signed||state.busy||viewing||state.eligible!==true;
  el('retryTrade').hidden=viewing||!signed||!sessionStorage.getItem(key('order'));
  const selected=state.prices[el('industry').value];
  el('quote').textContent=selected?'Industry change this week: '+((Number(selected.priceMicro)/100000000-1)*100).toFixed(2)+'%.':'No current market value.';
@@ -124,9 +124,10 @@ async function refresh(){
   el('week').textContent=market.week?'Week ends '+new Date(market.week.endsAt).toUTCString():'';
  }catch(e){state.active=false;state.prices={};el('status').textContent='Market data unavailable.';}
  try{state.purchase=await api('/purchase-options');}catch(e){state.purchase=null;}
- state.account=null;state.positions=[];state.dashboardPrices={};el('holdings').replaceChildren();
+ state.eligible=null;state.account=null;state.positions=[];state.dashboardPrices={};el('holdings').replaceChildren();
  el('liveProfit').hidden=true;el('liveProfit').textContent='';
  if(username()){
+  try{const eligibility=await api('/eligibility');state.eligible=eligibility.eligible===true;}catch(_){state.eligible=null;}
   try{
    const data=await api('/dashboard');const d=data.dashboard;state.account=d?.account||null;state.separateFree=!!d?.separateFree;state.freePosition=d?.freePosition||null;state.positions=d?.positions||[];state.dashboardPrices=Object.fromEntries((d?.prices||[]).map(p=>[p.industry,p]));
    const freeBox=el('freePosition');freeBox.hidden=!state.separateFree;if(state.separateFree)freeBox.textContent=state.freePosition?'Free investment: '+(labels[state.freePosition.industry]||state.freePosition.industry)+' · '+micro(state.freePosition.valueMicro)+' IIC · '+micro(state.freePosition.rewardMicro)+' EMP estimated · locked until reset':'Free IIC: '+(state.account?.freeGrantMicro==='1000000000'?'1,000 available to invest in one industry':'not yet allocated');
@@ -186,7 +187,7 @@ async function refresh(){
  }else el('account').textContent='Sign in to view your IIC and holdings.';
  render();renderViewedPlayer();
 }
-async function run(fn){if(state.busy||state.viewPlayer)return;state.busy=true;render();try{await fn();}catch(e){message(e.message||'Request failed.',true);}finally{state.busy=false;render();}}
+async function run(fn){if(state.busy||state.viewPlayer||state.eligible!==true)return;state.busy=true;render();try{await fn();}catch(e){message(e.message||'Request failed.',true);}finally{state.busy=false;render();}}
 el('maxInvest').onclick=()=>{if(state.account)el('units').value=exactMicro(BigInt(state.account.cashMicro));};
 el('maxWithdraw').onclick=()=>{el('units').value=exactMicro(maxWithdraw());};
 el('refresh').onclick=()=>{if(!state.busy)void refresh();};
