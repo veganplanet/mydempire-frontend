@@ -4,7 +4,7 @@ const base=(location.hostname==='localhost'||location.hostname==='127.0.0.1'?'ht
 const ids=['food','textile','pharma','chemical','supermarket'];
 const labels={food:'🌾 Food',textile:'🧵 Textile',pharma:'💊 Pharma',chemical:'⚗️ Chemical',supermarket:'🛒 Supermarket'};
 const el=id=>document.getElementById(id);
-const state={active:false,weekId:null,account:null,prices:{},purchase:null,busy:false,separateFree:false,freePosition:null,positions:[],dashboardPrices:{}};
+const state={viewPlayer:'',active:false,weekId:null,account:null,prices:{},purchase:null,busy:false,separateFree:false,freePosition:null,positions:[],dashboardPrices:{}};
 function username(){return window.MDEAuth?.getUsername()||'';}
 function key(kind){return 'myd_iib_'+kind+'_'+username();}
 function message(text,error){el('message').textContent=text;el('message').className=error?'error':'ok';}
@@ -28,7 +28,7 @@ function render(){
   const price=document.createElement('span');price.textContent=state.prices[id]?((Number(state.prices[id].priceMicro)/100000000-1)*100).toFixed(2)+'% this week':'Awaiting update';
   box.append(title,price);root.append(box);
  }
- const signed=!!username(),ready=state.active&&signed&&!state.busy;
+ const signed=!!username(),viewing=!!state.viewPlayer,ready=state.active&&signed&&!state.busy&&!viewing;
  el('loginStatus').textContent=signed?'Signed in as @'+username():'Sign in with Hive Keychain to invest.';
  el('boardSignIn').hidden=signed;
  el('boardSignIn').disabled=state.busy;
@@ -40,40 +40,58 @@ function render(){
  el('investFree').disabled=!ready||!state.account||!state.separateFree||!!state.freePosition||String(state.account.freeGrantMicro)!=='1000000000';
  el('investFree').hidden=!state.separateFree;
  el('purchase').disabled=!ready||!state.purchase?.enabled||!!localStorage.getItem(key('payment'));
- el('claim').disabled=!signed||state.busy;
- el('retryTrade').hidden=!signed||!sessionStorage.getItem(key('order'));
+ el('claim').disabled=!signed||state.busy||viewing;
+ el('retryTrade').hidden=viewing||!signed||!sessionStorage.getItem(key('order'));
  const selected=state.prices[el('industry').value];
  el('quote').textContent=selected?'Industry change this week: '+((Number(selected.priceMicro)/100000000-1)*100).toFixed(2)+'%.':'No current market value.';
 }
 let publicInvestments=null;
-function showInvestments(){
- const name=el('investments-player').value;
- const player=publicInvestments?.players?.find(p=>p.username===name);
- const results=el('investments-results');results.replaceChildren();
- if(!player)return;
- const reward=document.createElement('strong');reward.className='iib-reward';
- reward.textContent='Estimated EMP reward: '+micro(player.rewardMicro)+' EMP';results.append(reward);
- for(const item of player.investments){
-  const section=document.createElement('div');section.className='notice';section.style.marginTop='10px';
-  const title=document.createElement('strong');title.textContent=(labels[item.industry]||item.industry)+' · '+(item.kind==='free'?'Free investment':item.kind==='combined'?'Combined IIC investment':'Purchased IIC');
-  const details=document.createElement('div');
-  details.textContent='Invested: '+micro(item.investedMicro)+' IIC · Withdrawn after fees: '+micro(item.withdrawnMicro)+' IIC · Current value: '+micro(item.valueMicro)+' IIC';
-  const result=document.createElement('div'),profit=BigInt(item.profitMicro);
-  result.className=profit<0n?'error':'ok';
-  result.textContent='Profit / loss: '+(profit>0n?'+':profit<0n?'-':'')+micro((profit<0n?-profit:profit).toString())+' IIC · Estimated reward: '+micro(item.rewardMicro)+' EMP';
-  section.append(title,details,result);results.append(section);
- }
-}
-el('investments-player').addEventListener('change',showInvestments);
-el('open-investments').addEventListener('click',async()=>{
- const dialog=el('investments-dialog'),select=el('investments-player');
- dialog.showModal();el('investments-status').textContent='Loading players…';el('investments-results').replaceChildren();select.replaceChildren();
+async function refreshPlayers(){
+ const select=el('view-player'),chosen=state.viewPlayer;
  try{
-  publicInvestments=await api('/investments');
-  for(const p of publicInvestments.players){const option=document.createElement('option');option.value=p.username;option.textContent='@'+p.username;select.append(option);}
-  el('investments-status').textContent=publicInvestments.players.length?'Select a player to see their investments.':'No investments have been made this week.';
-  showInvestments();
- }catch(_){publicInvestments=null;el('investments-status').textContent='Player investments unavailable. Please try again.';}
+  const data=await api('/investments');publicInvestments=data;
+  select.replaceChildren();
+  const own=document.createElement('option');own.value='';own.textContent=username()?'My account (@'+username()+')':'My account';select.append(own);
+  for(const p of data.players||[]){
+   if(p.username===username())continue;
+   const option=document.createElement('option');option.value=p.username;option.textContent='@'+p.username;select.append(option);
+  }
+  if(chosen&&!Array.from(select.options).some(o=>o.value===chosen)){
+   const option=document.createElement('option');option.value=chosen;option.textContent='@'+chosen;select.append(option);
+  }
+  select.value=chosen;
+ }catch(_){publicInvestments=null;}
+}
+function renderViewedPlayer(){
+ if(!state.viewPlayer)return;
+ const name=state.viewPlayer,player=publicInvestments?.players?.find(p=>p.username===name);
+ el('account-title').textContent='@'+name+' investment account';
+ el('view-player-status').textContent='Viewing @'+name+' · read-only. Return to My account to trade.';
+ el('loginStatus').textContent='Public player view';el('boardSignIn').hidden=true;
+ el('account').textContent=player?'Available: '+micro(String(player.availableMicro))+' IIC':'Player investments are unavailable or no longer active this week.';
+ el('holdings').replaceChildren();el('freePosition').hidden=true;
+ const box=el('liveProfit');box.replaceChildren();box.hidden=!player;
+ if(!player)return;
+ let loss=0n,total=BigInt(player.availableMicro||'0');
+ const reward=document.createElement('strong');reward.className='iib-reward';reward.textContent='Estimated EMP reward: '+micro(player.rewardMicro)+' EMP';
+ const title=document.createElement('strong'),rows=document.createElement('div');
+ for(const item of player.investments){
+  const profit=BigInt(item.profitMicro);if(profit<0n)loss-=profit;total+=BigInt(item.valueMicro);
+  const row=document.createElement('div');row.className='row';
+  const left=document.createElement('span');left.textContent=(labels[item.industry]||item.industry)+' · '+(item.kind==='free'?'Free':item.kind==='combined'?'Combined':'Purchased');
+  const right=document.createElement('span');right.textContent='Current '+micro(item.valueMicro)+' IIC · '+(profit>0n?'+':profit<0n?'-':'')+micro((profit<0n?-profit:profit).toString())+' IIC · '+micro(item.rewardMicro)+' EMP';
+  row.append(left,right);rows.append(row);
+  const detail=document.createElement('small');detail.textContent='Invested: '+micro(item.investedMicro)+' IIC · Withdrawn after fees: '+micro(item.withdrawnMicro)+' IIC';rows.append(detail);
+ }
+ title.className=loss>0n?'error':'ok';title.textContent='Loss in losing investments: '+micro(loss.toString())+' IIC';
+ const totalLine=document.createElement('div');totalLine.textContent='Total current value: '+micro(total.toString())+' IIC';
+ const hint=document.createElement('small');hint.textContent='Estimated at current published values; the final reward is calculated at the weekly reset.';
+ box.append(reward,title,totalLine,rows,hint);
+}
+el('view-player').addEventListener('change',()=>{
+ state.viewPlayer=el('view-player').value;
+ if(!state.viewPlayer){el('account-title').textContent='Your investment account';el('view-player-status').textContent='Your account is selected.';void refresh();return;}
+ render();renderViewedPlayer();
 });
 let leaderboardData=null,leaderboardPeriod='current';
 function renderLeaderboard(){
@@ -97,6 +115,7 @@ el('leaderboardCurrent').onclick=()=>{leaderboardPeriod='current';renderLeaderbo
 el('leaderboardPrevious').onclick=()=>{leaderboardPeriod='previous';renderLeaderboard();};
 async function refresh(){
  void refreshLeaderboard();
+ await refreshPlayers();
  try{
   const market=await api('/market');
   state.active=market.active===true;state.weekId=market.week?.id||null;
@@ -165,12 +184,12 @@ async function refresh(){
   }catch(e){el('account').textContent='Account unavailable. Please refresh.';}
   const pending=localStorage.getItem(key('payment'));if(pending&&pending!=='unknown')el('txid').value=pending;
  }else el('account').textContent='Sign in to view your IIC and holdings.';
- render();
+ render();renderViewedPlayer();
 }
-async function run(fn){if(state.busy)return;state.busy=true;render();try{await fn();}catch(e){message(e.message||'Request failed.',true);}finally{state.busy=false;render();}}
+async function run(fn){if(state.busy||state.viewPlayer)return;state.busy=true;render();try{await fn();}catch(e){message(e.message||'Request failed.',true);}finally{state.busy=false;render();}}
 el('maxInvest').onclick=()=>{if(state.account)el('units').value=exactMicro(BigInt(state.account.cashMicro));};
 el('maxWithdraw').onclick=()=>{el('units').value=exactMicro(maxWithdraw());};
-el('refresh').onclick=()=>run(refresh);
+el('refresh').onclick=()=>{if(!state.busy)void refresh();};
 el('industry').onchange=render;
 el('enroll').onclick=()=>run(async()=>{await api('/enroll',{method:'POST',body:'{}'});message('Enrollment complete.');await refresh();});
 async function sendOrder(order){
