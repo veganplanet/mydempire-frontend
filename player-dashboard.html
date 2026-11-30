@@ -1406,10 +1406,6 @@ font-weight:900;
       <div id="daily-empire-report-status" class="status-text">Loading report...</div>
       <button id="daily-empire-report-publish" class="primary-button" type="button" disabled>Publish on Hive + Claim 5 EMP + 1 AP</button>
     </div>
-    <div class="daily-empire-report-art">
-      <img id="daily-empire-report-image" alt="Branded Daily Empire Report" hidden />
-      <div id="daily-empire-report-image-placeholder">Your branded report image will appear here.</div>
-    </div>
   </div>
   <a id="daily-empire-report-hive-link" class="daily-empire-report-link" href="#" target="_blank" rel="noopener" hidden>View Report on Hive ↗</a>
 </section>
@@ -2335,7 +2331,7 @@ let seasonHistoryIndex = 0;
           statusEl.textContent = "Writ pack availability is temporarily unavailable.";
         }
       }
-      const dailyEmpireReportState = { report: null, imageUrl: "", publishing: false };
+      const dailyEmpireReportState = { report: null, publishing: false };
 
       function setDailyEmpireReportStatus(message) {
         const status = document.getElementById("daily-empire-report-status");
@@ -2360,8 +2356,6 @@ let seasonHistoryIndex = 0;
         dailyEmpireReportState.report = report;
         const dateEl = document.getElementById("daily-empire-report-date");
         const list = document.getElementById("daily-empire-report-activities");
-        const image = document.getElementById("daily-empire-report-image");
-        const placeholder = document.getElementById("daily-empire-report-image-placeholder");
         const publish = document.getElementById("daily-empire-report-publish");
         const hiveLink = document.getElementById("daily-empire-report-hive-link");
         if (dateEl) dateEl.textContent = `Previous UTC day: ${report.report_date}`;
@@ -2374,12 +2368,6 @@ let seasonHistoryIndex = 0;
           });
           if (!list.children.length) list.innerHTML = "<li>No important activity was recorded.</li>";
         }
-        dailyEmpireReportState.imageUrl = report.image_url || apiUrl(`/daily-empire-report/image/${encodeURIComponent(report.image_token)}.png`);
-        if (image) {
-          image.src = dailyEmpireReportState.imageUrl;
-          image.hidden = false;
-        }
-        if (placeholder) placeholder.hidden = true;
                 if (report.claim?.hive_author && report.claim?.hive_permlink) {
           if (publish) publish.disabled = true;
           void showDailyEmpireReportHiveLink(
@@ -2514,7 +2502,7 @@ function requestHiveComment(username, title, body, parent) {
           const report = dailyEmpireReportState.report;
           const parent = await getLatestSnapsContainer();
           const activityText = (report.activities || []).map((item) => `- ${item.activity_type}: ${item.description}`).join("\n") || "- No important activity recorded.";
-          const body = `## MydEmpire Daily Empire Report\n\n**UTC date:** ${report.report_date}\n\n${activityText}\n\n![Daily Empire Report](${dailyEmpireReportState.imageUrl})\n\n🎮 Play MydEmpire: https://www.mydempire.com\n\n#mydempire #hivegame #web3game #hive\n\n${report.marker}`;
+          const body = `## MydEmpire Daily Empire Report\n\n**UTC date:** ${report.report_date}\n\n${activityText}\n\n🎮 Play MydEmpire: https://www.mydempire.com\n\n#mydempire #hivegame #web3game #hive\n\n${report.marker}`;
           const published = await requestHiveComment(report.username, `Daily Empire Report — ${report.report_date}`, body, parent);
           setDailyEmpireReportStatus("Comment broadcast. Verifying it on Hive...");
           const verified = await verifyDailyEmpireComment(report.username, published.permlink, report.marker);
