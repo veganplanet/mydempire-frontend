@@ -1,6 +1,6 @@
 /* Dashboard overview: read-only status from the existing game endpoints. */
 (() => {
-  const state = { username: '', condition: null, spins: null, goods: null, goodsReadyAt: null, operation: null, loading: false, checked: false, errors: false, lastLoad: 0 };
+  const state = { username: '', condition: null, maintenanceAttention: 0, spins: null, goods: null, goodsReadyAt: null, operation: null, loading: false, checked: false, errors: false, lastLoad: 0 };
   const el = id => document.getElementById(id);
   const userParam = () => encodeURIComponent(state.username);
   const hub = tab => `empire-hub.html?tab=${tab}&user=${userParam()}`;
@@ -25,6 +25,9 @@
     if (!list) return;
     list.replaceChildren();
     const actions = [];
+    if (state.maintenanceAttention > 0) {
+      actions.push([`🏭 ${state.maintenanceAttention} ${state.maintenanceAttention === 1 ? 'factory needs' : 'factories need'} attention — review`, '#factories']);
+    }
     if (['cluttered', 'infested'].includes(String(state.condition).toLowerCase())) {
       actions.push([`🐀 Warehouse ${String(state.condition).toLowerCase()} — inspect`, hub('rats')]);
     }
@@ -32,7 +35,14 @@
     if (Number.isFinite(end) && end <= Date.now()) actions.push(['📦 Operation ready to collect', hub('operations')]);
     if (state.goods?.playerClaimReady && Number(state.goods.readyFactoryCount) > 0) actions.push(['🏭 Goods ready to claim', goodsLink()]);
     if (Number(state.spins) > 0) actions.push([`🎡 ${state.spins} wheel ${state.spins === 1 ? 'spin' : 'spins'} available`, hub('activity')]);
-    actions.slice(0, 3).forEach(([label, href]) => addLink(list, label, href));
+    actions.slice(0, 3).forEach(([label, href]) => {
+      addLink(list, label, href);
+      if (href === '#factories') list.lastChild.addEventListener('click', event => {
+        event.preventDefault();
+        if (typeof setActiveTab === 'function') setActiveTab('lands');
+        document.querySelector('[data-tab-panel="lands"]')?.scrollIntoView({behavior: 'smooth', block: 'start'});
+      });
+    });
     if (actions.length > 3) {
       const extra = document.createElement('span');
       extra.textContent = `+${actions.length - 3} more ready`;
@@ -88,9 +98,10 @@
     state.checked = true;
     render();
   }
-  window.empireTodaySetSummary = ({condition, ep, username}) => {
+  window.empireTodaySetSummary = ({condition, ep, username, maintenanceAttention}) => {
     state.username = String(username || '').replace('@', '').trim().toLowerCase();
     state.condition = condition;
+    state.maintenanceAttention = Math.max(0, Number(maintenanceAttention) || 0);
     showGoal(Number(ep));
     render();
     loadStatuses();
