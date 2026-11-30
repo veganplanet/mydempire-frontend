@@ -32,7 +32,7 @@ function render(){
  el('loginStatus').textContent=signed?(state.eligible===false?'Signed in as @'+username()+' · Read-only: 1,000 EP/day is needed to participate.':state.eligible===null?'Signed in as @'+username()+' · Checking eligibility…':'Signed in as @'+username()):'Read-only view. Sign in with Hive Keychain to participate.';
  el('boardSignIn').hidden=signed;
  el('boardSignIn').disabled=state.busy;
- el('enroll').disabled=!ready||!!state.account;
+ el('enroll').disabled=!ready||BigInt(state.account?.freeGrantMicro||'0')>0n;
  el('buy').disabled=!ready||!state.account;
  el('sell').disabled=!ready||!state.account;
  el('maxInvest').disabled=!ready||!state.account||BigInt(state.account.cashMicro||'0')===0n;
