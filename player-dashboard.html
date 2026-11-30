@@ -31,6 +31,20 @@
         .player-dashboard-page .empire-today-row .crate-cost, .player-dashboard-page .empire-today-row .crate-badge { white-space: nowrap; }
         .player-dashboard-page .empire-today-row .crate-badge { padding: 7px 10px; }
       }
+      .player-dashboard-page .culture-iib-row { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) !important; }
+      .player-dashboard-page .culture-iib-row > .dashboard-feature-card { min-width: 0 !important; }
+      .dashboard-iib-card { display: flex; flex-direction: column; padding: 18px; border: 1px solid #a5b4fc; border-radius: 18px; background: linear-gradient(135deg,#f5f3ff,#e8efff); color: #25336b; }
+      .dashboard-iib-title { font-size: 15px; font-weight: 900; margin-bottom: 10px; }
+      .dashboard-iib-status, .dashboard-iib-note { font-size: 13px; line-height: 1.45; }
+      .dashboard-iib-values { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; }
+      .dashboard-iib-values[hidden], .dashboard-iib-note[hidden] { display: none; }
+      .dashboard-iib-values div { padding: 10px; background: rgba(255,255,255,.8); border: 1px solid #d9e0ff; border-radius: 10px; min-width: 0; }
+      .dashboard-iib-values span { display: block; color: #526384; font-size: 11px; font-weight: 800; }
+      .dashboard-iib-values strong { display: block; margin-top: 4px; font-size: 14px; overflow-wrap: anywhere; }
+      .dashboard-iib-note { color: #526384; margin: 10px 0; }
+      .dashboard-iib-link { display: inline-block; margin-top: auto; padding-top: 10px; color: #2849a0; text-decoration: none; font-weight: 900; font-size: 13px; }
+      .dashboard-iib-link:hover { text-decoration: underline; }
+      @media (max-width: 760px) { .player-dashboard-page .culture-iib-row { grid-template-columns: 1fr !important; } }
       .daily-empire-report { margin: 16px 0; padding: 22px; border: 1px solid #c9d6d5; border-radius: 14px; background: linear-gradient(135deg, #f7f3ea, #e4f1ef); color: #102a43; }
       .daily-empire-report-header, .daily-empire-report-grid { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; }
       .daily-empire-report-kicker { color: #0b7285; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; }
@@ -679,6 +693,145 @@
     <div id="empire-goal-value" class="empire-goal-value"></div>
   </div>
 </div>
+        <!-- ===== EMPIRE CULTURE + IIB ROW ===== -->
+<div
+  class="overview-block dashboard-feature-row culture-iib-row"
+  style="margin-bottom: 16px; align-items: stretch;"
+>
+  <!-- 🏛 Empire Culture Spotlight -->
+  <div
+    class="dashboard-feature-card"
+    style="
+      flex:1;
+      min-width:280px;
+      border:1px solid #facc15;
+      background:linear-gradient(135deg,#fffbeb 0%,#fef3c7 100%);
+      border-radius:18px;
+      padding:18px;
+      box-shadow:0 10px 22px rgba(245,158,11,0.12);
+    "
+  >
+    <div style="font-size:15px;font-weight:900;color:#78350f;margin-bottom:8px;">
+      🏛 Empire Culture Spotlight
+    </div>
+
+    <div
+      id="culture-spotlight-empty"
+      style="font-size:13px;color:#92400e;font-weight:700;line-height:1.5;"
+    >
+      Loading creative factory names...
+    </div>
+
+    <div id="culture-spotlight-content" style="display:none;">
+      <div
+        id="culture-spotlight-name"
+        style="
+          font-size:22px;
+          font-weight:900;
+          color:#111827;
+          margin:8px 0 6px;
+          line-height:1.2;
+        "
+      >
+        Factory Name
+      </div>
+
+      <div
+        id="culture-spotlight-owner"
+        style="font-size:13px;color:#78350f;font-weight:800;margin-bottom:8px;"
+      >
+        @player • Industry Factory
+      </div>
+
+      <div
+        id="culture-spotlight-votes"
+        style="font-size:13px;color:#92400e;font-weight:800;margin-bottom:12px;"
+      >
+        Votes this week: 0
+      </div>
+
+      <div style="display:flex;gap:10px;flex-wrap:wrap;">
+        <button
+          id="culture-like-btn"
+          type="button"
+          style="
+            padding:8px 12px;
+            border-radius:10px;
+            border:1px solid #d97706;
+            background:#f59e0b;
+            color:#ffffff;
+            font-weight:900;
+            cursor:pointer;
+          "
+        >
+          👍 Like
+        </button>
+<button
+  id="culture-prev-btn"
+  type="button"
+  style="
+    padding:8px 12px;
+    border-radius:10px;
+    border:1px solid #f59e0b;
+    background:#ffffff;
+    color:#92400e;
+    font-weight:900;
+    cursor:pointer;
+  "
+>
+  ← Back
+</button>
+        <button
+          id="culture-next-btn"
+          type="button"
+          style="
+            padding:8px 12px;
+            border-radius:10px;
+            border:1px solid #f59e0b;
+            background:#ffffff;
+            color:#92400e;
+            font-weight:900;
+            cursor:pointer;
+          "
+        >
+          Next →
+        </button>
+        <a
+  href="empire-hub.html?tab=culture"
+  style="
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    padding:8px 12px;
+    border-radius:10px;
+    border:1px solid #d97706;
+    background:#ffffff;
+    color:#92400e;
+    font-weight:900;
+    text-decoration:none;
+    cursor:pointer;
+  "
+>
+  🏛 Open Empire Culture
+</a>
+      </div>
+    </div>
+  </div>
+
+  <!-- Imperial Investment Board summary -->
+  <section class="dashboard-feature-card dashboard-iib-card" aria-labelledby="dashboard-iib-title">
+    <div id="dashboard-iib-title" class="dashboard-iib-title">📈 Imperial Investment Board</div>
+    <div id="dashboard-iib-status" class="dashboard-iib-status" role="status">Loading investment summary…</div>
+    <div id="dashboard-iib-values" class="dashboard-iib-values" hidden>
+      <div><span>Portfolio value</span><strong id="dashboard-iib-total">—</strong></div>
+      <div><span>Weekly profit / loss</span><strong id="dashboard-iib-change">—</strong></div>
+      <div><span>Estimated EMP reward</span><strong id="dashboard-iib-reward">—</strong></div>
+      <div><span>Week ends</span><strong id="dashboard-iib-end">—</strong></div>
+    </div>
+    <p id="dashboard-iib-note" class="dashboard-iib-note" hidden>Estimate may change before the weekly reset.</p>
+    <a class="dashboard-iib-link" href="industrial-investment-board.html">Open Investment Board →</a>
+  </section>
+</div>
 <div class="herald-event-banner">
   <div>
     <div class="herald-event-kicker">
@@ -1080,217 +1233,6 @@
           </section>
         </div>
 
-        <!-- ===== EMPIRE CULTURE + MAINTENANCE ROW ===== -->
-<div
-  class="overview-block dashboard-feature-row"
-  style="margin-bottom: 16px; align-items: stretch;"
->
-  <!-- 🏛 Empire Culture Spotlight -->
-  <div
-    class="dashboard-feature-card"
-    style="
-      flex:1;
-      min-width:280px;
-      border:1px solid #facc15;
-      background:linear-gradient(135deg,#fffbeb 0%,#fef3c7 100%);
-      border-radius:18px;
-      padding:18px;
-      box-shadow:0 10px 22px rgba(245,158,11,0.12);
-    "
-  >
-    <div style="font-size:15px;font-weight:900;color:#78350f;margin-bottom:8px;">
-      🏛 Empire Culture Spotlight
-    </div>
-
-    <div
-      id="culture-spotlight-empty"
-      style="font-size:13px;color:#92400e;font-weight:700;line-height:1.5;"
-    >
-      Loading creative factory names...
-    </div>
-
-    <div id="culture-spotlight-content" style="display:none;">
-      <div
-        id="culture-spotlight-name"
-        style="
-          font-size:22px;
-          font-weight:900;
-          color:#111827;
-          margin:8px 0 6px;
-          line-height:1.2;
-        "
-      >
-        Factory Name
-      </div>
-
-      <div
-        id="culture-spotlight-owner"
-        style="font-size:13px;color:#78350f;font-weight:800;margin-bottom:8px;"
-      >
-        @player • Industry Factory
-      </div>
-
-      <div
-        id="culture-spotlight-votes"
-        style="font-size:13px;color:#92400e;font-weight:800;margin-bottom:12px;"
-      >
-        Votes this week: 0
-      </div>
-
-      <div style="display:flex;gap:10px;flex-wrap:wrap;">
-        <button
-          id="culture-like-btn"
-          type="button"
-          style="
-            padding:8px 12px;
-            border-radius:10px;
-            border:1px solid #d97706;
-            background:#f59e0b;
-            color:#ffffff;
-            font-weight:900;
-            cursor:pointer;
-          "
-        >
-          👍 Like
-        </button>
-<button
-  id="culture-prev-btn"
-  type="button"
-  style="
-    padding:8px 12px;
-    border-radius:10px;
-    border:1px solid #f59e0b;
-    background:#ffffff;
-    color:#92400e;
-    font-weight:900;
-    cursor:pointer;
-  "
->
-  ← Back
-</button>
-        <button
-          id="culture-next-btn"
-          type="button"
-          style="
-            padding:8px 12px;
-            border-radius:10px;
-            border:1px solid #f59e0b;
-            background:#ffffff;
-            color:#92400e;
-            font-weight:900;
-            cursor:pointer;
-          "
-        >
-          Next →
-        </button>
-        <a
-  href="empire-hub.html?tab=culture"
-  style="
-    display:inline-flex;
-    align-items:center;
-    justify-content:center;
-    padding:8px 12px;
-    border-radius:10px;
-    border:1px solid #d97706;
-    background:#ffffff;
-    color:#92400e;
-    font-weight:900;
-    text-decoration:none;
-    cursor:pointer;
-  "
->
-  🏛 Open Empire Culture
-</a>
-      </div>
-    </div>
-  </div>
-
-  <!-- 🛠 Factory Maintenance -->
-  <div
-    class="dashboard-feature-card"
-    style="
-      flex:1;
-      min-width:280px;
-      border:1px solid #93c5fd;
-      background:linear-gradient(135deg,#eff6ff 0%,#dbeafe 100%);
-      border-radius:18px;
-      padding:18px;
-      box-shadow:0 10px 22px rgba(37,99,235,0.10);
-    "
-  >
-    <div style="font-size:15px;font-weight:900;color:#1e3a8a;margin-bottom:8px;">
-      🛠 Factory Maintenance
-    </div>
-
-    <div
-      style="
-        display:grid;
-        grid-template-columns:1fr 1fr;
-        gap:10px;
-        margin:10px 0 12px;
-      "
-    >
-      <div
-        style="
-          background:#ffffff;
-          border:1px solid #bfdbfe;
-          border-radius:12px;
-          padding:10px;
-        "
-      >
-        <div style="font-size:11px;color:#64748b;font-weight:800;">
-          Active Factories
-        </div>
-        <div
-          id="maintenance-active-count"
-          style="font-size:22px;font-weight:900;color:#111827;"
-        >
-          --
-        </div>
-      </div>
-
-      <div
-        style="
-          background:#ffffff;
-          border:1px solid #bfdbfe;
-          border-radius:12px;
-          padding:10px;
-        "
-      >
-        <div style="font-size:11px;color:#64748b;font-weight:800;">
-          Need Attention
-        </div>
-        <div
-          id="maintenance-attention-count"
-          style="font-size:22px;font-weight:900;color:#dc2626;"
-        >
-          --
-        </div>
-      </div>
-    </div>
-
-    <div style="font-size:13px;color:#1e40af;font-weight:700;line-height:1.5;">
-      Keep factories active to protect your EP/day and reward share.
-    </div>
-
-    <button
-      type="button"
-      onclick="setActiveTab('lands')"
-      style="
-        margin-top:12px;
-        padding:8px 12px;
-        border-radius:10px;
-        border:1px solid #2563eb;
-        background:#2563eb;
-        color:#ffffff;
-        font-weight:900;
-        cursor:pointer;
-      "
-    >
-      Review Factories
-    </button>
-  </div>
-</div>
         <div
   id="season-live-banner"
   class="season-live-banner"
@@ -4346,8 +4288,7 @@ setText(
             "summary-factories-breakdown",
            `Active: ${activeFactories} | Building: ${buildingFactories} | Inactive: ${inactiveFactories} | Blueprints: ${totalBlueprints}`,
           );
-setText("maintenance-active-count", activeFactories);
-setText("maintenance-attention-count", inactiveFactories);
+
           // ===== RELICS =====
           const relicCount = Number(data.relicCount ?? 0);
           const activeRelicBoost = Number(data.activeRelicBoost ?? 0);
@@ -4456,7 +4397,7 @@ if (ratLink) {
 const warehouseCondition =
   data.warehouseCondition || "Spotless";
 
-window.empireTodaySetSummary?.({ condition: warehouseCondition, ep: totalBoostedEP, username: PLAYER_USERNAME });
+window.empireTodaySetSummary?.({ condition: warehouseCondition, ep: totalBoostedEP, username: PLAYER_USERNAME, maintenanceAttention: inactiveFactories });
         } catch (err) {
           console.error("Failed to load dashboard summary:", err);
         }
@@ -10224,62 +10165,6 @@ async function voteForCurrentCultureFactory() {
   }
 }
 
-function updateMaintenanceDashboardCard() {
-  const activeEl = document.getElementById("maintenance-active-count");
-  const attentionEl = document.getElementById("maintenance-attention-count");
-
-  if (!activeEl || !attentionEl) return;
-
-  const factories =
-    typeof allFactoriesFlat !== "undefined" && Array.isArray(allFactoriesFlat)
-      ? allFactoriesFlat
-      : [];
-
-  if (!factories.length) {
-    activeEl.textContent = "0";
-    attentionEl.textContent = "0";
-    return;
-  }
-
-  const activeFactories = factories.filter((f) => {
-    const status = String(f.status || "").trim().toUpperCase();
-    return status === "ACTIVE";
-  });
-
-  const needAttention = factories.filter((f) => {
-    const status = String(f.status || "").trim().toUpperCase();
-
-    // ✅ Already inactive = needs attention
-    if (status === "INACTIVE") {
-      return true;
-    }
-
-    // ✅ Only active factories can be close to maintenance expiry
-    if (status !== "ACTIVE") {
-      return false;
-    }
-
-    const directRemaining = Number(f.remaining_maintenance_days);
-
-    if (Number.isFinite(directRemaining)) {
-      return directRemaining <= 2;
-    }
-
-    if (f.maintenance_ends_at) {
-      const endsAt = new Date(f.maintenance_ends_at).getTime();
-
-      if (Number.isFinite(endsAt)) {
-        const daysLeft = (endsAt - Date.now()) / (1000 * 60 * 60 * 24);
-        return daysLeft <= 2;
-      }
-    }
-
-    return false;
-  });
-
-  activeEl.textContent = String(activeFactories.length);
-  attentionEl.textContent = String(needAttention.length);
-}
 function setupCultureAndMaintenanceCards() {
   const prevBtn = document.getElementById("culture-prev-btn");
 
@@ -11128,7 +11013,8 @@ function closeWithdrawalHistoryModal() {
 </div>
     <script src="js/diwali-registration-reminder.js?v=20261024"></script>
     <script src="js/diwali-supplement-dashboard-banner.js?v=20261108"></script>
-    <script src="js/empire-today.js?v=20261130"></script>
+    <script src="js/empire-today.js?v=20261130-iib"></script>
+    <script src="js/dashboard-iib.js?v=20261130"></script>
 
 </body>
 </html>
