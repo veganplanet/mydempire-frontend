@@ -12,6 +12,7 @@ function micro(value){
  if(typeof value!=='string'||!/^\d+$/.test(value))return '—';
  const rounded=(BigInt(value)+500n)/1000n;return (rounded/1000n).toString()+'.'+(rounded%1000n).toString().padStart(3,'0').replace(/0+$/,'').padEnd(2,'0');
 }
+function displayWalletHive(value){const match=/^(\d+)(?:\.(\d+))?$/.exec(String(value));return match?match[1]+'.'+(match[2]||'').padEnd(3,'0').slice(0,3):'unavailable';}
 function exactMicro(n){return (n/1000000n).toString()+'.'+(n%1000000n).toString().padStart(6,'0');}
 function maxWithdraw(){const p=state.positions.find(p=>p.industry===el('industry').value),q=state.dashboardPrices[el('industry').value];return p&&q?BigInt(p.unitsMicro)*BigInt(q.priceMicro)/1000000n:0n;}
 async function api(path,options={}){
@@ -130,7 +131,7 @@ async function refresh(){
  state.eligible=null;state.account=null;state.positions=[];state.dashboardPrices={};el('holdings').replaceChildren();
  el('liveProfit').hidden=true;el('liveProfit').textContent='';
  if(username()){
-  try{const wallet=await api('/wallet-hive');el('walletHiveBalance').textContent='Wallet HIVE: '+wallet.balance+' HIVE';}catch(_){el('walletHiveBalance').textContent='Wallet HIVE balance unavailable.';}
+  try{const wallet=await api('/wallet-hive');el('walletHiveBalance').textContent='Wallet HIVE: '+displayWalletHive(wallet.balance)+' HIVE';}catch(_){el('walletHiveBalance').textContent='Wallet HIVE balance unavailable.';}
   try{const eligibility=await api('/eligibility');state.eligible=eligibility.eligible===true;}catch(_){state.eligible=null;}
   try{
    const data=await api('/dashboard');const d=data.dashboard;state.account=d?.account||null;state.separateFree=!!d?.separateFree;state.freePosition=d?.freePosition||null;state.positions=d?.positions||[];state.dashboardPrices=Object.fromEntries((d?.prices||[]).map(p=>[p.industry,p]));
