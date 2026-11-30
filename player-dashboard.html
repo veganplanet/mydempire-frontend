@@ -7,6 +7,21 @@
     <link rel="stylesheet" href="styles.css" />
     <link rel="icon" href="assets/favicon.png" />
     <style>
+      .player-dashboard-page .empire-today-row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) !important; gap: 14px !important; }
+      .empire-today-card, .empire-goal-card { padding: 20px; border-radius: 18px; display: flex; flex-direction: column; gap: 12px; color: #19324a; }
+      .empire-today-card { border: 1px solid #93c5fd; background: linear-gradient(135deg, #f6fbff, #eaf4ff); }
+      .empire-goal-card { border: 1px solid #a7d8bd; background: linear-gradient(135deg, #f5fff8, #e7f8ed); }
+      .empire-today-title { font-size: 17px; font-weight: 900; }
+      .empire-today-list { display: grid; gap: 9px; font-size: 13px; font-weight: 650; line-height: 1.4; }
+      .empire-today-list a, .empire-today-link { color: #1756a0; font-weight: 800; text-decoration: none; }
+      .empire-today-link { margin-top: auto; font-size: 13px; }
+      .empire-today-list a:hover, .empire-today-link:hover { text-decoration: underline; }
+      .empire-goal-name { font-weight: 850; font-size: 15px; }
+      .empire-goal-detail, .empire-goal-value { font-size: 13px; line-height: 1.4; }
+      .empire-goal-track { height: 9px; border-radius: 8px; background: #cce8d7; overflow: hidden; }
+      .empire-goal-track div { height: 100%; width: 0; background: #168450; border-radius: inherit; }
+      .empire-goal-value { font-weight: 800; }
+      @media (max-width: 980px) { .player-dashboard-page .empire-today-row { grid-template-columns: 1fr !important; } }
       .daily-empire-report { margin: 16px 0; padding: 22px; border: 1px solid #c9d6d5; border-radius: 14px; background: linear-gradient(135deg, #f7f3ea, #e4f1ef); color: #102a43; }
       .daily-empire-report-header, .daily-empire-report-grid { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; }
       .daily-empire-report-kicker { color: #0b7285; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; }
@@ -598,7 +613,7 @@
 </div>
 <!-- 🔹 Replace wide crate with 2 banners -->
       <div
-  class="overview-block dashboard-feature-row"
+  class="overview-block dashboard-feature-row empire-today-row"
   style="margin-bottom: 16px; align-items: stretch;"
 >
   <div class="dashboard-feature-card crate-feature-card">
@@ -641,24 +656,18 @@
     </div>
   </div>
 
-  <div class="dashboard-feature-card rat-dashboard-card">
-    <div class="rat-dashboard-title">🐀 Rat Situation Monitor</div>
+  <div class="dashboard-feature-card empire-today-card">
+    <div class="empire-today-title">📋 Your Empire Today</div>
+    <div id="empire-today-list" class="empire-today-list" aria-live="polite">Checking your activities…</div>
+    <a id="rat-dashboard-link" class="empire-today-link" href="empire-hub.html?tab=rats">Inspect Warehouse →</a>
+  </div>
 
-    <div id="dash-rat-message" class="rat-dashboard-message">
-      Warehouse crews report everything is in excellent order.
-    </div>
-
-    <div class="rat-dashboard-subtext">
-      Warehouse reports change as conditions deteriorate.
-    </div>
-
-    <a
-  class="rat-dashboard-link"
-  id="rat-dashboard-link"
-  href="empire-hub.html?tab=rats"
->
-      Inspect Warehouse →
-    </a>
+  <div class="dashboard-feature-card empire-goal-card">
+    <div class="empire-today-title">🎯 Your Next Goal</div>
+    <div id="empire-goal-name" class="empire-goal-name">Loading your next goal…</div>
+    <div id="empire-goal-detail" class="empire-goal-detail"></div>
+    <div class="empire-goal-track" role="progressbar" aria-label="Progress toward next EP goal" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><div id="empire-goal-progress"></div></div>
+    <div id="empire-goal-value" class="empire-goal-value"></div>
   </div>
 </div>
 <div class="herald-event-banner">
@@ -2627,6 +2636,8 @@ const availableSpins = Number(
     Math.floor(currentAp / 50)
 );
 
+window.empireTodaySetSpins?.(availableSpins);
+
     const remainder = currentAp % 50;
     const needForNext = remainder === 0 ? 50 : 50 - remainder;
 
@@ -4436,24 +4447,7 @@ if (ratLink) {
 const warehouseCondition =
   data.warehouseCondition || "Spotless";
 
-let ratMessage =
-  "🧹 Warehouse crews report everything is in excellent order.";
-
-if (warehouseCondition === "Clean") {
-  ratMessage =
-    "📦 A few unattended crates were discovered during routine inspection.";
-} else if (warehouseCondition === "Orderly") {
-  ratMessage =
-    "🔧 Maintenance crews reported growing clutter around storage sectors.";
-} else if (warehouseCondition === "Cluttered") {
-  ratMessage =
-    "🐀 Workers reported signs of rodent activity near unused machinery.";
-} else if (warehouseCondition === "Infested") {
-  ratMessage =
-    "🚨 Heavy rat activity detected. Cleanup crews recommend immediate action.";
-}
-
-setText("dash-rat-message", ratMessage);
+window.empireTodaySetSummary?.({ condition: warehouseCondition, ep: totalBoostedEP, username: PLAYER_USERNAME });
         } catch (err) {
           console.error("Failed to load dashboard summary:", err);
         }
@@ -11125,6 +11119,7 @@ function closeWithdrawalHistoryModal() {
 </div>
     <script src="js/diwali-registration-reminder.js?v=20261024"></script>
     <script src="js/diwali-supplement-dashboard-banner.js?v=20261108"></script>
+    <script src="js/empire-today.js?v=20261130"></script>
 
 </body>
 </html>
