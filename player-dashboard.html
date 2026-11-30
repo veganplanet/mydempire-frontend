@@ -8,6 +8,8 @@
     <link rel="icon" href="assets/favicon.png" />
     <style>
       .player-dashboard-page .empire-today-row { grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 1fr) !important; gap: 14px !important; }
+      .player-dashboard-page .empire-today-row .crate-footer { flex-wrap: wrap; justify-content: flex-start; gap: 4px 14px; }
+      .player-dashboard-page .empire-today-row .crate-footer a { white-space: nowrap; }
       .empire-today-card, .empire-goal-card { padding: 20px; border-radius: 18px; display: flex; flex-direction: column; gap: 12px; color: #19324a; }
       .empire-today-card { border: 1px solid #93c5fd; background: linear-gradient(135deg, #f6fbff, #eaf4ff); }
       .empire-goal-card { border: 1px solid #a7d8bd; background: linear-gradient(135deg, #f5fff8, #e7f8ed); }
@@ -22,6 +24,13 @@
       .empire-goal-track div { height: 100%; width: 0; background: #168450; border-radius: inherit; }
       .empire-goal-value { font-weight: 800; }
       @media (max-width: 980px) { .player-dashboard-page .empire-today-row { grid-template-columns: 1fr !important; } }
+      @media (max-width: 600px) {
+        .player-dashboard-page .empire-today-row .crate-card { padding: 20px; }
+        .player-dashboard-page .empire-today-row .crate-main { flex-wrap: wrap; gap: 12px; }
+        .player-dashboard-page .empire-today-row .crate-open-btn { width: 100%; }
+        .player-dashboard-page .empire-today-row .crate-cost, .player-dashboard-page .empire-today-row .crate-badge { white-space: nowrap; }
+        .player-dashboard-page .empire-today-row .crate-badge { padding: 7px 10px; }
+      }
       .daily-empire-report { margin: 16px 0; padding: 22px; border: 1px solid #c9d6d5; border-radius: 14px; background: linear-gradient(135deg, #f7f3ea, #e4f1ef); color: #102a43; }
       .daily-empire-report-header, .daily-empire-report-grid { display: flex; justify-content: space-between; gap: 20px; align-items: flex-start; }
       .daily-empire-report-kicker { color: #0b7285; font-size: 11px; font-weight: 800; letter-spacing: 1.5px; }
