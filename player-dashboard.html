@@ -56,8 +56,10 @@
       .daily-empire-report-card h3 { margin-top: 0; }
       .daily-empire-report-card ol { min-height: 130px; padding-left: 24px; }
       .daily-empire-report-card li { margin: 8px 0; }
-      .daily-empire-report-art { display: flex; align-items: center; justify-content: center; }
-      .daily-empire-report-art img { width: 100%; height: auto; border-radius: 8px; }
+      .daily-report-note { display: block; box-sizing: border-box; width: 100%; min-height: 120px; margin: 10px 0 6px; padding: 12px; border: 1px solid #bbcbd0; border-radius: 9px; font: inherit; resize: vertical; background: #fff; color: #102a43; }
+      .daily-report-referral { display: block; margin-top: 14px; color: #0b7285; overflow-wrap: anywhere; font-size: 13px; }
+      .daily-report-hint { color: #52606d; font-size: 13px; line-height: 1.5; }
+      @media (max-width: 700px) { .daily-empire-report-grid > .daily-empire-report-card { width: 100%; box-sizing: border-box; } }
       .daily-empire-report-link {
   display: inline-flex;
   align-items: center;
@@ -1366,6 +1368,14 @@ font-weight:900;
       <div id="daily-empire-report-status" class="status-text">Loading report...</div>
       <button id="daily-empire-report-publish" class="primary-button" type="button" disabled>Publish on Hive + Claim 5 EMP + 1 AP</button>
     </div>
+    <div class="daily-empire-report-card">
+      <h3>Make It Your Own</h3>
+      <label for="daily-report-note">Add a personal message (optional)</label>
+      <textarea id="daily-report-note" class="daily-report-note" maxlength="400" placeholder="Share a thought about your empire..."></textarea>
+      <div class="daily-report-hint">Your message will be public on Hive. Up to 400 characters.</div>
+      <a id="daily-report-referral" class="daily-report-referral" target="_blank" rel="noopener noreferrer"></a>
+      <div class="daily-report-hint">Your referral link will be included in your report.</div>
+    </div>
   </div>
   <a id="daily-empire-report-hive-link" class="daily-empire-report-link" href="#" target="_blank" rel="noopener" hidden>View Report on Hive ↗</a>
 </section>
@@ -2318,6 +2328,12 @@ let seasonHistoryIndex = 0;
         const list = document.getElementById("daily-empire-report-activities");
         const publish = document.getElementById("daily-empire-report-publish");
         const hiveLink = document.getElementById("daily-empire-report-hive-link");
+        const referralLink = document.getElementById("daily-report-referral");
+        if (referralLink) {
+          const url = `https://mydempire.com/shop.html?ref=${encodeURIComponent(report.username)}`;
+          referralLink.href = url;
+          referralLink.textContent = url;
+        }
         if (dateEl) dateEl.textContent = `Previous UTC day: ${report.report_date}`;
         if (list) {
           list.replaceChildren();
@@ -2462,7 +2478,10 @@ function requestHiveComment(username, title, body, parent) {
           const report = dailyEmpireReportState.report;
           const parent = await getLatestSnapsContainer();
           const activityText = (report.activities || []).map((item) => `- ${item.activity_type}: ${item.description}`).join("\n") || "- No important activity recorded.";
-          const body = `## MydEmpire Daily Empire Report\n\n**UTC date:** ${report.report_date}\n\n${activityText}\n\n🎮 Play MydEmpire: https://www.mydempire.com\n\n#mydempire #hivegame #web3game #hive\n\n${report.marker}`;
+          const personalNote = String(document.getElementById("daily-report-note")?.value || "").trim().slice(0, 400);
+          const personalSection = personalNote ? `\n\n${personalNote}` : "";
+          const referralUrl = `https://mydempire.com/shop.html?ref=${encodeURIComponent(report.username)}`;
+          const body = `## MydEmpire Daily Empire Report\n\n**UTC date:** ${report.report_date}\n\n${activityText}${personalSection}\n\n🎮 Join my empire: ${referralUrl}\n\n#mydempire #hivegame #web3game #hive\n\n${report.marker}`;
           const published = await requestHiveComment(report.username, `Daily Empire Report — ${report.report_date}`, body, parent);
           setDailyEmpireReportStatus("Comment broadcast. Verifying it on Hive...");
           const verified = await verifyDailyEmpireComment(report.username, published.permlink, report.marker);
