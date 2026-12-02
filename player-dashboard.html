@@ -8905,14 +8905,14 @@ console.log(
 );
           localStorage.setItem(
   "mde_crate_cooldown_until",
-  new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString()
+  new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString()
 );
           if (window.dashboardData) {
            window.dashboardData.cratesOpenedToday =
   Number(data.cratesOpenedToday || data.crates_opened_today || 1);
   window.dashboardData.lastCrateOpenedAt = new Date().toISOString();
 window.dashboardData.last_crate_opened_at = new Date().toISOString();
-localStorage.setItem("mde_crate_cooldown_until", new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString());
+localStorage.setItem("mde_crate_cooldown_until", new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString());
 }
 
           // THEN CLOSE CONFIRM MODAL
@@ -8922,7 +8922,7 @@ localStorage.setItem("mde_crate_cooldown_until", new Date(Date.now() + 3 * 60 * 
 
           // update button
           if (openBtn) {
-  const cooldownUntil = new Date(Date.now() + 3 * 60 * 60 * 1000).toISOString();
+  const cooldownUntil = new Date(Date.now() + 4 * 60 * 60 * 1000).toISOString();
 
   window.dashboardData = window.dashboardData || {};
   window.dashboardData.nextCrateAvailableAt = cooldownUntil;
@@ -9654,7 +9654,7 @@ function updateCrateCardDisplay() {
   }
 
   // ============================
-  // 3-HOUR COOLDOWN
+  // 4-HOUR COOLDOWN
   // Same rule as backend
   // ============================
 
@@ -9663,7 +9663,7 @@ function updateCrateCardDisplay() {
 
     if (Number.isFinite(lastOpenedAt)) {
       const nextAllowedAt =
-        lastOpenedAt + 3 * 60 * 60 * 1000;
+        lastOpenedAt + 4 * 60 * 60 * 1000;
 
       const remainingMs = nextAllowedAt - Date.now();
 
