@@ -7,7 +7,7 @@ const el=id=>document.getElementById(id);
 const state={eligible:null,viewPlayer:'',active:false,weekId:null,account:null,prices:{},purchase:null,busy:false,separateFree:false,freePosition:null,positions:[],dashboardPrices:{},weekEndsAt:null};
 function username(){return window.MDEAuth?.getUsername()||'';}
 function key(kind){return 'myd_iib_'+kind+'_'+username();}
-function message(text,error){el('message').textContent=text;el('message').className=error?'error':'ok';const local=el('withdrawError');if(local){local.textContent=error?text:'';local.hidden=!error;}}
+function message(text,error,inline=false){el('message').textContent=inline?'':text;el('message').className=error?'error':'ok';const local=el('withdrawError');if(local){local.textContent=inline?text:'';local.hidden=!inline;}}
 function micro(value){
  if(typeof value!=='string'||!/^\d+$/.test(value))return '—';
  const rounded=(BigInt(value)+500n)/1000n;return (rounded/1000n).toString()+'.'+(rounded%1000n).toString().padStart(3,'0').replace(/0+$/,'').padEnd(2,'0');
@@ -220,8 +220,8 @@ function order(side){return run(async()=>{
  if(side==='SELL'){
   const parts=amount.split('.'),requested=BigInt(parts[0])*1000000n+BigInt((parts[1]||'').padEnd(6,'0'));
   const position=state.positions.find(p=>p.industry===el('industry').value);
-  if(position&&!state.dashboardPrices[el('industry').value])throw Error('The withdrawable balance is unavailable. Please refresh.');
-  if(requested>maxWithdraw())throw Error('You can withdraw only your purchased investment in this industry ('+micro(maxWithdraw().toString())+' IIC available). Free investment is locked until the weekly reset.');
+  if(position&&!state.dashboardPrices[el('industry').value]){message('The withdrawable balance is unavailable. Please refresh.',true,true);return;}
+  if(requested>maxWithdraw()){message('You can withdraw only your purchased investment in this industry ('+micro(maxWithdraw().toString())+' IIC available). Free investment is locked until the weekly reset.',true,true);return;}
  }
  if(!crypto.randomUUID)throw Error('Secure order IDs are unavailable in this browser.');
  const order={industry:el('industry').value,side,amount,clientOrderId:crypto.randomUUID()};
