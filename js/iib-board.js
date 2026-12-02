@@ -4,10 +4,10 @@ const base=(location.hostname==='localhost'||location.hostname==='127.0.0.1'?'ht
 const ids=['food','textile','pharma','chemical','supermarket'];
 const labels={food:'🌾 Food',textile:'🧵 Textile',pharma:'💊 Pharma',chemical:'⚗️ Chemical',supermarket:'🛒 Supermarket'};
 const el=id=>document.getElementById(id);
-const state={eligible:null,viewPlayer:'',active:false,weekId:null,account:null,prices:{},purchase:null,busy:false,separateFree:false,freePosition:null,positions:[],dashboardPrices:{}};
+const state={eligible:null,viewPlayer:'',active:false,weekId:null,account:null,prices:{},purchase:null,busy:false,separateFree:false,freePosition:null,positions:[],dashboardPrices:{},weekEndsAt:null};
 function username(){return window.MDEAuth?.getUsername()||'';}
 function key(kind){return 'myd_iib_'+kind+'_'+username();}
-function message(text,error){el('message').textContent=text;el('message').className=error?'error':'ok';}
+function message(text,error){el('message').textContent=text;el('message').className=error?'error':'ok';const local=el('withdrawError');if(local){local.textContent=error?text:'';local.hidden=!error;}}
 function micro(value){
  if(typeof value!=='string'||!/^\d+$/.test(value))return '—';
  const rounded=(BigInt(value)+500n)/1000n;return (rounded/1000n).toString()+'.'+(rounded%1000n).toString().padStart(3,'0').replace(/0+$/,'').padEnd(2,'0');
@@ -47,6 +47,16 @@ function render(){
  el('retryWalletPurchase').disabled=!ready;
  el('retryTrade').hidden=viewing||!signed||!sessionStorage.getItem(key('order'));
  const selected=state.prices[el('industry').value];
+ let notice=el('withdrawBalance');
+ if(!notice){notice=document.createElement('div');notice.id='withdrawBalance';notice.className='notice';notice.setAttribute('aria-live','polite');el('units').before(notice);const error=document.createElement('p');error.id='withdrawError';error.className='error';error.hidden=true;error.setAttribute('role','alert');el('units').after(error);}
+ notice.hidden=!signed||!state.account||viewing;
+ if(!notice.hidden){
+  const id=el('industry').value, free=state.separateFree&&state.freePosition?.industry===id?state.freePosition:null;
+  const position=state.positions.find(p=>p.industry===id), quote=state.dashboardPrices[id];
+  const available=position&&!quote?'unavailable':micro(maxWithdraw().toString())+' IIC';
+  const date=state.weekEndsAt?' until '+new Date(state.weekEndsAt).toUTCString():' until the weekly reset';
+  notice.textContent='Purchased investment available to withdraw: '+available+'. '+(free?'Free investment: '+micro(free.valueMicro)+' IIC — locked'+date+'; it expires at reset.':'No locked free investment in this industry.');
+ }
  el('quote').textContent=selected?'Industry change this week: '+((Number(selected.priceMicro)/100000000-1)*100).toFixed(2)+'%.':'No current market value.';
 }
 let publicInvestments=null;
@@ -122,13 +132,13 @@ async function refresh(){
  await refreshPlayers();
  try{
   const market=await api('/market');
-  state.active=market.active===true;state.weekId=market.week?.id||null;
+  state.active=market.active===true;state.weekId=market.week?.id||null;state.weekEndsAt=market.week?.endsAt||null;
   state.prices=Object.fromEntries((market.prices||[]).filter(p=>ids.includes(p.industry)).map(p=>[p.industry,p]));
   el('status').textContent=state.active?'Market open':'The market is not currently open.';
   el('week').textContent=market.week?'Week ends '+new Date(market.week.endsAt).toUTCString():'';
  }catch(e){state.active=false;state.prices={};el('status').textContent='Market data unavailable.';}
  try{state.purchase=await api('/purchase-options');}catch(e){state.purchase=null;}
- state.eligible=null;state.account=null;state.positions=[];state.dashboardPrices={};el('holdings').replaceChildren();
+ state.eligible=null;state.account=null;state.positions=[];state.dashboardPrices={};state.separateFree=false;state.freePosition=null;el('holdings').replaceChildren();
  el('liveProfit').hidden=true;el('liveProfit').textContent='';
  if(username()){
   try{const wallet=await api('/wallet-hive');el('walletHiveBalance').textContent='Wallet HIVE: '+displayWalletHive(wallet.balance)+' HIVE';}catch(_){el('walletHiveBalance').textContent='Wallet HIVE balance unavailable.';}
@@ -207,6 +217,12 @@ function order(side){return run(async()=>{
  const amount=el('units').value.trim();
  if(!/^(0|[1-9][0-9]*)(?:\.[0-9]{1,6})?$/.test(amount)||Number(amount)<=0)throw Error('Enter a positive IIC amount, up to six decimal places.');
  if(side==='BUY'&&Number(amount)<1000)throw Error('Minimum investment is 1,000 IIC.');
+ if(side==='SELL'){
+  const parts=amount.split('.'),requested=BigInt(parts[0])*1000000n+BigInt((parts[1]||'').padEnd(6,'0'));
+  const position=state.positions.find(p=>p.industry===el('industry').value);
+  if(position&&!state.dashboardPrices[el('industry').value])throw Error('The withdrawable balance is unavailable. Please refresh.');
+  if(requested>maxWithdraw())throw Error('You can withdraw only your purchased investment in this industry ('+micro(maxWithdraw().toString())+' IIC available). Free investment is locked until the weekly reset.');
+ }
  if(!crypto.randomUUID)throw Error('Secure order IDs are unavailable in this browser.');
  const order={industry:el('industry').value,side,amount,clientOrderId:crypto.randomUUID()};
  sessionStorage.setItem(key('order'),JSON.stringify({weekId:state.weekId,order}));
