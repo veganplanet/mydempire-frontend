@@ -759,7 +759,7 @@
           white-space:nowrap;
         "
       >
-        Weekly Prize: 250 EMP
+        Weekly Prize: <span id="culture-weekly-prize">Loading...</span>
       </div>
     </div>
   </div>
@@ -822,7 +822,7 @@
             id="culture-round-reward"
             style="font-size:20px;color:#111827;font-weight:900;"
           >
-            100 EMP
+            Loading...
           </div>
         </div>
 
@@ -1444,12 +1444,15 @@ function renderEmpireCultureHubList(data) {
   const listEl = document.getElementById("culture-hub-list");
   const roundKeyEl = document.getElementById("culture-round-key");
   const rewardEl = document.getElementById("culture-round-reward");
+  const weeklyPrizeEl = document.getElementById("culture-weekly-prize");
   const countEl = document.getElementById("culture-name-count");
 
   if (!listEl) return;
 
   const roundKey = data?.round_key || "--";
-  const rewardEmp = Number(data?.reward_emp || 250);
+  const rewardValue = data?.reward_emp;
+  const rewardEmp = rewardValue === null || rewardValue === undefined || rewardValue === "" ? NaN : Number(rewardValue);
+  const rewardText = Number.isFinite(rewardEmp) && rewardEmp >= 0 ? `${rewardEmp} EMP` : "Unavailable";
 
   empireCultureHubItems = Array.isArray(data?.spotlight)
     ? data.spotlight.filter((item) => {
@@ -1459,7 +1462,8 @@ function renderEmpireCultureHubList(data) {
     : [];
 
   if (roundKeyEl) roundKeyEl.textContent = roundKey;
-  if (rewardEl) rewardEl.textContent = `${rewardEmp} EMP`;
+  if (rewardEl) rewardEl.textContent = rewardText;
+  if (weeklyPrizeEl) weeklyPrizeEl.textContent = rewardText;
   if (countEl) countEl.textContent = String(empireCultureHubItems.length);
 
   if (!empireCultureHubItems.length) {
@@ -1608,10 +1612,15 @@ function renderEmpireCultureHubList(data) {
 async function loadEmpireCultureHubList() {
   const listEl = document.getElementById("culture-hub-list");
   const viewer = getEmpireCultureHubViewer();
+  const rewardEls = ["culture-round-reward", "culture-weekly-prize"]
+    .map((id) => document.getElementById(id));
+  const setRewardStatus = (status) => rewardEls.forEach((el) => { if (el) el.textContent = status; });
 
   if (!listEl) return;
+  setRewardStatus("Loading...");
 
   if (!viewer) {
+    setRewardStatus("Unavailable");
     listEl.innerHTML = `
       <div
         style="
@@ -1658,6 +1667,7 @@ async function loadEmpireCultureHubList() {
     renderEmpireCultureHubList(data);
   } catch (err) {
     console.error("Empire Culture hub load error:", err);
+    setRewardStatus("Unavailable");
 
     listEl.innerHTML = `
       <div
