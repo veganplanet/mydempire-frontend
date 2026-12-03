@@ -10652,25 +10652,36 @@ function closeWithdrawalHistoryModal() {
     modal.style.display = "none";
   }
 }
+      let crateRevealTimer;
       function showCrateResultModal(reward, data) {
         const modal = document.getElementById("crate-result-modal");
         const rewardEl = document.getElementById("crate-result-reward");
         const detailEl = document.getElementById("crate-result-detail");
+        const result = document.getElementById("crate-reveal-result");
+        const status = document.getElementById("crate-reveal-status");
+        const close = document.getElementById("close-crate-result-btn");
+        if (!modal || !rewardEl || !detailEl || !result || !status || !close) return;
 
-        if (!modal) return;
-
-        if (rewardEl) {
-          rewardEl.textContent = reward?.label || "Reward";
-        }
-
-        if (detailEl) {
-          detailEl.textContent =
-            data?.crate_cost === 0
-              ? "Free crate opened successfully."
-              : `Paid crate opened. Cost: ${data?.crate_cost || 25} EMP.`;
-        }
-
+        clearTimeout(crateRevealTimer);
+        rewardEl.textContent = reward?.label || "Reward";
+        detailEl.textContent = data?.crate_cost === 0
+          ? "Free crate opened successfully."
+          : `Paid crate opened. Cost: ${data?.crate_cost ?? 25} EMP.`;
+        result.hidden = true;
+        status.hidden = false;
+        close.hidden = true;
         modal.style.display = "flex";
+        const reveal = () => {
+          status.hidden = true;
+          result.hidden = false;
+          close.hidden = false;
+          close.focus();
+        };
+        if (window.matchMedia && window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+          reveal();
+        } else {
+          crateRevealTimer = setTimeout(reveal, 3800);
+        }
       }
 
       document.addEventListener("click", function (e) {
@@ -10755,33 +10766,53 @@ function closeWithdrawalHistoryModal() {
       </div>
     </div>
     <!-- IMPERIAL SUPPLY CRATE RESULT MODAL -->
-    <div id="crate-result-modal" class="crate-modal" style="display: none">
-      <div class="crate-modal-content">
-        <div style="font-size: 42px; text-align: center">🎁</div>
-        <div class="crate-modal-header" style="text-align: center">
-          Imperial Supply Crate
+    <style>
+      .crate-reveal-box { text-align:center; overflow:hidden; background:linear-gradient(155deg,#fffbeb,#fff 58%,#fff3dc); }
+      .crate-reveal-stage { position:relative; width:230px; height:175px; margin:8px auto 0; display:grid; place-items:center; }
+      .crate-reveal-glow { position:absolute; width:170px; height:130px; border-radius:50%; background:radial-gradient(ellipse,#fbbf24a8,transparent 70%); opacity:.35; animation:crate-glow 3.8s ease-in-out both; }
+      .crate-reveal-chest { position:relative; width:165px; height:140px; transform-origin:50% 90%; animation:crate-shake 3.8s ease-in-out both; filter:drop-shadow(0 12px 9px #78350f42); }
+      .crate-reveal-lid { transform-origin:30px 75px; animation:crate-lid 3.8s ease-in-out both; }
+      .crate-reveal-sparks { position:absolute; inset:0; color:#d97706; font-size:28px; pointer-events:none; opacity:0; animation:crate-sparks 3.8s ease-out both; }
+      .crate-reveal-sparks span {position:absolute;} .crate-reveal-sparks span:nth-child(1){left:18px;top:22px}.crate-reveal-sparks span:nth-child(2){right:14px;top:30px}.crate-reveal-sparks span:nth-child(3){left:48px;top:2px}.crate-reveal-sparks span:nth-child(4){right:42px;top:0}
+      .crate-reveal-status { min-height:24px; color:#92400e; font-weight:700; }
+      .crate-reveal-result[hidden], .crate-reveal-status[hidden], #close-crate-result-btn[hidden] {display:none !important;}
+      .crate-reveal-result { animation:crate-result-in .45s ease-out both; }
+      .crate-reveal-reward {font-size:28px;font-weight:900;color:#ca8a04;margin:12px 0;}
+      @keyframes crate-shake {0%,18%,35%,52%,100%{transform:rotate(0)} 22%,39%,56%{transform:rotate(-5deg)} 27%,44%,61%{transform:rotate(5deg)} 65%{transform:rotate(0) scale(1)} 78%{transform:translateY(-9px) scale(1.06)} 100%{transform:translateY(0)}}
+      @keyframes crate-lid {0%,68%{transform:rotate(0)} 82%,100%{transform:rotate(-48deg) translate(-2px,-2px)}}
+      @keyframes crate-glow {0%,45%{opacity:.25;transform:scale(.8)} 75%{opacity:1;transform:scale(1.45)} 100%{opacity:.65;transform:scale(1.15)}}
+      @keyframes crate-sparks {0%,68%{opacity:0;transform:scale(.5)} 80%{opacity:1;transform:scale(1)} 100%{opacity:.7;transform:scale(1.12)}}
+      @keyframes crate-result-in {from{opacity:0;transform:translateY(10px) scale(.94)}to{opacity:1;transform:none}}
+      @media (prefers-reduced-motion:reduce) { .crate-reveal-chest,.crate-reveal-lid,.crate-reveal-glow,.crate-reveal-sparks,.crate-reveal-result {animation:none} .crate-reveal-lid {transform:rotate(-48deg) translate(-2px,-2px)} .crate-reveal-sparks{opacity:.7} }
+    </style>
+    <div id="crate-result-modal" class="crate-modal" style="display:none" role="dialog" aria-modal="true" aria-labelledby="crate-reveal-title">
+      <div class="crate-modal-content crate-reveal-box">
+        <div class="crate-modal-header" id="crate-reveal-title">Imperial Supply Crate</div>
+        <div class="crate-reveal-stage" aria-hidden="true">
+          <div class="crate-reveal-glow"></div>
+          <svg class="crate-reveal-chest" viewBox="0 0 170 140" xmlns="http://www.w3.org/2000/svg">
+            <g class="crate-reveal-lid">
+              <path d="M24 72V58Q24 23 85 23T146 58V72Z" fill="#91451c" stroke="#552510" stroke-width="5"/>
+              <path d="M37 58Q42 34 85 34T133 58" fill="none" stroke="#d48b39" stroke-width="7"/>
+              <path d="M22 66H148V81H22Z" fill="#b96125" stroke="#552510" stroke-width="5"/>
+              <path d="M48 34V78M122 34V78" stroke="#e8ad4b" stroke-width="8"/>
+            </g>
+            <path d="M26 78H144L137 125Q136 131 130 131H40Q34 131 33 125Z" fill="#a75020" stroke="#552510" stroke-width="5"/>
+            <path d="M45 80L49 128M125 80L121 128" stroke="#e8ad4b" stroke-width="9"/>
+            <path d="M27 94H143" stroke="#713113" stroke-width="5"/>
+            <rect x="73" y="73" width="24" height="32" rx="5" fill="#fbbf24" stroke="#713113" stroke-width="4"/>
+            <circle cx="85" cy="87" r="4" fill="#713113"/><path d="M85 90v6" stroke="#713113" stroke-width="3"/>
+          </svg>
+          <div class="crate-reveal-sparks"><span>✦</span><span>✧</span><span>✦</span><span>✧</span></div>
         </div>
-
-        <div class="crate-modal-body" style="text-align: center">
-          <p><strong>You discovered:</strong></p>
-          <p
-            id="crate-result-reward"
-            style="font-size: 28px; font-weight: 900; color: #ca8a04"
-          >
-            Reward
-          </p>
+        <p id="crate-reveal-status" class="crate-reveal-status" role="status">Opening your crate…</p>
+        <div id="crate-reveal-result" class="crate-reveal-result" hidden>
+          <strong>You discovered:</strong>
+          <p id="crate-result-reward" class="crate-reveal-reward">Reward</p>
           <p id="crate-result-detail">Crate opened successfully.</p>
         </div>
-
-        <div class="crate-modal-actions" style="justify-content: center">
-          <button
-  id="close-crate-result-btn"
-  class="primary-button"
-  type="button"
-  onclick="document.getElementById('crate-result-modal').style.display='none';"
->
-  Close
-</button>
+        <div class="crate-modal-actions" style="justify-content:center">
+          <button id="close-crate-result-btn" class="primary-button" type="button" hidden onclick="document.getElementById('crate-result-modal').style.display='none';">Close</button>
         </div>
       </div>
     </div>
