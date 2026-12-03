@@ -6195,7 +6195,13 @@ if (initialTab === "management") {
   .activity-league-row .rank{font-weight:1000;color:#6d28d9;}.activity-league-row .player{font-weight:900;color:#1e293b;}.activity-league-row .score,.activity-league-row .prize{text-align:right;font-weight:900;}
   .activity-league-prize-row,.activity-league-source-row{display:flex;justify-content:space-between;gap:12px;padding:10px 11px;margin-bottom:7px;border-radius:10px;background:#faf5ff;font-weight:900;color:#4c1d95;}
   .activity-league-details{margin-top:16px;border-top:1px solid #e2e8f0;padding-top:13px;}.activity-league-details summary{cursor:pointer;font-weight:900;color:#475569;margin-bottom:10px;}
-  .activity-league-history-card{margin-top:16px;}.activity-league-history-round{padding:12px 0;border-top:1px solid #e2e8f0;}.activity-league-history-round:first-child{border-top:0;}.activity-league-history-round strong{color:#4c1d95;}.activity-league-history-winner{display:flex;justify-content:space-between;gap:10px;margin-top:7px;color:#475569;font-weight:750;}
+  .activity-league-history-card{margin-top:16px;}
+  .activity-league-history{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr));gap:14px;}
+  .activity-league-history-round{min-width:0;padding:16px;border:1px solid #e9dff7;border-radius:12px;background:#faf8ff;}
+  .activity-league-history-round strong{display:block;margin-bottom:10px;color:#4c1d95;}
+  .activity-league-history-winner{display:flex;justify-content:space-between;align-items:baseline;gap:12px;padding:5px 0;color:#475569;font-weight:750;}
+  .activity-league-history-winner span:first-child{min-width:0;overflow-wrap:anywhere;}
+  .activity-league-history-winner span:last-child{white-space:nowrap;text-align:right;}
   @media(max-width:760px){.activity-mode-tabs{width:100%;}.activity-mode-tab{flex:1;padding:10px 8px}.activity-league-hero{align-items:stretch;flex-direction:column;padding:20px}.activity-league-clock{min-width:0}.activity-league-summary{grid-template-columns:1fr}.activity-league-grid{grid-template-columns:1fr}.activity-league-row{grid-template-columns:42px minmax(90px,1fr) 72px}.activity-league-row .prize{display:none}.activity-league-row.header span:last-child{display:none}.activity-league-hero h2{font-size:24px}}
 </style>
 
