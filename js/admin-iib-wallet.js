@@ -20,7 +20,7 @@ async function load(){
    const tr=document.createElement('tr'),checkCell=document.createElement('td');
    if(!p.transferred_at){const box=document.createElement('input');box.type='checkbox';box.className='iib-wallet-check';box.value=String(p.id);box.addEventListener('change',selected);checkCell.append(box);}
    tr.append(checkCell);
-   for(const value of ['@'+p.username,p.hive_amount,(BigInt(p.iic_micro)/1000000n).toString(),new Date(p.created_at).toLocaleString(),p.transferred_at?'Recorded: '+p.transfer_txid:'Pending']){
+   for(const value of ['@'+p.username,p.hive_amount,(BigInt(p.iic_micro)/1000000n).toString(),new Date(p.created_at).toLocaleString(),p.transferred_at?(p.transfer_txid?'Recorded: '+p.transfer_txid:'Recorded without transaction ID'):'Pending']){
     const td=document.createElement('td');td.textContent=value;tr.append(td);
    }
    table.append(tr);
@@ -31,11 +31,12 @@ async function load(){
 el('iib-wallet-refresh').addEventListener('click',load);
 el('iib-wallet-record').addEventListener('click',async()=>{
  const ids=selected(),txId=el('iib-wallet-tx').value.trim().toLowerCase();
- if(!ids.length||!/^[a-f0-9]{40}$/.test(txId)){el('iib-wallet-status').textContent='Select pending purchases and enter the completed transfer transaction ID.';return;}
+ if(!ids.length){el('iib-wallet-status').textContent='Select pending purchases first.';return;}
+ if(txId&&!/^[a-f0-9]{40}$/.test(txId)){el('iib-wallet-status').textContent='Enter a valid transaction ID or leave it blank.';return;}
  try{
   const r=await fetch(base+'/record-transfer',{method:'POST',headers:{...auth(),'Content-Type':'application/json'},body:JSON.stringify({ids,txId})}),data=await r.json();
   if(!r.ok||!data.success)throw Error(data.error||'Unable to record transfer');
-  el('iib-wallet-tx').value='';await load();el('iib-wallet-status').textContent='Transfer reference recorded for '+data.marked+' purchases.';
+  el('iib-wallet-tx').value='';await load();el('iib-wallet-status').textContent='Transfer recorded for '+data.marked+' purchases.';
  }catch(e){el('iib-wallet-status').textContent=e.message||'Unable to record transfer.';}
 });
 })();
