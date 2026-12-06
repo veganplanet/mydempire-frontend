@@ -1,10 +1,10 @@
 (function () {
   const ACTIVITY_SOURCES = [
-    ["Open Pack", "10 AP per pack"],
+    ["Open Pack", "8 AP per pack"],
     ["Build Factory", "2 AP"],
-    ["Upgrade Factory", "5 AP"],
+    ["Upgrade Factory", "3 AP"],
     ["Maintenance", "1 AP/factory • Max 10/day"],
-    ["Crate Open", "1 AP/crate • Max 4/day"],
+    ["Crate Open", "1 AP/crate • Max 2/day"],
     ["Local Empire Operation", "1 AP"],
     ["Regional Empire Operation", "2 AP"],
     ["Imperial Empire Operation", "3 AP"],
@@ -15,7 +15,7 @@
     ["Rat Cleanup Cluttered / Infested", "3 AP"],
     ["Hire Manager", "3 AP"],
     ["Accept Management Deal", "5 AP"],
-    ["Foundry Craft", "20 AP"],
+    ["Foundry Craft", "15 AP"],
     ["Claim Daily Goods", "1 AP/day"],
     ["Redeem Goods", "1 AP/day"],
   ];
