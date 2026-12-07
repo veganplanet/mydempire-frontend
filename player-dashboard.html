@@ -645,7 +645,7 @@
     <div class="crate-card">
       <div class="crate-header">
         <div class="crate-title">🎁 Imperial Supply Crate</div>
-        <div class="crate-badge" id="crate-badge">4 / DAY</div>
+        <div class="crate-badge" id="crate-badge">3 / DAY</div>
       </div>
 
       <div class="crate-main">
@@ -8706,7 +8706,7 @@ function startCrateResetTimer() {
 
     let canOpenCrate = true;
 
-    if (cratesOpenedToday >= 4) {
+    if (cratesOpenedToday >= 3) {
       canOpenCrate = false;
 
       if (timerEl) {
@@ -8715,7 +8715,7 @@ function startCrateResetTimer() {
 
       if (openBtn) {
         openBtn.disabled = true;
-        openBtn.textContent = "4 / 4 Opened";
+        openBtn.textContent = "3 / 3 Opened";
         openBtn.style.opacity = "0.6";
         openBtn.style.cursor = "not-allowed";
       }
@@ -8821,7 +8821,7 @@ function openCrateModal() {
   // IMPORTANT:
   // Backend rules:
   // crate 1 = FREE if qualified, otherwise 25 EMP
-  // crates 2-4 = 15 EMP
+  // crates 2-3 = 15 EMP
   const crateCost =
     openedToday >= 1
       ? 15
@@ -9638,10 +9638,10 @@ function updateCrateCardDisplay() {
   // DAILY LIMIT
   // ============================
 
-  if (cratesOpenedToday >= 4) {
+  if (cratesOpenedToday >= 3) {
     if (openBtn) {
       openBtn.disabled = true;
-      openBtn.textContent = "4 / 4 Opened";
+      openBtn.textContent = "3 / 3 Opened";
       openBtn.style.opacity = "0.6";
       openBtn.style.cursor = "not-allowed";
     }
