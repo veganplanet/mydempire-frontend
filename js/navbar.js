@@ -84,7 +84,7 @@ ${
 
 
 
- <a href="empire-rebirth.html" class="appbar-link" style="background:linear-gradient(110deg,#ffe18a,#ffc4a0,#e8d2ff);color:#65320c;font-weight:800;border-radius:8px;padding:8px 10px;white-space:nowrap;">🎆 Empire Rebirth 2027</a>
+ <a href="empire-rebirth.html" class="appbar-link" style="color:#fff!important;text-decoration:underline!important;text-underline-offset:5px;">🎆 Empire Rebirth 2027</a>
  </nav>
         </div>
 
