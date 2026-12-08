@@ -14,7 +14,7 @@ function micro(value){
 }
 function displayWalletHive(value){const match=/^(\d+)(?:\.(\d+))?$/.exec(String(value));return match?match[1]+'.'+(match[2]||'').padEnd(3,'0').slice(0,3):'unavailable';}
 function exactMicro(n){return (n/1000000n).toString()+'.'+(n%1000000n).toString().padStart(6,'0');}
-function maxWithdraw(){const p=state.positions.find(p=>p.industry===el('industry').value),q=state.dashboardPrices[el('industry').value];return p&&q?BigInt(p.unitsMicro)*BigInt(q.priceMicro)/1000000n:0n;}
+function maxWithdraw(){const p=state.positions.find(p=>p.industry===el('industry').value),q=state.dashboardPrices[el('industry').value];return p&&q&&(p.direction||'UP')===el('direction').value?BigInt(p.valueMicro??(BigInt(p.unitsMicro)*BigInt(q.priceMicro)/1000000n)):0n;}
 async function api(path,options={}){
  const response=await fetch(base+path,{cache:'no-store',...options,headers:{Accept:'application/json',...(options.body?{'Content-Type':'application/json'}:{}),...(options.headers||{})}});
  const data=await response.json().catch(()=>({}));
@@ -145,7 +145,7 @@ async function refresh(){
   try{const eligibility=await api('/eligibility');state.eligible=eligibility.eligible===true;}catch(_){state.eligible=null;}
   try{
    const data=await api('/dashboard');const d=data.dashboard;state.account=d?.account||null;state.separateFree=!!d?.separateFree;state.freePosition=d?.freePosition||null;state.positions=d?.positions||[];state.dashboardPrices=Object.fromEntries((d?.prices||[]).map(p=>[p.industry,p]));
-   const freeBox=el('freePosition');freeBox.hidden=!state.separateFree;if(state.separateFree)freeBox.textContent=state.freePosition?'Free investment: '+(labels[state.freePosition.industry]||state.freePosition.industry)+' · '+micro(state.freePosition.valueMicro)+' IIC · '+micro(state.freePosition.rewardMicro)+' EMP estimated · locked until reset':'Free IIC: '+(state.account?.freeGrantMicro==='1000000000'?'1,000 available to invest in one industry':'not yet allocated');
+   const freeBox=el('freePosition');freeBox.hidden=!state.separateFree;if(state.separateFree)freeBox.textContent=state.freePosition?'Free investment: '+(labels[state.freePosition.industry]||state.freePosition.industry)+' · '+(state.freePosition.direction||'UP')+' · '+micro(state.freePosition.valueMicro)+' IIC · '+micro(state.freePosition.rewardMicro)+' EMP estimated · locked until reset':'Free IIC: '+(state.account?.freeGrantMicro==='1000000000'?'1,000 available to invest in one industry':'not yet allocated');
    el('account').textContent=state.account?'Available: '+micro(String(state.account.cashMicro))+' IIC':'No IIB account for this week yet.';
    if(d?.active&&state.account&&Array.isArray(d.positions)&&Array.isArray(d.prices)){
     try{
@@ -193,7 +193,7 @@ async function refresh(){
     const row=document.createElement('div');row.className='row';
     const title=document.createElement('span');title.textContent=labels[position.industry]||position.industry;
     const value=document.createElement('strong');const quote=state.prices[position.industry];
-    const investmentValue=quote?(BigInt(position.unitsMicro)*BigInt(quote.priceMicro)/1000000n).toString():null;
+    const investmentValue=position.valueMicro??(quote?(BigInt(position.unitsMicro)*BigInt(quote.priceMicro)/1000000n).toString():null);
     value.textContent=investmentValue!==null?micro(investmentValue)+' IIC current value':'Value unavailable';
     row.append(title,value);el('holdings').append(row);
    }
@@ -207,6 +207,7 @@ el('maxInvest').onclick=()=>{if(state.account)el('units').value=exactMicro(BigIn
 el('maxWithdraw').onclick=()=>{el('units').value=exactMicro(maxWithdraw());};
 el('refresh').onclick=()=>{if(!state.busy)void refresh();};
 el('industry').onchange=render;
+el('direction').onchange=render;
 el('enroll').onclick=()=>run(async()=>{await api('/enroll',{method:'POST',body:'{}'});message('Enrollment complete.');await refresh();});
 async function sendOrder(order){
  await api('/trade',{method:'POST',body:JSON.stringify(order)});
@@ -224,11 +225,11 @@ function order(side){return run(async()=>{
   if(requested>maxWithdraw()){message('You can withdraw only your purchased investment in this industry ('+micro(maxWithdraw().toString())+' IIC available). Free investment is locked until the weekly reset.',true,true);return;}
  }
  if(!crypto.randomUUID)throw Error('Secure order IDs are unavailable in this browser.');
- const order={industry:el('industry').value,side,amount,clientOrderId:crypto.randomUUID()};
+ const order={industry:el('industry').value,side,amount,direction:el('direction').value,clientOrderId:crypto.randomUUID()};
  sessionStorage.setItem(key('order'),JSON.stringify({weekId:state.weekId,order}));
  try{await sendOrder(order);}catch(e){if(e.status===400||e.status===403)sessionStorage.removeItem(key('order'));message(e.message+(e.status===400||e.status===403?'':' If the result is uncertain, retry the same order.'),true);}
 });}
-el('investFree').onclick=()=>run(async()=>{await api('/free-investment',{method:'POST',body:JSON.stringify({industry:el('industry').value})});message('Free investment locked until the weekly reset.');await refresh();});
+el('investFree').onclick=()=>run(async()=>{await api('/free-investment',{method:'POST',body:JSON.stringify({industry:el('industry').value,direction:el('direction').value})});message('Free investment locked until the weekly reset.');await refresh();});
 el('buy').onclick=()=>order('BUY');el('sell').onclick=()=>order('SELL');
 el('retryTrade').onclick=()=>run(async()=>{const pending=sessionStorage.getItem(key('order'));if(!pending)throw Error('No pending order.');const saved=JSON.parse(pending);if(!state.weekId||saved.weekId!==state.weekId)throw Error('This pending order belongs to an earlier week; contact support before placing another order.');await sendOrder(saved.order);});
 async function claim(txId){
