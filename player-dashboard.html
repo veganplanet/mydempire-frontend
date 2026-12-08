@@ -1359,7 +1359,7 @@ font-weight:900;
       <h2 id="daily-empire-report-title">Daily Empire Report</h2>
       <p id="daily-empire-report-date">Preparing your previous UTC day...</p>
     </div>
-    <div class="daily-empire-report-reward">2–5 EMP +1 AP</div>
+    <div class="daily-empire-report-reward">0–5 EMP +1 AP</div>
   </div>
   <div class="daily-empire-report-grid">
     <div class="daily-empire-report-card">
@@ -2324,9 +2324,9 @@ let seasonHistoryIndex = 0;
 }
       function renderDailyEmpireReport(report) {
         dailyEmpireReportState.report = report;
-        const reward = Number(report.reward ?? 5);
+        const reward = report.reward === null ? '0–5' : Number(report.reward ?? 5);
         const rewardBadge = document.querySelector(".daily-empire-report-reward");
-        if (rewardBadge) rewardBadge.textContent = report.claim ? "Reward claimed" : `+${reward} EMP +1 AP`;
+        if (rewardBadge) rewardBadge.textContent = report.claim ? "Reward claimed" : `${reward === '0–5' ? reward : '+' + reward} EMP +1 AP`;
         const dateEl = document.getElementById("daily-empire-report-date");
         const list = document.getElementById("daily-empire-report-activities");
         const publish = document.getElementById("daily-empire-report-publish");
@@ -2508,7 +2508,7 @@ function requestHiveComment(username, title, body, parent) {
           };
           renderDailyEmpireReport(report);
 
-          const empReward = Number(claim.amount ?? report.reward ?? 5);
+          const empReward = Number(claim.amount ?? 0);
           const apReward = Number(claim.apAmount ?? 1);
 
           setDailyEmpireReportStatus(
@@ -2533,7 +2533,7 @@ function requestHiveComment(username, title, body, parent) {
           );
           if (button) {
             button.disabled = false;
-            button.textContent = `Publish on Hive + Claim ${Number(dailyEmpireReportState.report.reward ?? 5)} EMP + 1 AP`;
+            button.textContent = `Publish on Hive + Claim ${dailyEmpireReportState.report.reward === null ? '0–5' : Number(dailyEmpireReportState.report.reward ?? 5)} EMP + 1 AP`;
           }
         } finally {
           dailyEmpireReportState.publishing = false;
