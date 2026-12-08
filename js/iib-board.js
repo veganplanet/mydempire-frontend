@@ -160,7 +160,7 @@ async function refresh(){
       if(!quote)throw Error('Missing market value');
       const price=whole(quote.priceMicro);
       if(price===0n)throw Error('Invalid market value');
-      total+=units*price/1000000n;
+      total+=p.valueMicro!=null?whole(p.valueMicro):units*price/1000000n;
      }
      const profit=total-baseline;
      if(!Array.isArray(d.industryResults))throw Error('Industry results unavailable');
@@ -190,8 +190,10 @@ async function refresh(){
     }
    }
    for(const position of d?.positions||[]){
+    if(BigInt(position.unitsMicro)===0n)continue;
     const row=document.createElement('div');row.className='row';
     const title=document.createElement('span');title.textContent=labels[position.industry]||position.industry;
+    const direction=document.createElement('small');direction.style.display='block';direction.style.fontWeight='600';direction.className=position.direction==='DOWN'?'error':'ok';direction.textContent=position.direction==='DOWN'?'↘ DOWN · Bearish':'↗ UP · Bullish';title.append(direction);
     const value=document.createElement('strong');const quote=state.prices[position.industry];
     const investmentValue=position.valueMicro??(quote?(BigInt(position.unitsMicro)*BigInt(quote.priceMicro)/1000000n).toString():null);
     value.textContent=investmentValue!==null?micro(investmentValue)+' IIC current value':'Value unavailable';
