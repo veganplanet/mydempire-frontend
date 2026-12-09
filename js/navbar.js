@@ -87,7 +87,7 @@ ${
 
 
 
- <a href="empire-rebirth.html" class="appbar-link" style="color:#fff!important;text-decoration:underline!important;text-underline-offset:5px;">🎆 Empire Rebirth 2027</a>
+ ${user ? `<a href="empire-rebirth.html" class="appbar-link" style="color:#fff!important;text-decoration:underline!important;text-underline-offset:5px;">🎆 Empire Rebirth 2027</a>` : ""}
  </nav>
         </div>
 
