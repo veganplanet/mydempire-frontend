@@ -6,6 +6,23 @@
     <title>MydEmpire — Genesis Founder Era</title>
     <link rel="icon" type="image/png" href="assets/favicon.png" />
     <link rel="stylesheet" href="styles.css?v=20261209-home-nav" />
+  <style>
+      .wallet-dialog{width:min(420px,calc(100vw - 40px));box-sizing:border-box;padding:0;border:1px solid #dfd2ec;border-radius:20px;box-shadow:0 24px 70px rgba(23,11,44,.35);color:#241833;font-family:inherit}
+      .wallet-dialog::backdrop{background:rgba(19,11,34,.7)}
+      .wallet-dialog-inner{padding:28px}
+      .wallet-dialog h2{margin:0 0 8px;color:#3c2059;font-size:24px}
+      .wallet-dialog p{margin:0 0 20px;color:#62576d;line-height:1.5}
+      .wallet-dialog label{display:block;margin-bottom:7px;font-size:14px;font-weight:700}
+      .wallet-dialog input{box-sizing:border-box;width:100%;padding:12px 14px;border:1px solid #cbbdd7;border-radius:10px;font:inherit;color:#241833}
+      .wallet-dialog input:focus{outline:2px solid #8e44ad;outline-offset:2px}
+      .wallet-dialog .wallet-help{margin:9px 0 0;font-size:13px;color:#6d6175}
+      .wallet-dialog .wallet-error{margin:10px 0 0;color:#a42336;font-size:14px}
+      .wallet-dialog-actions{display:flex;justify-content:flex-end;gap:10px;margin-top:22px}
+      .wallet-dialog-actions button{padding:10px 16px;border-radius:10px;font:inherit;font-weight:700;cursor:pointer}
+      .wallet-cancel{border:1px solid #d6c9e2;background:#fff;color:#4b365c}
+      .wallet-submit{border:1px solid #743594;background:#743594;color:#fff}
+      .wallet-dialog-actions button:disabled{opacity:.6;cursor:wait}
+    </style>
   </head>
 
   <body class="home-v2-page">
@@ -168,7 +185,22 @@
       </div>
     </div>
 
-    <script src="js/player-auth.js?v=20261209-shared-session"></script>
+<dialog id="wallet-dialog" class="wallet-dialog" aria-labelledby="wallet-dialog-title" aria-describedby="wallet-dialog-description">
+      <form id="wallet-login-form" class="wallet-dialog-inner">
+        <h2 id="wallet-dialog-title">Connect your Hive wallet</h2>
+        <p id="wallet-dialog-description">Enter your Hive username to sign in securely with Hive Keychain.</p>
+        <label for="wallet-username">Hive username</label>
+        <input id="wallet-username" name="username" type="text" placeholder="yourusername" autocomplete="username" autocapitalize="none" spellcheck="false" required>
+        <p class="wallet-help">You’ll be asked to approve the login in Hive Keychain.</p>
+        <p id="wallet-login-error" class="wallet-error" role="alert" hidden></p>
+        <div class="wallet-dialog-actions">
+          <button id="wallet-cancel" class="wallet-cancel" type="button">Cancel</button>
+          <button id="wallet-submit" class="wallet-submit" type="submit">Continue with Keychain</button>
+        </div>
+      </form>
+    </dialog>
+
+    <script src="js/player-auth.js?v=20261209-wallet-dialog"></script>
     <script src="js/nav-auth.js"></script>
     <script src="js/navbar.js?v=20261209-dropdown-icons"></script>
     <script src="js/notifications.js"></script>
@@ -281,61 +313,67 @@
           if (popup) popup.classList.add("hidden");
         }
         function connectWallet() {
-          const entered = prompt("Enter your Hive username:");
-          const username = String(entered || "")
-            .replace("@", "")
-            .trim()
-            .toLowerCase();
+          const dialog = document.getElementById("wallet-dialog");
+          const error = document.getElementById("wallet-login-error");
+          error.hidden = true;
+          error.textContent = "";
+          if (!dialog.open) dialog.showModal();
+          document.getElementById("wallet-username").focus();
+        }
 
+        async function submitWalletLogin(event) {
+          event.preventDefault();
+          const dialog = document.getElementById("wallet-dialog");
+          const input = document.getElementById("wallet-username");
+          const error = document.getElementById("wallet-login-error");
+          const submit = document.getElementById("wallet-submit");
+          const cancel = document.getElementById("wallet-cancel");
+          const username = String(input.value || "").trim().replace(/^@/, "").toLowerCase();
+          error.hidden = true;
           if (!username) {
-            alert("Please enter your Hive username first.");
+            error.textContent = "Please enter your Hive username.";
+            error.hidden = false;
+            input.focus();
             return;
           }
-
-          fetch(
-            getApiBase() +
-              "/auth/check-whitelist/" +
-              encodeURIComponent(username),
-          )
-            .then(async (res) => {
-              const data = await res.json();
-
-              if (!res.ok || !data.success) {
-                throw new Error(data.error || "Whitelist check failed.");
-              }
-
-              if (!data.allow_login) {
-                localStorage.removeItem("mde_username");
-                localStorage.removeItem("hiveUsername");
-                localStorage.removeItem("username");
-                showWhitelistPopup();
-                return;
-              }
-
-              if (!window.hive_keychain) {
-                alert("Hive Keychain not installed");
-                return;
-              }
-
-              window.MDEAuth.signIn(username)
-                .then(() => {
-                  localStorage.setItem("mde_username", username);
-                  localStorage.setItem("hiveUsername", username);
-                  localStorage.setItem("username", username);
-
-                  showLoggedInNav(username);
-                  redirectToDashboard(username);
-                })
-                .catch((error) => {
-                  console.error("Secure Hive login error:", error);
-                  alert(error.message || "Secure login failed.");
-                });
-            })
-            .catch((err) => {
-              console.error("Whitelist login error:", err);
-              alert(err.message || "Unable to verify invite access right now.");
-            });
+          submit.disabled = true;
+          cancel.disabled = true;
+          submit.textContent = "Connecting…";
+          try {
+            const res = await fetch(getApiBase() + "/auth/check-whitelist/" + encodeURIComponent(username));
+            const data = await res.json();
+            if (!res.ok || !data.success) throw new Error(data.error || "Whitelist check failed.");
+            if (!data.allow_login) {
+              localStorage.removeItem("mde_username");
+              localStorage.removeItem("hiveUsername");
+              localStorage.removeItem("username");
+              dialog.close();
+              showWhitelistPopup();
+              return;
+            }
+            if (!window.hive_keychain) throw new Error("Please install or enable Hive Keychain, then try again.");
+            await window.MDEAuth.signIn(username);
+            localStorage.setItem("mde_username", username);
+            localStorage.setItem("hiveUsername", username);
+            localStorage.setItem("username", username);
+            dialog.close();
+            showLoggedInNav(username);
+            redirectToDashboard(username);
+          } catch (err) {
+            error.textContent = err.message || "Unable to connect. Please try again.";
+            error.hidden = false;
+          } finally {
+            submit.disabled = false;
+            cancel.disabled = false;
+            submit.textContent = "Continue with Keychain";
+          }
         }
+
+        document.getElementById("wallet-login-form").addEventListener("submit", submitWalletLogin);
+        document.getElementById("wallet-cancel").addEventListener("click", () => document.getElementById("wallet-dialog").close());
+        document.getElementById("wallet-dialog").addEventListener("cancel", (event) => {
+          if (document.getElementById("wallet-submit").disabled) event.preventDefault();
+        });
 
         function disconnectWallet() {
           if (window.MDEAuth) window.MDEAuth.clearSession();
