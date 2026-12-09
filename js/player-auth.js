@@ -6,6 +6,7 @@
   const SESSION_KEY = "mde_player_session";
   const SESSION_USER_KEY = "mde_player_session_user";
   const SESSION_EXPIRY_KEY = "mde_player_session_expiry";
+  const SHARED_SESSION_KEY = "mde_player_session_shared_v1";
   const nativeFetch = window.fetch.bind(window);
 
   function apiBase() {
@@ -14,19 +15,48 @@
       : PROD_API;
   }
 
-  function clearSession() {
+  function clearLegacySession() {
     sessionStorage.removeItem(SESSION_KEY);
     sessionStorage.removeItem(SESSION_USER_KEY);
     sessionStorage.removeItem(SESSION_EXPIRY_KEY);
   }
 
-  function token() {
-    const expiresAt = Date.parse(sessionStorage.getItem(SESSION_EXPIRY_KEY) || "");
-    if (!Number.isFinite(expiresAt) || expiresAt <= Date.now()) {
-      clearSession();
-      return "";
+  // An explicit signed-out marker stops old tabs from restoring a logged-out session.
+  function clearSession() {
+    localStorage.setItem(SHARED_SESSION_KEY, "null");
+    clearLegacySession();
+  }
+
+  function readSession() {
+    let raw = localStorage.getItem(SHARED_SESSION_KEY);
+    if (raw === null) {
+      const legacy = {
+        token: sessionStorage.getItem(SESSION_KEY),
+        username: sessionStorage.getItem(SESSION_USER_KEY),
+        expiresAt: sessionStorage.getItem(SESSION_EXPIRY_KEY),
+      };
+      const expiry = Date.parse(legacy.expiresAt || "");
+      if (legacy.token && legacy.username && Number.isFinite(expiry) && expiry > Date.now()) {
+        raw = JSON.stringify(legacy);
+        localStorage.setItem(SHARED_SESSION_KEY, raw);
+      }
+      clearLegacySession();
     }
-    return sessionStorage.getItem(SESSION_KEY) || "";
+    if (!raw || raw === "null") return null;
+    try {
+      const session = JSON.parse(raw);
+      const expiry = Date.parse(session && session.expiresAt || "");
+      if (session && typeof session.token === "string" && session.token &&
+          typeof session.username === "string" && session.username &&
+          Number.isFinite(expiry) && expiry > Date.now()) return session;
+    } catch (_) { /* Invalid stored data is treated as signed out. */ }
+    clearSession();
+    return null;
+  }
+
+  function token() {
+    const session = readSession();
+    return session ? session.token : "";
   }
 
   async function jsonRequest(path, options) {
@@ -128,9 +158,11 @@
       body: JSON.stringify({ username, challengeId: challenge.challengeId, signature }),
     });
 
-    sessionStorage.setItem(SESSION_KEY, verified.token);
-    sessionStorage.setItem(SESSION_USER_KEY, verified.username);
-    sessionStorage.setItem(SESSION_EXPIRY_KEY, verified.expiresAt);
+    localStorage.setItem(SHARED_SESSION_KEY, JSON.stringify({
+      token: verified.token,
+      username: verified.username,
+      expiresAt: verified.expiresAt,
+    }));
     await showStarterWelcome(verified.starterGrant);
     return verified;
   }
@@ -158,6 +190,6 @@
     signIn,
     clearSession,
     getToken: token,
-    getUsername() { return token() ? sessionStorage.getItem(SESSION_USER_KEY) || "" : ""; },
+    getUsername() { const session = readSession(); return session ? session.username : ""; },
   });
 })();
