@@ -19,7 +19,7 @@
       </a>
       <div class="shop-nav-dropdown-menu">
         <a id="marketplaceLink" href="marketplace.html" class="shop-nav-dropdown-item">
-          Marketplace
+          🏪 Marketplace
         </a>
       </div>
     </div>
@@ -52,10 +52,10 @@
   </a>
 
 <div class="home-nav-dropdown-menu">
-  <a href="economy.html">Economy</a>
-  <a href="codex.html">Codex</a>
-  <a href="transparency.html">Transparency</a>
-  <a href="past-events.html">Past Offers &amp; Events</a>
+  <a href="economy.html">💰 Economy</a>
+  <a href="codex.html">📖 Codex</a>
+  <a href="transparency.html">🔍 Transparency</a>
+  <a href="past-events.html">🎉 Past Offers &amp; Events</a>
 </div>
 </div>
 ${authLinks}
