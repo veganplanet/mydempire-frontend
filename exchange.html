@@ -1371,7 +1371,7 @@
   </div>
 
   <strong class="dao-trade-username">
-    ${trade.username || "Unknown player"}
+    ${trade.username ? `@${trade.username}` : "Unknown player"}
   </strong>
 
   <span class="dao-trade-time">

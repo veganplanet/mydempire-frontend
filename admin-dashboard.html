@@ -3864,7 +3864,7 @@ ${netOperationEmpResult >= 0 ? "+" : ""}${netOperationEmpResult.toFixed(3)} EMP
             .map(
               (op) => `
             <tr style="border-top:1px solid #e2e8f0;">
-              <td style="padding:10px;">${op.username}</td>
+              <td style="padding:10px;">@${op.username}</td>
               <td style="padding:10px;">${op.operation_type}</td>
               <td style="padding:10px;">${op.emp_committed || 0} EMP</td>
               <td style="padding:10px;">${op.reward_emp || 0} EMP</td>
@@ -4043,7 +4043,7 @@ ${netOperationEmpResult >= 0 ? "+" : ""}${netOperationEmpResult.toFixed(3)} EMP
 
               return `
                 <tr style="border-bottom:1px solid #e5e7eb;">
-                  <td style="padding:8px;font-weight:800;">${item.username || "-"}</td>
+                  <td style="padding:8px;font-weight:800;">${item.username ? `@${item.username}` : "-"}</td>
                   <td style="padding:8px;">${typeText}</td>
                   <td style="padding:8px;font-weight:800;">${item.industry || "-"}</td>
                   <td style="padding:8px;text-align:right;">${Number(item.target_points || 0).toLocaleString()}</td>
@@ -4256,7 +4256,7 @@ async function loadDailyEmpireReportUsage() {
               return `
                 <tr style="border-top:1px solid #e5e7eb;">
                   <td style="padding:10px;">${time}</td>
-                  <td style="padding:10px; font-weight:800;">@${item.username || "-"}</td>
+                  <td style="padding:10px; font-weight:800;">@${item.username ? `@${item.username}` : "-"}</td>
                   <td style="padding:10px;">${item.craft_type || "-"}</td>
                   <td style="padding:10px; font-weight:800;">${item.result_tier || "-"}</td>
                   <td style="padding:10px;">${item.result_nft_id || "-"}</td>
@@ -5975,7 +5975,7 @@ async function loadDailyEmpireReportUsage() {
               (evt) => `
         <div class="kv" style="display:block; margin-bottom:10px;">
           <div><b>#${evt.id}</b> • <b>${evt.event_type}</b> • <b>${evt.status}</b></div>
-          <div style="margin-top:6px; color:#374151;">User: ${evt.username || "--"} | Asset: ${evt.asset_type || "--"} #${evt.asset_id || "--"}</div>
+          <div style="margin-top:6px; color:#374151;">User: ${evt.username ? `@${evt.username}` : "--"} | Asset: ${evt.asset_type || "--"} #${evt.asset_id || "--"}</div>
           <div style="margin-top:6px; color:#6b7280;">
   TX:
   ${
@@ -6162,7 +6162,7 @@ async function loadDailyEmpireReportUsage() {
 
               row.innerHTML = `
   <td>${l.id}</td>
-  <td>${l.seller_username}</td>
+  <td>@${l.seller_username}</td>
   <td>${l.quantity}</td>
   <td>${Number(l.unit_price_hive || 0).toFixed(3)}</td>
   <td>${Number(l.total_price_hive || 0).toFixed(3)}</td>
@@ -6912,7 +6912,7 @@ Players snapshotted: ${data.players_snapshotted}
 
             playerHtml += `
     <tr>
-      <td><strong>${player.username}</strong></td>
+      <td><strong>@${player.username}</strong></td>
 
       <td>${get("FOOD", "B1")}</td>
       <td>${get("FOOD", "B2")}</td>
@@ -8611,7 +8611,7 @@ Players snapshotted: ${data.players_snapshotted}
                 />
               </td>
 
-              <td>${record.username || "—"}</td>
+              <td>${record.username ? `@${record.username}` : "—"}</td>
 
               <td>
                 <strong>
@@ -9575,7 +9575,7 @@ Players snapshotted: ${data.players_snapshotted}
               return `
                 <tr style="border-bottom:1px solid #e5e7eb;">
                   <td style="padding:8px;">${createdAt}</td>
-                  <td style="padding:8px;font-weight:800;">${item.username || "-"}</td>
+                  <td style="padding:8px;font-weight:800;">${item.username ? `@${item.username}` : "-"}</td>
                   <td style="padding:8px;font-weight:800;">${item.action || "-"}</td>
                   <td style="padding:8px;text-align:right;">${item.emp_amount || 0}</td>
                   <td style="padding:8px;text-align:right;">${item.fc_amount || 0}</td>
@@ -9789,7 +9789,7 @@ Players snapshotted: ${data.players_snapshotted}
               return `
                 <tr style="border-bottom:1px solid #e5e7eb;">
                   <td style="padding:8px;">${createdAt}</td>
-                  <td style="padding:8px;font-weight:900;">${item.username || "-"}</td>
+                  <td style="padding:8px;font-weight:900;">${item.username ? `@${item.username}` : "-"}</td>
                   <td style="padding:8px;">${item.winning_name || "-"}</td>
                   <td style="padding:8px;text-align:right;">${item.votes || 0}</td>
                   <td style="padding:8px;text-align:right;font-weight:900;">${item.reward_emp || 0} EMP</td>
@@ -11737,5 +11737,6 @@ document.addEventListener("DOMContentLoaded", loadDiwaliAdminSettings);
 </script>
 
 <script src="js/admin-iib-wallet.js?v=20261129"></script>
+<script src="js/hive-avatars.js?v=20261209"></script>
 </body>
 </html>

@@ -1,4 +1,7 @@
 (function () {
+  const avatarScript = document.createElement("script");
+  avatarScript.src = "js/hive-avatars.js?v=20261209";
+  document.head.appendChild(avatarScript);
   // A saved username is not authentication. Only a verified server session counts.
   const user = window.MDEAuth ? window.MDEAuth.getUsername() : "";
   const params = new URLSearchParams(window.location.search);
