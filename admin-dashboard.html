@@ -3056,7 +3056,7 @@ forkyishere,529"
               <table class="all-players-table">
                 <thead>
                   <tr>
-                    <th>Select</th>
+                    <th><label><input type="checkbox" id="dao-select-all-settlements" disabled /> Select All</label></th>
                     <th>Player</th>
                     <th>HIVE</th>
                     <th>Reference</th>
@@ -8511,6 +8511,19 @@ Players snapshotted: ${data.players_snapshotted}
       document
         .getElementById("trade-fair-end-btn")
         ?.addEventListener("click", endTradeFairAdminEvent);
+      function updateDaoSettlementSelection() {
+        const rows = Array.from(document.querySelectorAll(".dao-settlement-checkbox"));
+        const selected = rows.filter((row) => row.checked);
+        const selectAll = document.getElementById("dao-select-all-settlements");
+        const total = selected.reduce((sum, row) => sum + Number(row.dataset.hive || 0), 0);
+        document.getElementById("dao-selected-total").textContent = `${total.toFixed(3)} HIVE`;
+        if (selectAll) {
+          selectAll.disabled = rows.length === 0;
+          selectAll.checked = rows.length > 0 && selected.length === rows.length;
+          selectAll.indeterminate = selected.length > 0 && selected.length < rows.length;
+        }
+      }
+
       async function loadDaoSettlements() {
         const statusEl = document.getElementById("dao-settlement-status");
         const pendingHiveEl = document.getElementById(
@@ -8630,23 +8643,21 @@ Players snapshotted: ${data.players_snapshotted}
           `;
               })
               .join("");
-            document
-              .querySelectorAll(".dao-settlement-checkbox")
-              .forEach((checkbox) => {
-                checkbox.addEventListener("change", () => {
-                  let total = 0;
-
-                  document
-                    .querySelectorAll(".dao-settlement-checkbox:checked")
-                    .forEach((item) => {
-                      total += Number(item.dataset.hive || 0);
-                    });
-
-                  document.getElementById("dao-selected-total").textContent =
-                    `${total.toFixed(3)} HIVE`;
-                });
-              });
+            document.querySelectorAll(".dao-settlement-checkbox").forEach((checkbox) => {
+              checkbox.addEventListener("change", updateDaoSettlementSelection);
+            });
           }
+
+          const selectAll = document.getElementById("dao-select-all-settlements");
+          if (selectAll) {
+            selectAll.onchange = () => {
+              document.querySelectorAll(".dao-settlement-checkbox").forEach((checkbox) => {
+                checkbox.checked = selectAll.checked;
+              });
+              updateDaoSettlementSelection();
+            };
+          }
+          updateDaoSettlementSelection();
 
           if (statusEl) {
             statusEl.textContent =
@@ -8656,6 +8667,10 @@ Players snapshotted: ${data.players_snapshotted}
           }
         } catch (error) {
           console.error("loadDaoSettlements failed:", error);
+          document.getElementById("dao-select-all-settlements").disabled = true;
+          document.getElementById("dao-select-all-settlements").checked = false;
+          document.getElementById("dao-select-all-settlements").indeterminate = false;
+          document.getElementById("dao-selected-total").textContent = "0.000 HIVE";
 
           if (statusEl) {
             statusEl.textContent = `❌ ${error.message || "Unable to load DAO settlements."}`;
