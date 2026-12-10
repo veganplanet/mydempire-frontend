@@ -477,7 +477,7 @@ style="display:${industrialAuthority >= 50 ? "inline-block" : "none"}";
 </div>
 
 <div style="margin-top:4px; margin-bottom:18px; font-size:12px; color:#64748b;">
-  Only the first 3 completed Local Supply operations per day count toward IA progression.
+  Normally, only the first 2 Local Supply operations completed each UTC day count toward IA progression. Extra IA can be earned when you are within 10 IA of a land milestone (200, 400, or 800).
 </div>
   </div>
 </div>
