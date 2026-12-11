@@ -1683,6 +1683,14 @@ font-weight:900;
               </div>
             </div>
           </div>
+          <div class="inventory-card inventory-writ">
+            <div class="inventory-icon" style="font-size:42px" aria-hidden="true">🎟️</div>
+            <div class="inventory-info">
+              <div class="inventory-title">Imperial Tickets</div>
+              <div class="inventory-count" id="asset-imperial-tickets">—</div>
+              <div class="inventory-subcount">Construction tickets owned</div>
+            </div>
+          </div>
           <div class="inventory-card inventory-fragment">
             <div class="inventory-icon" style="font-size: 42px">💠</div>
             <div class="inventory-info">
@@ -4403,6 +4411,7 @@ updateEmpireRankStripCompetitive(PLAYER_USERNAME, lifetimeEP);
           setText("asset-packs", `x ${unopenedPacks}`);
           setText("asset-relics", `x ${relicCount}`);
           setText("asset-writs", `x ${writCount}`);
+          setText("asset-imperial-tickets", data.imperialTicketCount == null ? "—" : `x ${Number(data.imperialTicketCount)}`);
           setText(
             "asset-imperial-fragments",
             `x ${Number(data.imperialFragments || 0)}`,
