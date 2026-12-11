@@ -8953,7 +8953,52 @@ localStorage.setItem("mde_crate_cooldown_until", new Date(Date.now() + 4 * 60 * 
         }
       }
       
-   function openEmpHistoryModal(event) {
+   async function openOwnerTransactionHistory(kind) {
+  if (window.MDEAuth?.getUsername() !== "mydempire") return;
+  const modal = document.getElementById(kind === "emp" ? "emp-history-modal" : "withdraw-history-modal");
+  const box = document.getElementById(kind === "emp" ? "emp-history-list" : "withdraw-history-content");
+  if (!modal || !box) return;
+  modal.style.display = "flex"; box.replaceChildren();
+  const controls = document.createElement("div");
+  controls.style.cssText = "display:flex;gap:8px;flex-wrap:wrap;margin-bottom:12px";
+  const player = document.createElement("input"); player.placeholder = "Player username"; player.setAttribute("aria-label", "Filter by player");
+  const from = document.createElement("input"); from.type = "date"; from.setAttribute("aria-label", "From date");
+  const to = document.createElement("input"); to.type = "date"; to.setAttribute("aria-label", "To date");
+  const filter = document.createElement("button"); filter.textContent = "Filter";
+  const prev = document.createElement("button"); prev.textContent = "Previous";
+  const next = document.createElement("button"); next.textContent = "Next";
+  const page = document.createElement("span"), results = document.createElement("div");
+  controls.append(player, from, to, filter, prev, next, page); box.append(controls, results);
+  let offset = 0, busy = false;
+  async function loadRows() {
+    if (busy) return;
+    busy = true; filter.disabled = prev.disabled = next.disabled = true; results.textContent = "Loading...";
+    const params = new URLSearchParams({ kind, offset: String(offset), player: player.value.trim().replace(/^@/, "").toLowerCase(), from: from.value, to: to.value });
+    try {
+      const res = await fetch(API_BASE + "/owner/transaction-history?" + params), data = await res.json();
+      if (!res.ok || !data.success) throw new Error(data.error || "Unable to load history.");
+      results.replaceChildren();
+      if (!data.rows.length) results.textContent = "No transactions found.";
+      for (const row of data.rows) {
+        const item = document.createElement("div"); item.style.cssText = "padding:10px 0;border-bottom:1px solid #ddd";
+        const amount = Number(row.amount || 0).toFixed(kind === "emp" ? 2 : 3);
+        const detail = kind === "emp" ? [row.direction, row.source] : [row.status];
+        item.textContent = "@" + row.username + " · " + amount + " " + (kind === "emp" ? "EMP" : "HIVE") + " · " + detail.filter(Boolean).join(" · ") + " · " + new Date(row.created_at).toLocaleString();
+        results.appendChild(item);
+      }
+      page.textContent = "Page " + (offset / 100 + 1);
+      prev.disabled = offset === 0; next.disabled = !data.hasMore;
+    } catch (error) { results.textContent = error.message || "Unable to load history."; prev.disabled = offset === 0; next.disabled = true; }
+    finally { busy = false; filter.disabled = false; }
+  }
+  filter.onclick = () => { offset = 0; loadRows(); };
+  prev.onclick = () => { offset = Math.max(0, offset - 100); loadRows(); };
+  next.onclick = () => { offset += 100; loadRows(); };
+  await loadRows();
+}
+
+function openEmpHistoryModal(event) {
+  if (window.MDEAuth?.getUsername() === "mydempire") { if (event) event.preventDefault(); openOwnerTransactionHistory("emp"); return; }
   if (event) event.preventDefault();
 
   const modal = document.getElementById("emp-history-modal");
@@ -10573,6 +10618,7 @@ function showPreviousCultureSpotlight() {
 
      
 async function openWithdrawalHistoryModal(event) {
+  if (window.MDEAuth?.getUsername() === "mydempire") { if (event) event.preventDefault(); openOwnerTransactionHistory("withdrawal"); return; }
   if (event) event.preventDefault();
 
   try {
