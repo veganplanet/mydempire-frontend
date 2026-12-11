@@ -2891,6 +2891,7 @@ function applyReadOnlyModeForOtherEmpire() {
   );
 
   actionButtons.forEach((btn) => {
+    if (btn.classList.contains("owner-history-control") && window.MDEAuth?.getUsername() === "mydempire") return;
     btn.disabled = true;
     btn.style.opacity = "0.55";
     btn.style.cursor = "not-allowed";
@@ -8559,8 +8560,8 @@ if (loggedInUser !== viewedUser) {
         const readOnlyStyle = document.createElement("style");
         readOnlyStyle.innerHTML = `
   body.read-only-mode a:not(.appbar-link):not(.appbar-logo):not(.subnav-btn),
-  body.read-only-mode button:not(.subnav-btn),
-  body.read-only-mode input,
+  body.read-only-mode button:not(.subnav-btn):not(.owner-history-control),
+  body.read-only-mode input:not(.owner-history-control),
   body.read-only-mode select {
     pointer-events: none !important;
     opacity: 0.55 !important;
@@ -8976,6 +8977,9 @@ localStorage.setItem("mde_crate_cooldown_until", new Date(Date.now() + 4 * 60 * 
   const filter = document.createElement("button"); filter.textContent = "Filter";
   const prev = document.createElement("button"); prev.textContent = "Previous";
   const next = document.createElement("button"); next.textContent = "Next";
+  [player, from, to, filter, prev, next].forEach((el) => el.classList.add("owner-history-control"));
+  [filter, prev, next].forEach((button) => { button.type = "button"; });
+  filter.style.cssText = "background:#2457d6;color:#fff;border:0;border-radius:8px;padding:8px 14px;font-weight:700;cursor:pointer";
   const page = document.createElement("span"), results = document.createElement("div"), totals = document.createElement("div");
   totals.style.cssText = "padding:12px;margin:10px 0;border-radius:10px;background:#f0f5ff;font-weight:700";
   controls.append(player, from, to, filter, prev, next, page); box.append(controls, totals, results);
@@ -9170,6 +9174,7 @@ function applyReadOnlyModeForOtherEmpire() {
   );
 
   actionButtons.forEach((btn) => {
+    if (btn.classList.contains("owner-history-control") && window.MDEAuth?.getUsername() === "mydempire") return;
     btn.disabled = true;
     btn.setAttribute("disabled", "disabled");
     btn.style.opacity = "0.55";
