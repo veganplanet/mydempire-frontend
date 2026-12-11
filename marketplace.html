@@ -1087,6 +1087,13 @@ async function buyPremiumMaterialListing(listingId, maxAvailable, currency = "EM
 }
 
 window.buyPremiumMaterialListing = buyPremiumMaterialListing;
+function formatMarketplaceTimestamp(value) {
+  if (!value) return "Not available";
+  const date = new Date(value);
+  if (Number.isNaN(date.getTime())) return "Not available";
+  return date.toLocaleString(undefined, { year: "numeric", month: "short", day: "numeric", hour: "2-digit", minute: "2-digit" });
+}
+
 async function loadPremiumMaterialHistory() {
   const materialType =
     document.getElementById("premium-selected-material")?.value ||
@@ -1121,7 +1128,7 @@ async function loadPremiumMaterialHistory() {
           const formattedPrice = currency === "HIVE" ? price.toFixed(3) : price.toLocaleString();
           const formattedTotal = currency === "HIVE" ? total.toFixed(3) : total.toLocaleString();
           const materialLabel = getPremiumMaterialLabel(trade.material_type).full;
-          const dateText = trade.created_at ? new Date(trade.created_at).toLocaleString() : "--";
+          const dateText = formatMarketplaceTimestamp(trade.created_at);
           return `
             <div class="compact-row">
               <div class="compact-cell">
@@ -1136,7 +1143,7 @@ async function loadPremiumMaterialHistory() {
                 <strong>Price:</strong> ${formattedPrice} ${currency} each<br>
                 <strong>Total:</strong> ${formattedTotal} ${currency}
               </div>
-              <div class="compact-cell compact-price">${dateText}</div>
+              <div class="compact-cell compact-price"><span class="compact-asset-sub">Traded (local time)</span><br>${dateText}</div>
             </div>`;
         }).join("")}
       </div>`;
@@ -1189,7 +1196,7 @@ async function loadPremiumMaterialListings() {
             <div class="compact-row">
               <div class="compact-cell">
                 <div class="compact-asset-title">${qty} ${materialLabel}</div>
-                <div class="compact-asset-sub">Listing #${listing.id || "--"}</div>
+                <div class="compact-asset-sub">Listing #${listing.id || "--"}<br>Listed (local time): ${formatMarketplaceTimestamp(listing.created_at)}</div>
               </div>
               <div class="compact-cell">
                 <div class="compact-seller">@${listing.seller || "--"}</div>
@@ -1641,7 +1648,7 @@ function renderBlueprintInventoryFeed() {
 
           <div class="compact-cell">
             <div class="compact-seller">@${listing.seller_username || "--"}</div>
-            <div class="compact-asset-sub">Listing #${listing.id || "--"}</div>
+            <div class="compact-asset-sub">Listing #${listing.id || "--"}<br>Listed (local time): ${formatMarketplaceTimestamp(listing.created_at)}</div>
           </div>
 
           <div class="compact-cell compact-details">
@@ -2339,7 +2346,7 @@ async function loadLandListings() {
                 </div>
 
                 <div class="compact-asset-sub">
-                  Listing #${listing.id || "--"}
+                  Listing #${listing.id || "--"}<br>Listed (local time): ${formatMarketplaceTimestamp(listing.created_at)}
                 </div>
               </div>
 
@@ -3142,7 +3149,7 @@ async function loadPackListings() {
 
             <div class="compact-cell">
               <div class="compact-seller">@${l.seller_username || "--"}</div>
-              <div class="compact-asset-sub">Listing #${l.id || "--"}</div>
+              <div class="compact-asset-sub">Listing #${l.id || "--"}<br>Listed (local time): ${formatMarketplaceTimestamp(l.created_at)}</div>
             </div>
 
             <div class="compact-cell compact-details">
