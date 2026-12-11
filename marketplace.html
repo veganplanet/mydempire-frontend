@@ -2922,7 +2922,7 @@ async function loadLandHistory() {
                 </div>
 
                 <div class="trade-col trade-time">
-                  ${time}
+                  Traded (local time): ${time}
                 </div>
 
               </div>
@@ -3401,7 +3401,7 @@ function renderEmpHistory(history, box) {
             </div>
 
             <div class="trade-col trade-time">
-              ${time}
+              Traded (local time): ${time}
             </div>
 
           </div>
@@ -3466,7 +3466,7 @@ const blueprint =
             </div>
 
             <div class="trade-col trade-time">
-              ${time}
+              Traded (local time): ${time}
             </div>
 
           </div>
@@ -3481,12 +3481,7 @@ function formatHistoryTime(ts) {
   const d = new Date(ts);
   if (isNaN(d.getTime())) return "--";
 
-  return d.toLocaleString(undefined, {
-    day: "2-digit",
-    month: "short",
-    hour: "2-digit",
-    minute: "2-digit"
-  });
+  return formatMarketplaceTimestamp(ts);
 }
 function renderPackHistory(history, box) {
   if (!history || !history.length) {
@@ -3521,7 +3516,7 @@ function renderPackHistory(history, box) {
             </div>
 
             <div class="trade-col trade-time">
-              ${time}
+              Traded (local time): ${time}
             </div>
           </div>
         `;
