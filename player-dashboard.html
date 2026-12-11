@@ -6646,13 +6646,13 @@ landSummaryHtml = `
   📈 Growth:
   <b>+10% every 30 active days</b>
   • Maximum:
-  <b>50 EMP/day</b>
+  <b>25 EMP/day base</b>
 </div>
 
 <div class="matrix-line">
   Next Increase:
   <b>${
-    baseEmpPerDay >= 50
+    baseEmpPerDay >= 25
       ? "MAX LEVEL"
       : `${daysUntilNextIncrease.toFixed(2)} active days`
   }</b>
