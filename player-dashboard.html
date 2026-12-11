@@ -8967,17 +8967,25 @@ localStorage.setItem("mde_crate_cooldown_until", new Date(Date.now() + 4 * 60 * 
   const filter = document.createElement("button"); filter.textContent = "Filter";
   const prev = document.createElement("button"); prev.textContent = "Previous";
   const next = document.createElement("button"); next.textContent = "Next";
-  const page = document.createElement("span"), results = document.createElement("div");
-  controls.append(player, from, to, filter, prev, next, page); box.append(controls, results);
+  const page = document.createElement("span"), results = document.createElement("div"), totals = document.createElement("div");
+  totals.style.cssText = "padding:12px;margin:10px 0;border-radius:10px;background:#f0f5ff;font-weight:700";
+  controls.append(player, from, to, filter, prev, next, page); box.append(controls, totals, results);
   let offset = 0, busy = false;
   async function loadRows() {
     if (busy) return;
-    busy = true; filter.disabled = prev.disabled = next.disabled = true; results.textContent = "Loading...";
+    busy = true; filter.disabled = prev.disabled = next.disabled = true; results.textContent = "Loading..."; totals.textContent = "";
     const params = new URLSearchParams({ kind, offset: String(offset), player: player.value.trim().replace(/^@/, "").toLowerCase(), from: from.value, to: to.value });
     try {
       const res = await fetch(API_BASE + "/owner/transaction-history?" + params), data = await res.json();
       if (!res.ok || !data.success) throw new Error(data.error || "Unable to load history.");
       results.replaceChildren();
+      const summary = data.totals || {};
+      if (kind === "emp") {
+        const incoming = Number(summary.incoming || 0), outgoing = Number(summary.outgoing || 0);
+        totals.textContent = "Filtered total · IN: " + incoming.toFixed(2) + " EMP · OUT: " + outgoing.toFixed(2) + " EMP · Net: " + (incoming - outgoing).toFixed(2) + " EMP · Records: " + Number(summary.count || 0);
+      } else {
+        totals.textContent = "Filtered total · Completed: " + Number(summary.completed || 0).toFixed(3) + " HIVE · Pending: " + Number(summary.pending || 0).toFixed(3) + " HIVE · Other: " + Number(summary.other || 0).toFixed(3) + " HIVE · Records: " + Number(summary.count || 0);
+      }
       if (!data.rows.length) results.textContent = "No transactions found.";
       for (const row of data.rows) {
         const item = document.createElement("div"); item.style.cssText = "padding:10px 0;border-bottom:1px solid #ddd";
