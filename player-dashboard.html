@@ -1784,7 +1784,10 @@ font-weight:900;
       </section>
 
       <section class="section tab-panel" data-tab-panel="empire-statistics">
-        <div class="section-header"><h2>Empire Statistics</h2><small>Game-wide assets and factories</small></div>
+        <div class="section-header" style="display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px">
+          <div><h2>Empire Statistics</h2><small>Game-wide assets and factories · Values may be up to 1 minute old</small></div>
+          <button type="button" id="empire-statistics-refresh" onclick="refreshEmpireStatistics()" style="padding:9px 14px; border:1px solid #a8c7fa; border-radius:10px; background:#edf4ff; color:#17469a; font-weight:700; cursor:pointer">↻ Refresh</button>
+        </div>
         <div id="empire-statistics-content" aria-live="polite">Open this tab to load statistics.</div>
       </section>
 
@@ -11146,7 +11149,7 @@ function closeWithdrawalHistoryModal() {
     <script src="js/empire-today.js?v=20261130-iib"></script>
     <script src="js/dashboard-iib.js?v=20261130"></script>
 
-    <script src="js/empire-statistics.js?v=20261212-internal-hive"></script>
+    <script src="js/empire-statistics.js?v=20261212-refresh"></script>
 </body>
 </html>
 
