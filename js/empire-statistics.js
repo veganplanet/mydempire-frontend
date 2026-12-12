@@ -37,6 +37,7 @@
       if (!response.ok) throw new Error('Request failed');
       const data = await response.json();
       const factories = data.factories || [], allBlueprints = data.blueprints || [], lands = data.lands || [];
+      const landSummary = data.land_summary || {};
       const mintBlueprints = allBlueprints.filter(x => String(x.tier).toUpperCase() === 'IMPERIAL_MINT').reduce((sum, x) => sum + Number(x.total || 0), 0);
       const blueprints = allBlueprints.filter(x => String(x.tier).toUpperCase() !== 'IMPERIAL_MINT');
       const totalFactories = factories.reduce((n, x) => n + Number(x.total || 0), 0);
@@ -69,12 +70,12 @@
         @media(max-width:600px) { .es-summary { grid-template-columns:repeat(2,minmax(0,1fr)); } .es-section { padding:10px; } .es-table th,.es-table td { padding:7px; } }
       </style>
       <p class="es-updated">Last updated: ${esc(new Date(data.updatedAt).toLocaleString())}</p>
-      <div class="es-summary">${[['Factories', totalFactories], ['Unused blueprints', totalBlueprints], ['Imperial Mints', data.mints], ['SMP', data.smp], ['Fragments', data.fragments], ['Imperial Tickets', data.tickets], ['Relics', data.relics]].map(([label,value]) => `<div class="es-stat"><div class="es-stat-label">${esc(label)}</div><div class="es-stat-value">${num(value)}</div></div>`).join('')}</div>
+      <div class="es-summary">${[['Factories', totalFactories], ['Total land', landSummary.total], ['Used land', landSummary.used], ['Empty land', landSummary.empty], ['Empty slots', landSummary.emptySlots], ['Unused blueprints', totalBlueprints], ['Imperial Mints', data.mints], ['SMP', data.smp], ['Fragments', data.fragments], ['Imperial Tickets', data.tickets], ['Relics', data.relics]].map(([label,value]) => `<div class="es-stat"><div class="es-stat-label">${esc(label)}</div><div class="es-stat-value">${value == null ? "—" : num(value)}</div></div>`).join('')}</div>
       <section class="es-section"><h3>Factories by industry and blueprint tier</h3><p class="es-note">Includes active, inactive and building factories with a known industry and tier. Imperial Mints are counted separately.</p>${matrix(factories,['B1','B2','B3','B4','B5'],(_row, parsed) => parsed.tier)}</section>
       <section class="es-section"><h3>Factories by industry and factory level</h3><p class="es-note">Factory level is shown separately from blueprint tier.</p>${matrix(factories,['Level 1','Level 2','Level 3','Level 4','Level 5'],row => `Level ${row.level}`)}</section>
       <details class="es-section"><summary><strong>Detailed factory breakdown by industry, tier and level</strong></summary><p class="es-note">Each row shows one blueprint tier and factory level.</p><div class="es-scroll"><table class="es-table"><thead><tr><th>Industry</th><th>Blueprint tier</th><th>Factory level</th><th>Total</th></tr></thead><tbody>${factories.map(x => { const item = parseTier(x.tier); return `<tr><th scope="row">${esc(name(item.industry))}</th><td>${esc(item.tier)}</td><td>${esc(x.level)}</td><td>${num(x.total)}</td></tr>`; }).join('')}</tbody></table></div></details>
       <section class="es-section"><h3>Unused blueprints by industry and tier</h3><p class="es-note">Includes marketplace listings with a known industry and tier. Imperial Mint blueprints: <strong>${num(mintBlueprints)}</strong>.</p>${matrix(blueprints,['B1','B2','B3','B4','B5'],(_row, parsed) => parsed.tier)}</section>
-      <section class="es-section"><h3>Land</h3><p class="es-note">Empty land has no factory or special industry built on it.</p><div class="es-scroll"><table class="es-table"><thead><tr><th>Land type</th><th>Total</th><th>Empty</th></tr></thead><tbody>${lands.map(x => `<tr><th scope="row">${esc(x.tier)}</th><td>${num(x.total)}</td><td>${num(x.empty)}</td></tr>`).join('')}</tbody></table></div></section>`;
+      <section class="es-section"><h3>Land</h3><p class="es-note">Empty land has no factory or special industry built on it. Empty slots are unused land capacity; building restrictions may still apply.</p><div class="es-scroll"><table class="es-table"><thead><tr><th>Land type</th><th>Total</th><th>Empty</th></tr></thead><tbody>${lands.map(x => `<tr><th scope="row">${esc(x.tier)}</th><td>${num(x.total)}</td><td>${num(x.empty)}</td></tr>`).join('')}</tbody></table></div></section>`;
     } catch (_) { root.textContent = 'Unable to load statistics. Please try opening this tab again.'; }
   };
 })();
