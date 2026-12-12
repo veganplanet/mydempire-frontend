@@ -100,7 +100,14 @@
       <details class="es-section"><summary><strong>Detailed factory breakdown by industry, tier and level</strong></summary><p class="es-note">Each row shows one blueprint tier and factory level.</p><div class="es-scroll"><table class="es-table"><thead><tr><th>Industry</th><th>Blueprint tier</th><th>Factory level</th><th>Total</th></tr></thead><tbody>${factories.map(x => { const item = parseTier(x.tier); return `<tr><th scope="row">${esc(name(item.industry))}</th><td>${esc(item.tier)}</td><td>${esc(x.level)}</td><td>${num(x.total)}</td></tr>`; }).join('')}</tbody></table></div></details>
       <section class="es-section"><h3>Unused blueprints by industry and tier</h3><p class="es-note">Includes marketplace listings with a known industry and tier. Imperial Mint blueprints: <strong>${num(mintBlueprints)}</strong>.</p>${matrix(blueprints,['B1','B2','B3','B4','B5'],(_row, parsed) => parsed.tier)}</section>
       <section class="es-section"><h3>Land</h3><p class="es-note">Empty land has no factory or special industry built on it. Empty slots are unused land capacity; building restrictions may still apply.</p><div class="es-scroll"><table class="es-table"><thead><tr><th>Land type</th><th>Total</th><th>Empty</th></tr></thead><tbody>${lands.map(x => `<tr><th scope="row">${esc(x.tier)}</th><td>${num(x.total)}</td><td>${num(x.empty)}</td></tr>`).join('')}</tbody></table></div></section>`;
-      loadHiveWalletBalances();
+      await loadHiveWalletBalances();
     } catch (_) { root.textContent = 'Unable to load statistics. Please try opening this tab again.'; }
+  };
+  window.refreshEmpireStatistics = async function () {
+    const button = document.getElementById('empire-statistics-refresh');
+    if (button?.disabled) return;
+    if (button) { button.disabled = true; button.textContent = 'Refreshing…'; }
+    try { await window.loadEmpireStatistics(); }
+    finally { if (button) { button.disabled = false; button.textContent = '↻ Refresh'; } }
   };
 })();
