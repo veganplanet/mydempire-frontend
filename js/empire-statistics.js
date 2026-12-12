@@ -2,15 +2,33 @@
   const root = document.getElementById('empire-statistics-content');
   const esc = value => String(value).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
   const num = value => Number(value || 0).toLocaleString();
-  const tierLabel = value => {
-    const tier = String(value || 'UNKNOWN').toUpperCase();
-    if (/^B[1-5]$/.test(tier)) return `Unknown industry · ${tier}`;
-    if (tier === 'UNKNOWN') return 'Unknown industry and tier';
-    if (tier === 'IMPERIAL_MINT') return 'Imperial Mint';
-    return tier.replace('_', ' · ');
-  };
-  function table(headers, rows) {
-    return `<div style="overflow-x:auto"><table style="width:100%;border-collapse:collapse;text-align:left"><thead><tr>${headers.map(h => `<th style="padding:8px;border-bottom:1px solid #dbeafe">${esc(h)}</th>`).join('')}</tr></thead><tbody>${rows.map(row => `<tr>${row.map(cell => `<td style="padding:8px;border-bottom:1px solid #eef2f7">${esc(cell)}</td>`).join('')}</tr>`).join('') || `<tr><td colspan="${headers.length}" style="padding:8px">No records</td></tr>`}</tbody></table></div>`;
+  const industries = ['FOOD', 'TEXTILE', 'PHARMA', 'CHEMICAL', 'SUPERMARKET'];
+  const name = value => ({FOOD:'Food', TEXTILE:'Textile', PHARMA:'Pharma', CHEMICAL:'Chemical', SUPERMARKET:'Supermarket', UNKNOWN:'Unspecified'}[value] || value);
+  function parseTier(value) {
+    const raw = String(value || 'UNKNOWN').trim().toUpperCase();
+    const match = raw.match(/^(?:(FOOD|TEXTILE|PHARMA|CHEMICAL|SUPERMARKET)_)?(B[1-5])$/);
+    return match ? {industry:match[1] || 'UNKNOWN', tier:match[2]} : {industry:'UNKNOWN', tier:raw};
+  }
+  function matrix(rows, columns, getColumn) {
+    const groups = new Map();
+    rows.forEach(row => {
+      const parsed = parseTier(row.tier), column = getColumn(row, parsed);
+      const cells = groups.get(parsed.industry) || {};
+      cells[column] = (cells[column] || 0) + Number(row.total || 0);
+      groups.set(parsed.industry, cells);
+    });
+    const extras = [...new Set([...groups.values()].flatMap(cells => Object.keys(cells)))].filter(x => !columns.includes(x)).sort();
+    const allColumns = [...columns, ...extras];
+    const labels = [...industries, ...[...groups.keys()].filter(x => !industries.includes(x))];
+    const totals = Object.fromEntries(allColumns.map(c => [c, 0]));
+    const body = labels.map(industry => {
+      const cells = groups.get(industry) || {};
+      let total = 0;
+      allColumns.forEach(c => { const count = cells[c] || 0; totals[c] += count; total += count; });
+      return `<tr><th scope="row">${esc(name(industry))}</th>${allColumns.map(c => `<td>${num(cells[c])}</td>`).join('')}<td class="es-total">${num(total)}</td></tr>`;
+    }).join('');
+    const grand = Object.values(totals).reduce((a,b) => a+b, 0);
+    return `<div class="es-scroll"><table class="es-table"><thead><tr><th scope="col">Industry</th>${allColumns.map(c => `<th scope="col">${esc(c)}</th>`).join('')}<th scope="col">Total</th></tr></thead><tbody>${body}</tbody><tfoot><tr><th scope="row">Total</th>${allColumns.map(c => `<td>${num(totals[c])}</td>`).join('')}<td>${num(grand)}</td></tr></tfoot></table></div>`;
   }
   window.loadEmpireStatistics = async function () {
     root.textContent = 'Loading empire statistics…';
@@ -18,12 +36,38 @@
       const response = await fetch(apiUrl('/game/empire-statistics'));
       if (!response.ok) throw new Error('Request failed');
       const data = await response.json();
-      const factories = data.factories || [], blueprints = data.blueprints || [], lands = data.lands || [];
-      root.innerHTML = `<p>Last updated: ${esc(new Date(data.updatedAt).toLocaleString())}</p>
-        <div class="summary-grid">${[['Factories', factories.reduce((n, x) => n + Number(x.total), 0)], ['Imperial Mints', data.mints], ['SMP', data.smp], ['Fragments', data.fragments], ['Imperial Tickets', data.tickets]].map(([name, count]) => `<div class="summary-card"><div class="summary-label">${esc(name)}</div><div class="summary-value">${num(count)}</div></div>`).join('')}</div>
-        <h3>Factories by industry, blueprint tier and factory level</h3><p>Includes factories under construction and inactive factories. Imperial Mints are shown separately.</p>${table(['Blueprint', 'Factory level', 'Total'], factories.map(x => [tierLabel(x.tier), x.level, num(x.total)]))}
-        <h3>Unused blueprints in circulation</h3><p>Includes blueprints listed on the marketplace.</p>${table(['Industry and tier', 'Total'], blueprints.map(x => [tierLabel(x.tier), num(x.total)]))}
-        <h3>Land</h3><p>Empty land has no factory or special industry built on it.</p>${table(['Land type', 'Total', 'Empty'], lands.map(x => [x.tier, num(x.total), num(x.empty)]))}`;
+      const factories = data.factories || [], allBlueprints = data.blueprints || [], lands = data.lands || [];
+      const mintBlueprints = allBlueprints.filter(x => String(x.tier).toUpperCase() === 'IMPERIAL_MINT').reduce((sum, x) => sum + Number(x.total || 0), 0);
+      const blueprints = allBlueprints.filter(x => String(x.tier).toUpperCase() !== 'IMPERIAL_MINT');
+      const totalFactories = factories.reduce((n, x) => n + Number(x.total || 0), 0);
+      const totalBlueprints = allBlueprints.reduce((n, x) => n + Number(x.total || 0), 0);
+      root.innerHTML = `<style>
+        #empire-statistics-content { color:#172b4d; }
+        .es-updated { color:#64748b; font-size:12px; margin:0 0 10px; }
+        .es-summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:9px; margin-bottom:14px; }
+        .es-stat { background:#fff; border:1px solid #dbe5f3; border-radius:11px; padding:10px 12px; box-shadow:0 2px 8px rgba(30,64,175,.05); }
+        .es-stat-label { color:#64748b; font-size:11px; font-weight:700; text-transform:uppercase; letter-spacing:.04em; }
+        .es-stat-value { color:#162a4b; font-size:21px; font-weight:800; margin-top:3px; }
+        .es-section { background:#fff; border:1px solid #dbe5f3; border-radius:12px; padding:14px; margin:0 0 12px; }
+        .es-section h3 { margin:0 0 4px; font-size:16px; color:#173b7a; }
+        .es-note { font-size:12px; color:#64748b; margin:0 0 10px; line-height:1.4; }
+        .es-scroll { overflow-x:auto; }
+        .es-table { border-collapse:collapse; width:100%; font-size:13px; white-space:nowrap; }
+        .es-table th, .es-table td { padding:7px 9px; border-bottom:1px solid #e8eef6; text-align:right; }
+        .es-table th:first-child { text-align:left; }
+        .es-table thead th { color:#4d6280; background:#f3f7ff; font-size:12px; }
+        .es-table tbody th { font-weight:600; }
+        .es-table tfoot { background:#f1f5ff; font-weight:800; }
+        .es-total { font-weight:700; color:#1e40af; }
+        @media(max-width:600px) { .es-summary { grid-template-columns:repeat(2,minmax(0,1fr)); } .es-section { padding:10px; } .es-table th,.es-table td { padding:7px; } }
+      </style>
+      <p class="es-updated">Last updated: ${esc(new Date(data.updatedAt).toLocaleString())}</p>
+      <div class="es-summary">${[['Factories', totalFactories], ['Unused blueprints', totalBlueprints], ['Imperial Mints', data.mints], ['SMP', data.smp], ['Fragments', data.fragments], ['Imperial Tickets', data.tickets]].map(([label,value]) => `<div class="es-stat"><div class="es-stat-label">${esc(label)}</div><div class="es-stat-value">${num(value)}</div></div>`).join('')}</div>
+      <section class="es-section"><h3>Factories by industry and blueprint tier</h3><p class="es-note">Includes active, inactive and building factories. Imperial Mints are counted separately.</p>${matrix(factories,['B1','B2','B3','B4','B5'],(_row, parsed) => parsed.tier)}</section>
+      <section class="es-section"><h3>Factories by industry and factory level</h3><p class="es-note">Factory level is shown separately from blueprint tier.</p>${matrix(factories,['Level 1','Level 2','Level 3','Level 4','Level 5'],row => `Level ${row.level}`)}</section>
+      <details class="es-section"><summary><strong>Detailed factory breakdown by industry, tier and level</strong></summary><p class="es-note">Each row shows one blueprint tier and factory level.</p><div class="es-scroll"><table class="es-table"><thead><tr><th>Industry</th><th>Blueprint tier</th><th>Factory level</th><th>Total</th></tr></thead><tbody>${factories.map(x => { const item = parseTier(x.tier); return `<tr><th scope="row">${esc(name(item.industry))}</th><td>${esc(item.tier)}</td><td>${esc(x.level)}</td><td>${num(x.total)}</td></tr>`; }).join('')}</tbody></table></div></details>
+      <section class="es-section"><h3>Unused blueprints by industry and tier</h3><p class="es-note">Includes marketplace listings. Imperial Mint blueprints: <strong>${num(mintBlueprints)}</strong>.</p>${matrix(blueprints,['B1','B2','B3','B4','B5'],(_row, parsed) => parsed.tier)}</section>
+      <section class="es-section"><h3>Land</h3><p class="es-note">Empty land has no factory or special industry built on it.</p><div class="es-scroll"><table class="es-table"><thead><tr><th>Land type</th><th>Total</th><th>Empty</th></tr></thead><tbody>${lands.map(x => `<tr><th scope="row">${esc(x.tier)}</th><td>${num(x.total)}</td><td>${num(x.empty)}</td></tr>`).join('')}</tbody></table></div></section>`;
     } catch (_) { root.textContent = 'Unable to load statistics. Please try opening this tab again.'; }
   };
 })();
