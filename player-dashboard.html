@@ -8489,9 +8489,10 @@ if (loggedInUser !== viewedUser) {
       }
       async function loadGlobalHealth() {
         try {
-          const [healthRes, statsRes] = await Promise.all([
+          const [healthRes, statsRes, empireStats] = await Promise.all([
             fetch(apiUrl("/global-health")),
             fetch(apiUrl("/global-stats")),
+            fetch(apiUrl("/game/empire-statistics")).then(r => r.ok ? r.json() : null).catch(() => null),
           ]);
 
           if (!healthRes.ok)
@@ -8522,10 +8523,14 @@ if (loggedInUser !== viewedUser) {
           const liveGlobalEP = Number(ep.liveGlobalEP || 0);
           const rewardCycleEP = Number(ep.rewardCycleEP || 0);
 
-          const totalFactories = Number(stats.totalFactories || 0);
-          const activeFactories = Number(stats.activeFactories || 0);
-          const buildingFactories = Number(stats.buildingFactories || 0);
-          const inactiveFactories = Number(stats.inactiveFactories || 0);
+          const classifiedFactories = Array.isArray(empireStats?.factories) && Array.isArray(empireStats?.factory_statuses);
+          const totalFactories = classifiedFactories ? empireStats.factories.reduce((sum, row) => sum + Number(row.total || 0), 0) : null;
+          const factoryStatuses = Object.fromEntries((empireStats?.factory_statuses || []).map(row => [row.status, Number(row.total || 0)]));
+          const activeFactories = factoryStatuses.active || 0;
+          const buildingFactories = factoryStatuses.building || 0;
+          const inactiveFactories = factoryStatuses.inactive || 0;
+          const upgradingFactories = factoryStatuses.upgrading || 0;
+          const otherFactories = Object.entries(factoryStatuses).filter(([key]) => !['active','building','inactive','upgrading'].includes(key)).reduce((sum, [, count]) => sum + count, 0);
 
           // Global production
           setText("global-production", `${liveGlobalEP.toFixed(2)} EP/day`);
@@ -8549,11 +8554,12 @@ if (loggedInUser !== viewedUser) {
           );
 
           // Global factories
-          setText("global-factories-total", totalFactories);
+          setText("global-factories-note", "Factories with a known industry and blueprint tier. Imperial Mints are counted separately.");
+          setText("global-factories-total", classifiedFactories ? totalFactories.toLocaleString() : "—");
 
           setText(
             "global-factories-sub",
-            `Active: ${activeFactories} | Building: ${buildingFactories} | Inactive: ${inactiveFactories}`,
+            classifiedFactories ? `Active: ${activeFactories} | Building: ${buildingFactories} | Inactive: ${inactiveFactories} | Upgrading: ${upgradingFactories}${otherFactories ? ` | Other: ${otherFactories}` : ""}` : "Factory count temporarily unavailable",
           );
         } catch (err) {
           console.error("Failed to load global health:", err);
