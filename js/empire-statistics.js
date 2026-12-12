@@ -45,8 +45,8 @@
       root.innerHTML = `<style>
         #empire-statistics-content { color:#172b4d; }
         .es-updated { color:#64748b; font-size:12px; margin:0 0 10px; }
-        .es-summary { display:grid; grid-template-columns:repeat(auto-fit,minmax(140px,1fr)); gap:9px; margin-bottom:14px; }
-        .es-stat { background:#fff; border:1px solid #dbe5f3; border-radius:11px; padding:10px 12px; box-shadow:0 2px 8px rgba(30,64,175,.05); }
+        .es-summary { display:flex; flex-wrap:wrap; justify-content:center; gap:9px; margin-bottom:14px; }
+        .es-stat { flex:0 1 160px; min-width:0; box-sizing:border-box; background:#fff; border:1px solid #dbe5f3; border-radius:11px; padding:10px 12px; box-shadow:0 2px 8px rgba(30,64,175,.05); }
         .es-stat:nth-child(7n+1) { background:linear-gradient(135deg,#eef4ff,#dceaff); border-color:#bdd4ff; }
         .es-stat:nth-child(7n+2) { background:linear-gradient(135deg,#fff8e4,#ffedb8); border-color:#f4d785; }
         .es-stat:nth-child(7n+3) { background:linear-gradient(135deg,#f4edff,#e7d9ff); border-color:#d3baf7; }
@@ -67,7 +67,7 @@
         .es-table tbody th { font-weight:600; }
         .es-table tfoot { background:#f1f5ff; font-weight:800; }
         .es-total { font-weight:700; color:#1e40af; }
-        @media(max-width:600px) { .es-summary { grid-template-columns:repeat(2,minmax(0,1fr)); } .es-section { padding:10px; } .es-table th,.es-table td { padding:7px; } }
+        @media(max-width:600px) { .es-stat { flex-basis:calc((100% - 9px)/2); } .es-section { padding:10px; } .es-table th,.es-table td { padding:7px; } }
       </style>
       <p class="es-updated">Last updated: ${esc(new Date(data.updatedAt).toLocaleString())}</p>
       <div class="es-summary">${[['Factories', totalFactories], ['Total land', landSummary.total], ['Used land', landSummary.used], ['Empty land', landSummary.empty], ['Empty slots', landSummary.emptySlots], ['Unused blueprints', totalBlueprints], ['Imperial Mints', data.mints], ['SMP', data.smp], ['Fragments', data.fragments], ['Imperial Tickets', data.tickets], ['Relics', data.relics]].map(([label,value]) => `<div class="es-stat"><div class="es-stat-label">${esc(label)}</div><div class="es-stat-value">${value == null ? "—" : num(value)}</div></div>`).join('')}</div>
