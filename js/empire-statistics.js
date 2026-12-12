@@ -9,7 +9,7 @@
     const match = raw.match(/^(?:(FOOD|TEXTILE|PHARMA|CHEMICAL|SUPERMARKET)_)?(B[1-5])$/);
     return match ? {industry:match[1] || 'UNKNOWN', tier:match[2]} : {industry:'UNKNOWN', tier:raw};
   }
-  function matrix(rows, columns, getColumn) {
+  function matrix(rows, columns, getColumn, extraRow = null) {
     const groups = new Map();
     rows.forEach(row => {
       const parsed = parseTier(row.tier), column = getColumn(row, parsed);
@@ -25,7 +25,7 @@
       const cells = groups.get(industry) || {};
       let total = 0;
       allColumns.forEach(c => { const count = cells[c] || 0; totals[c] += count; total += count; });
-      return `<tr><th scope="row">${esc(name(industry))}</th>${allColumns.map(c => `<td>${num(cells[c])}</td>`).join('')}<td class="es-total">${num(total)}</td></tr>`;
+      return `<tr><th scope="row">${esc(name(industry))}</th>${allColumns.map(c => `<td>${num(cells[c])}</td>`).join('')}<td class="es-total">${num(total)}</td></tr>` + (industry === "SUPERMARKET" && extraRow ? `<tr><th scope="row">${esc(extraRow.label)}</th>${allColumns.map(() => '<td>—</td>').join('')}<td class="es-total">${num(extraRow.total)}</td></tr>` : "");
     }).join('');
     const grand = Object.values(totals).reduce((a,b) => a+b, 0);
     return `<div class="es-scroll"><table class="es-table"><thead><tr><th scope="col">Industry</th>${allColumns.map(c => `<th scope="col">${esc(c)}</th>`).join('')}<th scope="col">Total</th></tr></thead><tbody>${body}</tbody><tfoot><tr><th scope="row">Total</th>${allColumns.map(c => `<td>${num(totals[c])}</td>`).join('')}<td>${num(grand)}</td></tr></tfoot></table></div>`;
@@ -107,7 +107,7 @@
         <p class="es-note">Internal wallets are in-game balances, including claimed rewards and any other credits. They are not an additional on-chain wallet balance.</p>
         <p class="es-updated" id="es-hive-updated">Checking Hive blockchain…</p></section>
       <p class="es-note">Player account and Imperial Bank totals exclude MydEmpire admin and test accounts. The exchange pool is shown separately. Arrows compare to a snapshot approximately 24 hours earlier.</p>
-      <section class="es-section"><h3>Factories by industry and blueprint tier</h3><p class="es-note">Includes active, inactive and building factories with a known industry and tier. Imperial Mints are counted separately.</p>${matrix(factories,['B1','B2','B3','B4','B5'],(_row, parsed) => parsed.tier)}</section>
+      <section class="es-section"><h3>Factories by industry and blueprint tier</h3><p class="es-note">Includes active, inactive and building factories with a known industry and tier. The unused Imperial Mint Blueprint row is separate and not included in the factory total.</p>${matrix(factories,['B1','B2','B3','B4','B5'],(_row, parsed) => parsed.tier, {label:'Imperial Mint Blueprint (unused)', total:mintBlueprints})}</section>
       <details class="es-section"><summary><strong>Detailed factory breakdown by industry, tier and level</strong></summary><p class="es-note">Each row shows one blueprint tier and factory level.</p><div class="es-scroll"><table class="es-table"><thead><tr><th>Industry</th><th>Blueprint tier</th><th>Factory level</th><th>Total</th></tr></thead><tbody>${factories.map(x => { const item = parseTier(x.tier); return `<tr><th scope="row">${esc(name(item.industry))}</th><td>${esc(item.tier)}</td><td>${esc(x.level)}</td><td>${num(x.total)}</td></tr>`; }).join('')}</tbody></table></div></details>
       <section class="es-section"><h3>Unused blueprints by industry and tier</h3><p class="es-note">Includes marketplace listings with a known industry and tier. Imperial Mint blueprints: <strong>${num(mintBlueprints)}</strong>.</p>${matrix(blueprints,['B1','B2','B3','B4','B5'],(_row, parsed) => parsed.tier)}</section>
       <section class="es-section"><h3>Land</h3><p class="es-note">Empty land has no factory or special industry built on it. Empty slots are unused land capacity; building restrictions may still apply.</p><div class="es-scroll"><table class="es-table"><thead><tr><th>Land type</th><th>Total</th><th>Empty</th></tr></thead><tbody>${lands.map(x => `<tr><th scope="row">${esc(x.tier)}</th><td>${num(x.total)}</td><td>${num(x.empty)}</td></tr>`).join('')}</tbody></table></div></section>`;
