@@ -524,7 +524,14 @@
 </style>
     <script src="js/player-auth.js?v=20261209-shared-session"></script>
     <script src="js/player-honors.js?v=20260912b"></script>
-</head>
+<style>
+      #hive-top table { width:100%; border-collapse:collapse; color:inherit; font-variant-numeric:tabular-nums; margin-bottom:14px; }
+      #hive-top table[hidden] { display:none; }
+      #hive-top :is(th,td) { text-align:right; padding:12px 6px; border-bottom:1px solid #ab905655; white-space:nowrap; }
+      #hive-top :is(th,td):nth-child(-n+2) { text-align:left; }
+      #hive-top td:last-child, #hive-rate { font-weight:700; }
+    </style>
+  </head>
   <body data-requires-login="true" class="player-dashboard-page empire-hub-wide">
    <div id="mde-navbar"></div>
 
@@ -1912,7 +1919,7 @@ font-weight:900;
           </div>
         </div>
 
-        <div class="leaderboard-subnav">
+        <div class="leaderboard-subnav" style="flex-wrap:wrap">
           <button
             type="button"
             class="leaderboard-subnav-btn leaderboard-subnav-btn-active"
@@ -1929,6 +1936,10 @@ font-weight:900;
             onclick="setLeaderboardTab('industry')"
           >
             Industry
+          </button>
+          <button type="button" class="leaderboard-subnav-btn"
+            data-lb-tab="hive" onclick="setLeaderboardTab('hive')">
+            Daily HIVE Rewards
           </button>
           <button
             type="button"
@@ -1987,6 +1998,23 @@ Empire Surge
           Industry leaders will appear once lifetime industry EP begins
           accumulating.
         </div>
+      </div>
+    </div>
+  </div>
+</div>
+<div class="leaderboard-tab-panel" data-lb-panel="hive" id="hive-top">
+  <div class="section-header">
+    <h2>Yesterday’s top 10 HIVE rewards</h2>
+    <small id="hive-rate" role="status"></small>
+  </div>
+  <div class="summary-card card-leaderboard">
+    <div class="leaderboard-shell">
+      <div class="leaderboard-body" style="overflow-x:auto">
+        <table hidden aria-label="Yesterday’s HIVE allocations">
+          <thead><tr><th>Rank</th><th>Player</th><th>Boosted EP</th><th>HIVE</th></tr></thead>
+          <tbody></tbody>
+        </table>
+        <small>Includes unclaimed allocations. The rate covers all rewarded players. Both the ranking and rate exclude @mydempire.</small>
       </div>
     </div>
   </div>
@@ -3100,7 +3128,41 @@ if (
     setExpansionAllocationButtonDisabled(false, "Secure Allocation");
   }
 }
+        async function loadHiveTop() {
+          const status = document.querySelector("#hive-rate");
+          const table = document.querySelector("#hive-top table");
+          if (table.dataset.loading) return;
+          table.dataset.loading = "true";
+          status.textContent = "Loading yesterday’s rewards…";
+          table.hidden = true;
+          table.tBodies[0].replaceChildren();
+          try {
+            const response = await fetch(apiUrl("/leaderboard/hive-yesterday"));
+            if (!response.ok) throw new Error("Unavailable");
+            const { date, players, hivePer1000Ep } = await response.json();
+            if (!players.length) {
+              status.textContent = date + " UTC · No rewards recorded.";
+              return;
+            }
+            const format = value => Number(value).toLocaleString("en-US", {
+              minimumFractionDigits: 3, maximumFractionDigits: 6
+            });
+            players.forEach(({ username, amount, boosted_ep }, i) => {
+              const row = table.tBodies[0].insertRow();
+              for (const value of [i + 1, "@" + username, format(boosted_ep), format(amount)]) {
+                row.insertCell().textContent = value;
+              }
+            });
+            status.textContent = date + " UTC · " + format(hivePer1000Ep) + " HIVE per 1,000 boosted EP";
+            table.hidden = false;
+          } catch {
+            status.textContent = "Yesterday’s rewards are temporarily unavailable.";
+          } finally {
+            delete table.dataset.loading;
+          }
+        }
       function setLeaderboardTab(tabName) {
+        if (tabName === "hive") loadHiveTop();
         console.log("Empire Surge loader called");
         console.log("Leaderboard tab clicked:", tabName);
         const buttons = document.querySelectorAll(".leaderboard-subnav-btn");
