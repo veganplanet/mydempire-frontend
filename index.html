@@ -23,16 +23,6 @@
       .wallet-submit{border:1px solid #743594;background:#743594;color:#fff}
       .wallet-dialog-actions button:disabled{opacity:.6;cursor:wait}
     </style>
-    <style>
-      #hive-top { margin:24px auto; padding:clamp(14px,3vw,32px); background:#101c2c; color:#eef4ff; border:1px solid #ac894e; border-radius:18px; }
-      #hive-top h2 { margin:8px 0; color:inherit; }
-      #hive-top p, #hive-top td:last-child { color:#ffda87; font-weight:700; }
-      #hive-top table { width:100%; border-collapse:collapse; font-variant-numeric:tabular-nums; color:inherit; }
-      #hive-top :is(th,td) { text-align:right; padding:10px 4px; border-bottom:1px solid #ffffff20; white-space:nowrap; }
-      #hive-top :is(th,td):nth-child(-n+2) { text-align:left; }
-      #hive-top small { display:block; margin-top:16px; color:#becde0; }
-      @media(max-width:560px){ #hive-top table { font-size:12px; } }
-    </style>
   </head>
 
   <body class="home-v2-page">
@@ -98,19 +88,6 @@
             <span>Reward currency</span>
             <strong>HIVE</strong>
           </div>
-        </section>
-
-        <section id="hive-top" aria-labelledby="hive-title">
-          <span class="home-v2-eyebrow">YESTERDAY · TOP 10</span>
-          <h2 id="hive-title">Daily HIVE rewards</h2>
-          <p id="hive-rate" role="status">Loading yesterday’s rewards…</p>
-          <div style="overflow-x:auto">
-            <table hidden aria-labelledby="hive-title">
-              <thead><tr><th>#</th><th>Player</th><th>Boosted EP</th><th>HIVE</th></tr></thead>
-              <tbody></tbody>
-            </table>
-          </div>
-          <small>Based on allocations, including unclaimed rewards. The rate covers all rewarded players. Both figures exclude @mydempire.</small>
         </section>
 
         <section id="homeV2Journey" class="home-v2-journey" aria-labelledby="homeV2JourneyTitle">
@@ -307,34 +284,6 @@
           window.location.href =
             "player-dashboard.html?user=" + encodeURIComponent(username);
         }
-
-        async function loadHiveTop() {
-          const status = document.querySelector("#hive-rate");
-          const table = document.querySelector("#hive-top table");
-          try {
-            const response = await fetch(getApiBase() + "/leaderboard/hive-yesterday");
-            if (!response.ok) throw new Error("Unavailable");
-            const { date, players, hivePer1000Ep } = await response.json();
-            if (!players.length) {
-              status.textContent = date + " UTC · No rewards recorded.";
-              return;
-            }
-            const format = value => Number(value).toLocaleString("en-US", {
-              minimumFractionDigits: 3, maximumFractionDigits: 6
-            });
-            players.forEach(({ username, amount, boosted_ep }, i) => {
-              const row = table.tBodies[0].insertRow();
-              for (const value of [i + 1, "@" + username, format(boosted_ep), format(amount)]) {
-                row.insertCell().textContent = value;
-              }
-            });
-            status.textContent = date + " UTC · " + format(hivePer1000Ep) + " HIVE per 1,000 boosted EP";
-            table.hidden = false;
-          } catch {
-            status.textContent = "Yesterday’s rewards are temporarily unavailable.";
-          }
-        }
-        loadHiveTop();
 
         function getApiBase() {
           const isLocal =
