@@ -17,6 +17,10 @@
       .empire-today-list { display: grid; gap: 9px; font-size: 13px; font-weight: 650; line-height: 1.4; }
       .empire-today-list a, .empire-today-link { color: #1756a0; font-weight: 800; text-decoration: none; }
       .empire-today-link { margin-top: auto; font-size: 13px; }
+.empire-today-card .reward-board-link { display:flex; flex-wrap:wrap; align-items:center; gap:5px 8px; width:fit-content; max-width:100%; }
+.empire-today-card .reward-new { padding:3px 8px; border-radius:999px; background:#ffe19a; color:#713700; border:1px solid #f5bd48; font-size:10px; line-height:1.1; font-weight:900; letter-spacing:.06em; }
+.empire-today-card .reward-board-link + #rat-dashboard-link { margin-top:0; }
+.leaderboard-subnav { scroll-margin-top:100px; }
       .empire-today-list a:hover, .empire-today-link:hover { text-decoration: underline; }
       .empire-goal-name { font-weight: 850; font-size: 15px; }
       .empire-goal-detail, .empire-goal-value { font-size: 13px; line-height: 1.4; }
@@ -706,6 +710,10 @@
   <div class="dashboard-feature-card empire-today-card">
     <div class="empire-today-title">📋 Your Empire Today</div>
     <div id="empire-today-list" class="empire-today-list" aria-live="polite">Checking your activities…</div>
+    <a class="empire-today-link reward-board-link" href="#hive-top"
+       onclick="setActiveTab('leaderboard', 'hive'); document.querySelector('[data-lb-tab=hive]').focus({preventScroll:true}); document.querySelector('.leaderboard-subnav').scrollIntoView({block:'start'}); return false;">
+      <span>View Reward Leaderboard →</span><span class="reward-new">NEW</span>
+    </a>
     <a id="rat-dashboard-link" class="empire-today-link" href="empire-hub.html?tab=rats">Inspect Warehouse →</a>
   </div>
 
@@ -2821,7 +2829,7 @@ function showEmpirePopup(title, message, type = "info") {
   document.body.appendChild(popup);
 }
       // ===== TABS HANDLING =====
-      function setActiveTab(tabName) {
+      function setActiveTab(tabName, leaderboardTab = "empire") {
         const buttons = document.querySelectorAll(".subnav-btn");
         const panels = document.querySelectorAll(".tab-panel");
 
@@ -2850,7 +2858,7 @@ function showEmpirePopup(title, message, type = "info") {
         });
        if (tabName === "empire-statistics") window.loadEmpireStatistics();
        if (tabName === "leaderboard") {
-  setLeaderboardTab("empire");
+  setLeaderboardTab(leaderboardTab);
 }
 
 if (tabName === "operations") {
