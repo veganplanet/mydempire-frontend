@@ -2011,10 +2011,9 @@ Empire Surge
     <div class="leaderboard-shell">
       <div class="leaderboard-body" style="overflow-x:auto">
         <table hidden aria-label="Yesterday’s HIVE allocations">
-          <thead><tr><th>Rank</th><th>Player</th><th>Boosted EP</th><th>HIVE</th></tr></thead>
+          <thead><tr><th>Rank</th><th>Player</th><th title="Current EP/day">EP/day</th><th>HIVE</th></tr></thead>
           <tbody></tbody>
         </table>
-        <small>Includes unclaimed allocations. The rate covers all rewarded players. Both the ranking and rate exclude @mydempire.</small>
       </div>
     </div>
   </div>
@@ -3147,15 +3146,28 @@ if (
             const format = value => Number(value).toLocaleString("en-US", {
               minimumFractionDigits: 3, maximumFractionDigits: 6
             });
-            players.forEach(({ username, amount, boosted_ep }, i) => {
+            const daily = new Map();
+            try {
+              const epResponse = await fetch(apiUrl("/leaderboard/emperors?sort=current"));
+              if (epResponse.ok) {
+                const { leaders } = await epResponse.json();
+                for (const leader of leaders || []) {
+                  if (Number.isFinite(leader.current_ep_per_day)) {
+                    daily.set(leader.username.toLowerCase(), leader.current_ep_per_day.toFixed(2));
+                  }
+                }
+              }
+            } catch {
+              // Keep the HIVE rankings visible if current EP is unavailable.
+            }
+            players.forEach(({ username, amount }, i) => {
               const row = table.tBodies[0].insertRow();
-              for (const value of [i + 1, "@" + username, boosted_ep == null ? "—" : format(boosted_ep), format(amount)]) {
+              for (const value of [i + 1, "@" + username, daily.get(username.toLowerCase()) ?? "—", format(amount)]) {
                 row.insertCell().textContent = value;
               }
             });
-            status.textContent = date + " UTC · " + (hivePer1000Ep == null
-              ? "Boosted EP was not recorded for this cycle. HIVE per 1,000 EP is unavailable."
-              : format(hivePer1000Ep) + " HIVE per 1,000 boosted EP");
+            status.textContent = date + " UTC" + (hivePer1000Ep == null
+              ? "" : " · " + format(hivePer1000Ep) + " HIVE per 1,000 EP");
             table.hidden = false;
           } catch {
             status.textContent = "Yesterday’s rewards are temporarily unavailable.";
