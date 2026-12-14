@@ -1,4 +1,8 @@
 (function(){
+function directionLabel(direction,closed=false){
+ const label=direction==='UP'?'↗ Upside':direction==='DOWN'?'↘ Downside':direction==='BOTH'?'↗ Upside / ↘ Downside':'Direction unavailable';
+ return closed?'Closed · '+label:label;
+}
 'use strict';
 const base=(location.hostname==='localhost'||location.hostname==='127.0.0.1'?'http://localhost:10000':'https://mydempire-backend-1.onrender.com')+'/api/iib/v2';
 const ids=['food','textile','pharma','chemical','supermarket'];
@@ -94,6 +98,13 @@ function renderViewedPlayer(){
   const row=document.createElement('div');row.className='row';
   const left=document.createElement('span');left.textContent=(labels[item.industry]||item.industry)+' · '+(item.kind==='free'?'Free':item.kind==='combined'?'Combined':'Purchased');
   const right=document.createElement('span');right.textContent='Current '+micro(item.valueMicro)+' IIC · '+(profit>0n?'+':profit<0n?'-':'')+micro((profit<0n?-profit:profit).toString())+' IIC · '+micro(item.rewardMicro)+' EMP';
+  const badge=document.createElement('small');
+  badge.style.cssText='display:block;width:fit-content;margin:3px 0;padding:2px 7px;border-radius:8px;font-weight:700;line-height:1.4;';
+  const down=item.direction==='DOWN',neutral=item.closed||(!down&&item.direction!=='UP');
+  badge.style.background=neutral?'#e8edf3':down?'#ffedd5':'#ccfbf1';
+  badge.style.color=neutral?'#334155':down?'#9a3412':'#115e59';
+  badge.textContent=directionLabel(item.direction,item.closed);
+  left.append(badge);
   row.append(left,right);rows.append(row);
   const detail=document.createElement('small');detail.textContent='Invested: '+micro(item.investedMicro)+' IIC · Withdrawn after fees: '+micro(item.withdrawnMicro)+' IIC';rows.append(detail);
  }
@@ -145,7 +156,7 @@ async function refresh(){
   try{const eligibility=await api('/eligibility');state.eligible=eligibility.eligible===true;}catch(_){state.eligible=null;}
   try{
    const data=await api('/dashboard');const d=data.dashboard;state.account=d?.account||null;state.separateFree=!!d?.separateFree;state.freePosition=d?.freePosition||null;state.positions=d?.positions||[];state.dashboardPrices=Object.fromEntries((d?.prices||[]).map(p=>[p.industry,p]));
-   const freeBox=el('freePosition');freeBox.hidden=!state.separateFree;if(state.separateFree)freeBox.textContent=state.freePosition?'Free investment: '+(labels[state.freePosition.industry]||state.freePosition.industry)+' · '+(state.freePosition.direction||'UP')+' · '+micro(state.freePosition.valueMicro)+' IIC · '+micro(state.freePosition.rewardMicro)+' EMP estimated · locked until reset':'Free IIC: '+(state.account?.freeGrantMicro==='1000000000'?'1,000 available to invest in one industry':'not yet allocated');
+   const freeBox=el('freePosition');freeBox.hidden=!state.separateFree;if(state.separateFree)freeBox.textContent=state.freePosition?'Free investment: '+(labels[state.freePosition.industry]||state.freePosition.industry)+' · '+directionLabel(state.freePosition.direction)+' · '+micro(state.freePosition.valueMicro)+' IIC · '+micro(state.freePosition.rewardMicro)+' EMP estimated · locked until reset':'Free IIC: '+(state.account?.freeGrantMicro==='1000000000'?'1,000 available to invest in one industry':'not yet allocated');
    el('account').textContent=state.account?'Available: '+micro(String(state.account.cashMicro))+' IIC':'No IIB account for this week yet.';
    if(d?.active&&state.account&&Array.isArray(d.positions)&&Array.isArray(d.prices)){
     try{
@@ -179,7 +190,8 @@ async function refresh(){
       if(!/^-?[0-9]+$/.test(result.profitMicro)||!/^\d+$/.test(result.rewardMicro))throw Error('Invalid industry result');
       const amount=BigInt(result.profitMicro),line=document.createElement('div');
       line.className=amount<0n?'error':'ok';
-      line.textContent=(labels[result.industry]||result.industry)+': '+(amount>0n?'+':amount<0n?'-':'')+micro((amount<0n?-amount:amount).toString())+' IIC · '+micro(result.rewardMicro)+' EMP';
+      const holding=state.positions.find(p=>p.industry===result.industry && BigInt(p.unitsMicro)>0n);
+      line.textContent=(labels[result.industry]||result.industry)+' · '+(holding?directionLabel(holding.direction):'Closed')+': '+(amount>0n?'+':amount<0n?'-':'')+micro((amount<0n?-amount:amount).toString())+' IIC · '+micro(result.rewardMicro)+' EMP';
       sectors.append(line);
      }
      const hint=document.createElement('small');
