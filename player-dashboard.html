@@ -525,6 +525,7 @@
     <script src="js/player-auth.js?v=20261209-shared-session"></script>
     <script src="js/player-honors.js?v=20260912b"></script>
 <style>
+      #hive-top .reward-boards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr)); gap:16px; }
       #hive-top table { width:100%; border-collapse:collapse; color:inherit; font-variant-numeric:tabular-nums; margin-bottom:14px; }
       #hive-top table[hidden] { display:none; }
       #hive-top :is(th,td) { text-align:right; padding:12px 6px; border-bottom:1px solid #ab905655; white-space:nowrap; }
@@ -2004,18 +2005,31 @@ Empire Surge
 </div>
 <div class="leaderboard-tab-panel" data-lb-panel="hive" id="hive-top">
   <div class="section-header">
-    <h2>Today’s rewards · Top 10 by HIVE</h2>
+    <h2>Today’s rewards</h2>
     <small id="hive-rate" role="status"></small>
   </div>
-  <div class="summary-card card-leaderboard">
-    <div class="leaderboard-shell">
+  <div class="reward-boards">
+    <section class="summary-card card-leaderboard" style="min-width:0">
+      <h3>Top 10 HIVE rewards</h3>
       <div class="leaderboard-body" style="overflow-x:auto">
-        <table hidden aria-label="Today’s HIVE and EMP rewards ranked by HIVE">
-          <thead><tr><th>Rank</th><th>Player</th><th title="Current EP/day">EP/day</th><th>HIVE</th><th title="Today’s EMP rewards (UTC). Only positive profit from each crate and operation counts. Other expenses are ignored.">EMP Rewards</th></tr></thead>
+        <small id="HIVE-empty" role="status"></small>
+        <table hidden id="HIVE-ranking" aria-label="Top 10 HIVE rewards today">
+          <thead><tr><th>Rank</th><th>Player</th><th>EP/day</th><th>HIVE</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
-    </div>
+    </section>
+    <section class="summary-card card-leaderboard" style="min-width:0">
+      <h3>Top 10 EMP rewards</h3>
+      <div class="leaderboard-body" style="overflow-x:auto">
+        <small id="EMP-empty" role="status"></small>
+        <table hidden id="EMP-ranking" aria-label="Top 10 EMP rewards today">
+          <thead><tr><th>Rank</th><th>Player</th><th>EP/day</th><th>EMP</th></tr></thead>
+          <tbody></tbody>
+        </table>
+      </div>
+      <small>Crates and operations count only when profitable. Each contributes its profit after cost.</small>
+    </section>
   </div>
 </div>
 <div class="leaderboard-tab-panel" data-lb-panel="surge" style="padding:20px 0;">
@@ -3129,20 +3143,20 @@ if (
 }
         async function loadHiveTop() {
           const status = document.querySelector("#hive-rate");
-          const table = document.querySelector("#hive-top table");
+          const table = document.querySelector("#hive-top");
           if (table.dataset.loading) return;
           table.dataset.loading = "true";
           status.textContent = "Loading today’s rewards…";
-          table.hidden = true;
-          table.tBodies[0].replaceChildren();
+          for (const board of ["HIVE", "EMP"]) {
+            const ranking = document.getElementById(board + "-ranking");
+            ranking.hidden = true;
+            ranking.tBodies[0].replaceChildren();
+            document.getElementById(board + "-empty").textContent = "";
+          }
           try {
             const response = await fetch(apiUrl("/leaderboard/hive-today"));
             if (!response.ok) throw new Error("Unavailable");
-            const { date, players, hivePer1000Ep } = await response.json();
-            if (!players.length) {
-              status.textContent = date + " UTC · Today’s rewards haven’t been posted yet.";
-              return;
-            }
+            const { date, players, empPlayers, hivePer1000Ep } = await response.json();
             const format = value => Number(value).toLocaleString("en-US", {
               minimumFractionDigits: 3, maximumFractionDigits: 6
             });
@@ -3160,15 +3174,27 @@ if (
             } catch {
               // Keep the HIVE rankings visible if current EP is unavailable.
             }
-            players.forEach(({ username, amount, emp_rewards }, i) => {
-              const row = table.tBodies[0].insertRow();
-              for (const value of [i + 1, "@" + username, daily.get(username.toLowerCase()) ?? "—", Number(amount).toFixed(3), emp_rewards == null ? "—" : format(emp_rewards)]) {
-                row.insertCell().textContent = value;
+            function renderBoard(board, entries) {
+              const ranking = document.getElementById(board + "-ranking");
+              if (!entries?.length) {
+                document.getElementById(board + "-empty").textContent = entries
+                  ? "No " + board + " rewards posted today yet."
+                  : board + " rankings temporarily unavailable.";
+                return;
               }
-            });
+              entries.forEach(({ username, amount, emp_rewards }, i) => {
+                const row = ranking.tBodies[0].insertRow();
+                const reward = board === "HIVE" ? Number(amount).toFixed(3) : format(emp_rewards);
+                for (const value of [i + 1, "@" + username, daily.get(username.toLowerCase()) ?? "—", reward]) {
+                  row.insertCell().textContent = value;
+                }
+              });
+              ranking.hidden = false;
+            }
+            renderBoard("HIVE", players);
+            renderBoard("EMP", empPlayers);
             status.textContent = date + " UTC" + (hivePer1000Ep == null
               ? "" : " · " + format(hivePer1000Ep) + " HIVE per 1,000 EP");
-            table.hidden = false;
           } catch {
             status.textContent = "Today’s rewards are temporarily unavailable.";
           } finally {
