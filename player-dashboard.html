@@ -1939,7 +1939,7 @@ font-weight:900;
           </button>
           <button type="button" class="leaderboard-subnav-btn"
             data-lb-tab="hive" onclick="setLeaderboardTab('hive')">
-            Daily HIVE Rewards
+            Daily Rewards
           </button>
           <button
             type="button"
@@ -2004,14 +2004,14 @@ Empire Surge
 </div>
 <div class="leaderboard-tab-panel" data-lb-panel="hive" id="hive-top">
   <div class="section-header">
-    <h2>Today’s top 10 HIVE rewards</h2>
+    <h2>Today’s rewards · Top 10 by HIVE</h2>
     <small id="hive-rate" role="status"></small>
   </div>
   <div class="summary-card card-leaderboard">
     <div class="leaderboard-shell">
       <div class="leaderboard-body" style="overflow-x:auto">
-        <table hidden aria-label="Today’s HIVE allocations">
-          <thead><tr><th>Rank</th><th>Player</th><th title="Current EP/day">EP/day</th><th>HIVE</th></tr></thead>
+        <table hidden aria-label="Today’s HIVE and EMP rewards ranked by HIVE">
+          <thead><tr><th>Rank</th><th>Player</th><th title="Current EP/day">EP/day</th><th>HIVE</th><th title="Today’s EMP rewards (UTC). Only positive profit from each crate and operation counts. Other expenses are ignored.">EMP Rewards</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
@@ -3160,9 +3160,9 @@ if (
             } catch {
               // Keep the HIVE rankings visible if current EP is unavailable.
             }
-            players.forEach(({ username, amount }, i) => {
+            players.forEach(({ username, amount, emp_rewards }, i) => {
               const row = table.tBodies[0].insertRow();
-              for (const value of [i + 1, "@" + username, daily.get(username.toLowerCase()) ?? "—", Number(amount).toFixed(3)]) {
+              for (const value of [i + 1, "@" + username, daily.get(username.toLowerCase()) ?? "—", Number(amount).toFixed(3), emp_rewards == null ? "—" : format(emp_rewards)]) {
                 row.insertCell().textContent = value;
               }
             });
