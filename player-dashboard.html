@@ -542,6 +542,7 @@
         #hive-top .mde-hive-avatar { display:none; }
         #hive-top th:nth-child(2) { width:37%; }
       }
+      #hive-top .personal-reward td { background:#fff5da; color:#47330e; border-top:2px solid #ce9d39; font-weight:700; }
       #hive-top td:last-child, #hive-rate { font-weight:700; }
     </style>
   </head>
@@ -3168,7 +3169,7 @@ if (
           try {
             const response = await fetch(apiUrl("/leaderboard/hive-today"));
             if (!response.ok) throw new Error("Unavailable");
-            const { date, players, empPlayers, hivePer1000Ep } = await response.json();
+            const { date, players, empPlayers, personal, hivePer1000Ep } = await response.json();
             const format = value => Number(value).toLocaleString("en-US", {
               minimumFractionDigits: 3, maximumFractionDigits: 6
             });
@@ -3188,16 +3189,24 @@ if (
             }
             function renderBoard(board, entries) {
               const ranking = document.getElementById(board + "-ranking");
+              const own = personal?.[board.toLowerCase()];
+              const showOwn = own && own.username === window.MDEAuth?.getUsername()?.toLowerCase();
               if (!entries?.length) {
                 document.getElementById(board + "-empty").textContent = entries
                   ? "No " + board + " rewards posted today yet."
                   : board + " rankings temporarily unavailable.";
-                return;
+                if (!entries || !showOwn) return;
               }
-              entries.forEach(({ username, amount, emp_rewards }, i) => {
+              const display = showOwn ? [...entries, own] : entries;
+              display.forEach(({ username, amount, emp_rewards }, i) => {
+                const mine = i === entries.length;
                 const row = ranking.tBodies[0].insertRow();
+                if (mine) {
+                  row.className = "personal-reward";
+                  row.setAttribute("aria-label", "Your rank");
+                }
                 const reward = board === "HIVE" ? Number(amount).toFixed(3) : Number(emp_rewards).toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
-                for (const value of [i + 1, "@" + username, daily.get(username.toLowerCase()) ?? "—", reward]) {
+                for (const value of [mine ? (own.rank ?? "—") : i + 1, mine ? "You · @" + username : "@" + username, daily.get(username.toLowerCase()) ?? "—", reward]) {
                   row.insertCell().textContent = value;
                 }
               });
