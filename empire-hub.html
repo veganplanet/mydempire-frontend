@@ -8,7 +8,13 @@
     <link rel="stylesheet" href="styles.css" />
     <link rel="icon" href="assets/favicon.png" />
     <script src="js/player-auth.js?v=20261209-shared-session"></script>
-</head>
+<style>
+      #league-pages:not([hidden]) {display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:6px;margin-bottom:10px;font-size:13px;font-weight:700}
+      #league-pages button {width:auto;padding:7px 11px;border:1px solid #c7d5f5;border-radius:10px;background:#eef3ff;color:#234694;font:inherit;cursor:pointer}
+      #league-pages button:enabled:hover {background:#dfe9ff}
+      #league-pages button:disabled {opacity:.45;cursor:default}
+    </style>
+  </head>
 
   <body class="player-dashboard-page empire-hub-wide">
     <div id="mde-navbar"></div>
@@ -278,6 +284,11 @@
       <div class="activity-league-grid">
         <section class="activity-league-card">
           <h3>🏅 Live Standings</h3>
+          <div id="league-pages" hidden role="group" aria-label="Live standings pages">
+            <button type="button" id="league-prev" aria-controls="activity-league-standings">← Previous</button>
+            <span id="league-page-label" aria-live="polite"></span>
+            <button type="button" id="league-next" aria-controls="activity-league-standings">Next →</button>
+          </div>
           <div id="activity-league-standings" class="activity-league-table"></div>
         </section>
         <section class="activity-league-card">
@@ -6172,7 +6183,7 @@ if (initialTab === "management") {
 </script>
     <script src="js/navbar.js"></script>
 <script src="js/notifications.js"></script>
-<script src="js/activity-wheel.js?v=20260827-activity-league1"></script>
+<script src="js/activity-wheel.js?v=20261214-league-pages"></script>
 <script src="js/imperial-bank.js?v=20260910-bank1"></script>
 
 <style>

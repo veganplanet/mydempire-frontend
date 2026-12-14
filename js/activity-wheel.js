@@ -999,12 +999,31 @@
       document.getElementById("activity-league-pool").textContent = `${prizes.reduce((sum, value) => sum + Number(value || 0), 0).toLocaleString()} EMP`;
       const standingsEl = document.getElementById("activity-league-standings");
       const standings = Array.isArray(data.standings) ? data.standings : [];
-      standingsEl.innerHTML = `<div class="activity-league-row header"><span>Rank</span><span>Player</span><span>AP</span><span>Prize</span></div>` +
-        (standings.length ? standings.map((row) => {
-          const isMe = username && String(row.username).toLowerCase() === String(username).toLowerCase();
-          const prize = prizes[Number(row.rank) - 1] || 0;
-          return `<div class="activity-league-row${isMe ? " me" : ""}"><span class="rank">#${Number(row.rank)}</span><span class="player">@${escapeLeagueHtml(row.username)}</span><span class="score">${Number(row.leagueAP || 0).toLocaleString()}</span><span class="prize">${prize ? `${Number(prize).toLocaleString()} EMP` : "—"}</span></div>`;
-        }).join("") : `<div class="activity-empty">No AP has been earned in this round yet.</div>`);
+      const pager = document.getElementById("league-pages");
+      const prev = document.getElementById("league-prev");
+      const next = document.getElementById("league-next");
+      const pageSize = 10;
+      const pages = Math.max(1, Math.ceil(standings.length / pageSize));
+      let page = standingsEl.dataset.round === data.round.startAt ? Number(standingsEl.dataset.page || 1) : 1;
+      standingsEl.dataset.round = data.round.startAt;
+      function showPage(requested) {
+        page = Math.max(1, Math.min(requested, pages));
+        standingsEl.dataset.page = String(page);
+        const start = (page - 1) * pageSize;
+        standingsEl.innerHTML = `<div class="activity-league-row header"><span>Rank</span><span>Player</span><span>AP</span><span>Prize</span></div>` +
+          (standings.length ? standings.slice(start, start + pageSize).map((row) => {
+            const isMe = username && String(row.username).toLowerCase() === String(username).toLowerCase();
+            const prize = prizes[Number(row.rank) - 1] || 0;
+            return `<div class="activity-league-row${isMe ? " me" : ""}"><span class="rank">#${Number(row.rank)}</span><span class="player">@${escapeLeagueHtml(row.username)}</span><span class="score">${Number(row.leagueAP || 0).toLocaleString()}</span><span class="prize">${prize ? `${Number(prize).toLocaleString()} EMP` : "—"}</span></div>`;
+          }).join("") : `<div class="activity-empty">No AP has been earned in this round yet.</div>`);
+        pager.hidden = pages === 1;
+        prev.disabled = page === 1;
+        next.disabled = page === pages;
+        document.getElementById("league-page-label").textContent = `Page ${page} of ${pages}`;
+      }
+      prev.onclick = () => showPage(page - 1);
+      next.onclick = () => showPage(page + 1);
+      showPage(page);
       document.getElementById("activity-league-prizes").innerHTML = prizes.map((amount, index) => `<div class="activity-league-prize-row"><span>#${index + 1}</span><strong>${Number(amount).toLocaleString()} EMP</strong></div>`).join("");
       const sources = Array.isArray(data.sources) ? data.sources : [];
       document.getElementById("activity-league-sources").innerHTML = sources.length
