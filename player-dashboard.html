@@ -525,11 +525,23 @@
     <script src="js/player-auth.js?v=20261209-shared-session"></script>
     <script src="js/player-honors.js?v=20260912b"></script>
 <style>
-      #hive-top .reward-boards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,430px),1fr)); gap:16px; }
-      #hive-top table { width:100%; border-collapse:collapse; color:inherit; font-variant-numeric:tabular-nums; margin-bottom:14px; }
+      #hive-top .reward-boards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr)); gap:12px; }
+      #hive-top .card-leaderboard { box-sizing:border-box; padding:12px 10px; gap:8px; container-type:inline-size; }
+      #hive-top h3 { margin:0; font-size:16px; }
+      #hive-top .leaderboard-body { padding:0; min-width:0; }
+      #hive-top table { width:100%; min-width:0; table-layout:fixed; border-collapse:collapse; color:inherit; font-variant-numeric:tabular-nums; margin:0; }
       #hive-top table[hidden] { display:none; }
-      #hive-top :is(th,td) { text-align:right; padding:12px 6px; border-bottom:1px solid #ab905655; white-space:nowrap; }
+      #hive-top :is(th,td) { box-sizing:border-box; text-align:right; padding:6px 3px; font-size:13px; line-height:1.35; letter-spacing:normal; border-bottom:1px solid #ab905655; white-space:normal; overflow-wrap:anywhere; }
       #hive-top :is(th,td):nth-child(-n+2) { text-align:left; }
+      #hive-top th:first-child { width:8%; }
+      #hive-top th:nth-child(2) { width:42%; }
+      #hive-top th:nth-child(3) { width:23%; }
+      #hive-top .mde-hive-avatar { width:18px; height:18px; margin-right:3px; }
+      @container (max-width:370px) {
+        #hive-top :is(th,td) { font-size:12px; padding:6px 1px; }
+        #hive-top .mde-hive-avatar { display:none; }
+        #hive-top th:nth-child(2) { width:37%; }
+      }
       #hive-top td:last-child, #hive-rate { font-weight:700; }
     </style>
   </head>
@@ -2011,20 +2023,20 @@ Empire Surge
   <div class="reward-boards">
     <section class="summary-card card-leaderboard" style="min-width:0">
       <h3>Top 10 HIVE rewards</h3>
-      <div class="leaderboard-body" style="overflow-x:auto">
+      <div class="leaderboard-body">
         <small id="HIVE-empty" role="status"></small>
         <table hidden id="HIVE-ranking" aria-label="Top 10 HIVE rewards today">
-          <thead><tr><th>Rank</th><th>Player</th><th>EP/day</th><th>HIVE</th></tr></thead>
+          <thead><tr><th aria-label="Rank">#</th><th>Player</th><th>EP/day</th><th>HIVE</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
     </section>
     <section class="summary-card card-leaderboard" style="min-width:0">
       <h3>Top 10 EMP rewards</h3>
-      <div class="leaderboard-body" style="overflow-x:auto">
+      <div class="leaderboard-body">
         <small id="EMP-empty" role="status"></small>
         <table hidden id="EMP-ranking" aria-label="Top 10 EMP rewards today">
-          <thead><tr><th>Rank</th><th>Player</th><th>EP/day</th><th>EMP</th></tr></thead>
+          <thead><tr><th aria-label="Rank">#</th><th>Player</th><th>EP/day</th><th>EMP</th></tr></thead>
           <tbody></tbody>
         </table>
       </div>
