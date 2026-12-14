@@ -3196,7 +3196,7 @@ if (
               }
               entries.forEach(({ username, amount, emp_rewards }, i) => {
                 const row = ranking.tBodies[0].insertRow();
-                const reward = board === "HIVE" ? Number(amount).toFixed(3) : format(emp_rewards);
+                const reward = board === "HIVE" ? Number(amount).toFixed(3) : Number(emp_rewards).toLocaleString("en-US", { minimumFractionDigits: 3, maximumFractionDigits: 3 });
                 for (const value of [i + 1, "@" + username, daily.get(username.toLowerCase()) ?? "—", reward]) {
                   row.insertCell().textContent = value;
                 }
