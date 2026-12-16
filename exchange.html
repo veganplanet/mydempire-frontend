@@ -254,10 +254,11 @@
             <small id="dao-chart-change">Waiting for trade data...</small>
           </div>
 
-          <div class="dao-price-chart-filters" aria-label="Chart trade range">
+          <div class="dao-price-chart-filters" style="flex-wrap: wrap; max-width: 100%" aria-label="Chart trade range">
             <button type="button" data-chart-limit="10" onclick="setEmpPriceChartLimit(10)">10 Trades</button>
             <button type="button" data-chart-limit="25" class="active" onclick="setEmpPriceChartLimit(25)">25 Trades</button>
             <button type="button" data-chart-limit="50" onclick="setEmpPriceChartLimit(50)">50 Trades</button>
+            <button type="button" data-chart-limit="0" onclick="setEmpPriceChartLimit(0)">All Time</button>
           </div>
         </div>
 
@@ -265,7 +266,7 @@
           <svg
             id="dao-price-chart"
             role="img"
-            aria-label="EMP price in HIVE across recent completed trades"
+            aria-label="EMP price in HIVE across completed trades"
           ></svg>
           <div id="dao-price-chart-message" class="dao-price-chart-message">
             Loading price history...
@@ -985,6 +986,7 @@
         }
       }
       let empPriceChartLimit = 25;
+      let chartRequest = 0;
       let empPriceChartPoints = [];
 
       function formatEmpHivePrice(value) {
@@ -995,7 +997,7 @@
       }
 
       function setEmpPriceChartLimit(limit) {
-        const cleanLimit = [10, 25, 50].includes(Number(limit))
+        const cleanLimit = [0, 10, 25, 50].includes(Number(limit))
           ? Number(limit)
           : 25;
 
@@ -1203,6 +1205,8 @@
       }
 
       async function loadEmpPriceChart() {
+        const request = ++chartRequest;
+        const allTime = empPriceChartLimit === 0;
         const message = document.getElementById("dao-price-chart-message");
         const currentElement = document.getElementById(
           "dao-chart-current-price",
@@ -1217,12 +1221,16 @@
         try {
           const [tradesResponse, poolResponse] = await Promise.all([
             fetch(
-              `${API_BASE}/dao/emp-pool/trades?limit=${empPriceChartLimit}`,
+              `${API_BASE}/dao/emp-pool/trades?limit=${allTime ? "all" : empPriceChartLimit}`,
             ),
             fetch(`${API_BASE}/dao/emp-pool/status`),
           ]);
           const tradesData = await tradesResponse.json();
           const poolData = await poolResponse.json();
+          if (request !== chartRequest) return;
+          if (allTime && !Number.isSafeInteger(tradesData.total)) {
+            throw new Error("Full price history unavailable.");
+          }
 
           if (!tradesResponse.ok || !tradesData.success) {
             throw new Error(
@@ -1272,7 +1280,9 @@
               },
               ...chronologicalTrades.map((trade, index) => {
                 const nextTrade = chronologicalTrades[index + 1];
-                const empPerHiveAfter = nextTrade
+                const empPerHiveAfter = allTime
+                  ? Number(trade.next_rate ?? currentEmpPerHive)
+                  : nextTrade
                   ? Number(nextTrade.market_emp_rate)
                   : currentEmpPerHive;
 
@@ -1286,6 +1296,7 @@
             ];
           }
 
+          const tradeCount = allTime ? tradesData.total : chronologicalTrades.length;
           const firstPrice = empPriceChartPoints[0].price;
           const lastPrice = empPriceChartPoints[empPriceChartPoints.length - 1].price;
           const changePercent =
@@ -1295,8 +1306,8 @@
           currentElement.textContent = `${formatEmpHivePrice(lastPrice)} HIVE`;
           changeElement.textContent =
             `${changePrefix}${changePercent.toFixed(2)}% across ` +
-            `${chronologicalTrades.length} completed trade${
-              chronologicalTrades.length === 1 ? "" : "s"
+            `${tradeCount} completed trade${
+              tradeCount === 1 ? "" : "s"
             }`;
           changeElement.className =
             changePercent > 0
@@ -1308,6 +1319,7 @@
           message.hidden = true;
           renderEmpPriceChart();
         } catch (error) {
+          if (request !== chartRequest) return;
           console.error("EMP price chart loading error:", error);
           empPriceChartPoints = [];
           currentElement.textContent = "—";
