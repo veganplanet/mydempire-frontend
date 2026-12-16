@@ -9,9 +9,9 @@
   const TICKET_R1_PER_INDUSTRY = 2;
   const TICKET_R2_COUNT = 4;
   const TICKET_R3_COUNT = 4;
-  const TICKET_R4_COUNT = 2;
+  const TICKET_R4_COUNT = 3;
   const TICKET_R5_COUNT = 1;
-  const TICKET_TOTAL_GOODS = 21;
+  const TICKET_TOTAL_GOODS = 22;
 
   const TICKET_INDUSTRIES = [
     "FOOD",
@@ -308,7 +308,7 @@ function buildTicketAutoSelection() {
     usedIds,
   });
 
-  // R4 1★+ — two different industries
+  // R4 1★+ — three different industries
   const selectedR4Goods = selectTicketGoodsAcrossIndustries({
     rank: "R4",
     minimumStars: 1,
@@ -463,8 +463,8 @@ function ensureTicketV3RecipeUI() {
     const row = r4Cell.closest("tr");
     const cells = row?.querySelectorAll("td") || [];
     if (cells[0]) cells[0].textContent = "👑 R4 Goods 1★+";
-    if (cells[1]) cells[1].textContent = "2 different industries";
-    r4Cell.textContent = "❌ 0 / 2";
+    if (cells[1]) cells[1].textContent = `${TICKET_R4_COUNT} different industries`;
+    r4Cell.textContent = `❌ 0 / ${TICKET_R4_COUNT}`;
 
     if (!document.getElementById("ticket-r5-count") && row?.parentElement) {
       const r5Row = document.createElement("tr");
@@ -480,12 +480,12 @@ function ensureTicketV3RecipeUI() {
   const selectedCountEl = document.getElementById(
     "ticket-selected-goods-count",
   );
-  if (selectedCountEl) selectedCountEl.textContent = "0 / 21";
+  if (selectedCountEl) selectedCountEl.textContent = `0 / ${TICKET_TOTAL_GOODS}`;
 
   const recipeCard = document.querySelector(".ticket-recipe-head p");
   if (recipeCard) {
     recipeCard.textContent =
-      "Collect two R1 3★ Goods from every industry, four R2 and four R3 Goods from different industries, two R4 Goods from different industries, and one R5 Good.";
+      "Collect two R1 3★ Goods from every industry, four R2 and four R3 Goods from different industries, three R4 Goods from different industries, and one R5 Good.";
   }
 }
 
