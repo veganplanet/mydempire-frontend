@@ -205,10 +205,12 @@ function selectTicketGoodsAcrossIndustries({
   minimumStars,
   requiredCount,
   usedIds,
+  excludedIndustry,
 }) {
   const industryOptions = [];
 
   for (const industry of TICKET_INDUSTRIES) {
+    if (industry === excludedIndustry) continue;
     const candidates = ticketInventory
       .filter(
         (good) =>
@@ -308,22 +310,24 @@ function buildTicketAutoSelection() {
     usedIds,
   });
 
-  // R4 1★+ — three different industries
-  const selectedR4Goods = selectTicketGoodsAcrossIndustries({
-    rank: "R4",
-    minimumStars: 1,
-    requiredCount: TICKET_R4_COUNT,
-    usedIds,
+  // Reserve the higher-quality slot before filling the two flexible slots.
+  const premiumR4 = selectTicketGoodsAcrossIndustries({
+    rank: "R4", minimumStars: 2, requiredCount: 1, usedIds,
   });
+  const flexibleR4 = selectTicketGoodsAcrossIndustries({
+    rank: "R4", minimumStars: 1, requiredCount: TICKET_R4_COUNT - 1, usedIds,
+    excludedIndustry: normalizeTicketValue(premiumR4[0]?.industry || ""),
+  });
+  const selectedR4Goods = [...premiumR4, ...flexibleR4];
 
-  // R5 1★+ — any industry
+  // R5 2★+ — any industry
   const r5Candidates = ticketInventory
     .filter(
       (good) =>
         isAvailableTicketGood(good) &&
         isTicketR5(good) &&
         TICKET_INDUSTRIES.includes(normalizeTicketValue(good.industry)) &&
-        getTicketStars(good.quality) >= 1 &&
+        getTicketStars(good.quality) >= 2 &&
         !usedIds.has(Number(good.id)),
     )
     .sort(sortTicketGoodsProtectQuality);
@@ -354,6 +358,8 @@ function buildTicketAutoSelection() {
     selectedR2Goods,
     selectedR3Goods,
     selectedR4Goods,
+    premiumR4,
+    flexibleR4,
     selectedR5Good,
     selectedGoods,
   };
@@ -462,14 +468,14 @@ function ensureTicketV3RecipeUI() {
   if (r4Cell) {
     const row = r4Cell.closest("tr");
     const cells = row?.querySelectorAll("td") || [];
-    if (cells[0]) cells[0].textContent = "👑 R4 Goods 1★+";
+    if (cells[0]) cells[0].textContent = "👑 R4 Goods (2 × 1★+, 1 × 2★+)";
     if (cells[1]) cells[1].textContent = `${TICKET_R4_COUNT} different industries`;
     r4Cell.textContent = `❌ 0 / ${TICKET_R4_COUNT}`;
 
     if (!document.getElementById("ticket-r5-count") && row?.parentElement) {
       const r5Row = document.createElement("tr");
       r5Row.innerHTML = `
-        <td>💎 R5 Good 1★+</td>
+        <td>💎 R5 Good 2★+</td>
         <td>Any industry</td>
         <td id="ticket-r5-count" class="ticket-slot-pending">❌ 0 / 1</td>
       `;
@@ -485,7 +491,7 @@ function ensureTicketV3RecipeUI() {
   const recipeCard = document.querySelector(".ticket-recipe-head p");
   if (recipeCard) {
     recipeCard.textContent =
-      "Collect two R1 3★ Goods from every industry, four R2 and four R3 Goods from different industries, three R4 Goods from different industries, and one R5 Good.";
+      "Collect two R1 3★ Goods from every industry, four R2 and four R3 Goods from different industries, three R4 Goods from different industries (two 1★+ and one 2★+), and one R5 2★+ Good.";
   }
 }
 
@@ -614,12 +620,13 @@ function renderTicketRecipe() {
         );
       }
       if (!hasAllR4) {
-        missing.push(
-          `${TICKET_R4_COUNT - result.selectedR4Goods.length} R4 1★+ Good(s) from different industries`,
-        );
+        if (!result.premiumR4.length) missing.push("1 R4 2★+ Good from a distinct industry");
+        if (result.flexibleR4.length < 2) {
+          missing.push(`${2 - result.flexibleR4.length} R4 1★+ Good(s) from other industries`);
+        }
       }
       if (!hasR5) {
-        missing.push("1 R5 1★+ Good");
+        missing.push("1 R5 2★+ Good");
       }
       if (!hasEnoughEmp) {
         missing.push(
