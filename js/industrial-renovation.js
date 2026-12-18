@@ -25,14 +25,15 @@
     .ir-line button:disabled {opacity:.52;cursor:default}
     .ir-note {font-size:13px;line-height:1.5;margin:7px 0}
     .ir-list {overflow:auto;max-height:290px;margin:12px 0}
-    .ir-row {display:grid;grid-template-columns:22px 1fr auto;align-items:center;gap:8px;border-top:1px solid #e2e8f0;padding:10px 3px;font-size:14px}
-    .ir-row input,#renovation-admin input[type=checkbox] {width:17px;height:17px;margin:0}
+    .ir-row {display:grid;grid-template-columns:22px minmax(0,1fr) auto;overflow-wrap:anywhere;align-items:center;gap:8px;border-top:1px solid #e2e8f0;padding:10px 3px;font-size:14px}
+    .ir-row input,#renovation-admin input[type=checkbox] {width:17px;min-width:0;flex:0 0 17px;height:17px;margin:0}
     .ir-row small {display:block;color:#475569;margin-top:3px}
     .ir-row .ir-stop {color:#b42318;font-weight:700}
     .ir-grid {display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:12px;margin:12px 0}
     .ir-grid label {font-size:13px;display:flex;flex-direction:column;gap:6px}
     .ir-grid input {min-width:0;width:100%;box-sizing:border-box}
     .ir-tiers {grid-template-columns:40px 1fr 1fr;align-items:center}
+    #renovation-admin .ir-grid label:has(input[type=datetime-local]) {grid-column:1 / -1;max-width:340px}
     .ir-check {display:flex;align-items:center;gap:6px}
   `);
   document.head.append(style);
