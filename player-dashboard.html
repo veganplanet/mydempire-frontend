@@ -1478,6 +1478,7 @@ font-weight:900;
     </small>
   </div>
 </div>
+<div id="renovation-panel" hidden></div>
 <div class="land-filter-bar">
 
   <button class="land-filter-btn active" data-land-filter="ALL">
@@ -5860,6 +5861,7 @@ async function loadUnopenedPacks(username) {
       }
 
  function isTrulyActiveFactory(factory) {
+  if (factory?.renovation_blocked) return false;
   const s = String(factory?.status || "").trim().toUpperCase();
 
   if (s === "BUILDING" || s === "CONSTRUCTING" || s === "UPGRADING") {
@@ -6458,6 +6460,7 @@ function renderLandsTab() {
   };
 
   const getEffectiveFactoryStatusForDisplay = (factory) => {
+    if (factory?.renovation_blocked) return "INACTIVE";
     const rawStatus = normalize(factory?.status);
 
     if (
@@ -7063,6 +7066,7 @@ const blockedByExistingTopTier =
           EP/day: ${epText}<br>
           ${upgradeMatrix}<br>
           ${maintenanceText}
+          ${f.renovation_blocked ? "<br><strong>Renovation overdue · Production stopped</strong>" : ""}
         `;
 
         row.innerHTML = `
@@ -11281,6 +11285,7 @@ function closeWithdrawalHistoryModal() {
     <script src="js/dashboard-iib.js?v=20261130"></script>
 
     <script src="js/empire-statistics.js?v=20261212-mint-blueprints"></script>
+<script src="js/industrial-renovation.js?v=1"></script>
 </body>
 </html>
 
