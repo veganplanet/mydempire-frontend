@@ -1,0 +1,27 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="320" height="158" viewBox="0 0 320 158">
+  <defs>
+    <radialGradient id="red" cx=".32" cy=".25" r=".78">
+      <stop stop-color="#ff9086"/><stop offset=".4" stop-color="#dc2441"/><stop offset=".93" stop-color="#760b26"/><stop offset="1" stop-color="#ed6c62"/>
+    </radialGradient>
+    <radialGradient id="gold" cx=".32" cy=".25" r=".78">
+      <stop stop-color="#fffee5"/><stop offset=".48" stop-color="#ffd06b"/><stop offset=".93" stop-color="#b56217"/><stop offset="1" stop-color="#ffe799"/>
+    </radialGradient>
+    <path id="star" fill="#ffedac" d="M0 -12 Q1 -1 9 0 Q1 1 0 12 Q-1 1 -9 0 Q-1 -1 0 -12"/>
+    <path id="arm" fill="none" stroke="#fff4cc" stroke-width="2" d="M0 0V-24 M-6 -17L0 -11L6 -17"/>
+    <g id="flake">
+      <use href="#arm"/><use href="#arm" transform="rotate(60)"/><use href="#arm" transform="rotate(120)"/>
+      <use href="#arm" transform="rotate(180)"/><use href="#arm" transform="rotate(240)"/><use href="#arm" transform="rotate(300)"/>
+    </g>
+  </defs>
+  <path stroke="#ffd784" fill="none" d="M56 0V54 M158 0V70 M254 0V46"/>
+  <path stroke="#ffdc89" stroke-width="13" d="M56 48v9 M158 63v10 M254 39v10"/>
+  <circle cx="56" cy="78" r="24" fill="url(#gold)"/>
+  <circle cx="158" cy="107" r="39" fill="url(#red)"/>
+  <circle cx="254" cy="75" r="28" fill="url(#gold)"/>
+  <use href="#flake" transform="translate(158 107)"/>
+  <path d="M33 74q23 11 46 0 M33 80q23 11 46 0 M227 70l9 9 9-9 9 9 9-9 9 9 9-9" fill="none" stroke="#fff2cf" stroke-width="2"/>
+  <use href="#star" x="103" y="65"/><use href="#star" x="211" y="114"/>
+  <use href="#star" x="24" y="119"/><use href="#star" x="298" y="58"/>
+  <use href="#flake" transform="translate(83 130) scale(.45)"/>
+  <use href="#flake" transform="translate(285 124) scale(.55)"/>
+</svg>
