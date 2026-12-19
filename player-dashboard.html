@@ -549,6 +549,18 @@
       #hive-top .personal-reward td { background:#fff5da; color:#47330e; border-top:2px solid #ce9d39; font-weight:700; }
       #hive-top td:last-child, #hive-rate { font-weight:700; }
     </style>
+      <style>
+      #bonanza-link[hidden]{display:none}
+      #bonanza-link{display:flex;align-items:center;justify-content:space-between;flex-wrap:wrap;gap:12px 20px;padding:15px 20px;margin:12px 0 18px;border:1px solid #d3a252;border-radius:16px;background:radial-gradient(ellipse at top left,#a42740,transparent 58%),linear-gradient(115deg,#65182c 20%,#0b4138 75%);color:#fff;text-decoration:none;box-shadow:0 4px 14px #38182120;line-height:1.45}
+      #bonanza-link:focus-visible{outline:3px solid #2063ba;outline-offset:4px}
+      #bonanza-link:hover{border-color:#ffdc86}
+      #bonanza-link .gift-name{font-size:19px;font-weight:850;color:#fff6de}
+      #bonanza-link .gift-note{display:block;font-size:14px;color:white;font-weight:600}
+      #bonanza-link .gift-clock{display:grid;text-align:center;font-size:13px;color:#fff}
+      #bonanza-link .gift-clock b{font-size:18px;color:#ffe29d;font-variant-numeric:tabular-nums}
+      #bonanza-link .gift-button{background:#ffda89;color:#172e27;padding:9px 15px;border-radius:10px;font-weight:800;font-size:14px}
+      @media(max-width:760px){#bonanza-link{flex-direction:column;text-align:center;padding:14px;gap:9px}}
+    </style>
   </head>
   <body data-requires-login="true" class="player-dashboard-page empire-hub-wide">
    <div id="mde-navbar"></div>
@@ -575,6 +587,15 @@
           </div>
         </div>
       </header>
+
+      <a id="bonanza-link" href="shop.html#christmas-2026" hidden>
+        <span>
+          <span class="gift-name">🎄 Christmas Bonanza</span>
+          <span class="gift-note"></span>
+        </span>
+        <span class="gift-clock"><b></b><span></span></span>
+        <span class="gift-button">View event →</span>
+      </a>
 
       <!-- ===== SUB NAV (TABS) ===== -->
       <div class="subnav player-dashboard-subnav" aria-label="Player dashboard sections">
@@ -11289,6 +11310,7 @@ function closeWithdrawalHistoryModal() {
 
     <script src="js/empire-statistics.js?v=20261212-mint-blueprints"></script>
 <script src="js/industrial-renovation.js?v=1"></script>
+<script src="js/dashboard-bonanza.js?v=20261219"></script>
 </body>
 </html>
 
