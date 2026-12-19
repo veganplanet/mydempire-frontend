@@ -61,9 +61,9 @@
   <nav><button id="chat">Chat</button><button id="updates">Updates</button><button id="archive">Archives</button><button id="manage" hidden>Manage</button></nav>
   <div id="status" role="status"></div><div id="feed"></div>
   <footer hidden><button id="reply" hidden></button>
-  <small>Public on Hive · Permanent record · Never share private information or keys.</small>
+  <small id="scope">Shared with players. Never share private information or keys.</small>
   <textarea id="message" aria-label="Message" rows="2" maxlength="500" placeholder="Write a message…"></textarea>
-  <div class="row"><small id="identity"></small><button class="primary" id="send">Send via Keychain</button></div></footer>
+  <div class="row"><small id="identity"></small><button class="primary" id="send">Send</button></div></footer>
   </section>
   <dialog aria-label="Official update"><small>MYDEMPIRE · OFFICIAL UPDATE</small><h3></h3><small id="date"></small><p></p>
   <div class="row"><button id="more">All updates</button><button class="primary" id="got">Got it</button></div><small id="notice"></small></dialog>`;
@@ -89,10 +89,11 @@
     }
   };
   function link(parent, p) {
+    if (p.local_only || (p.local && !p.sent)) return;
     const a = add(parent, "a", "View on Hive ↗");
     a.href =
       "https://peakd.com/@" +
-      encodeURIComponent(p.author) +
+      encodeURIComponent(p.publisher || p.author) +
       "/" +
       encodeURIComponent(p.permlink);
     a.target = "_blank";
@@ -172,8 +173,21 @@
   });
   $("#got").onclick = () => dismiss(false);
   $("#more").onclick = () => dismiss(true);
+  let publisher = null,
+    lastAttempt,
+    focusKey,
+    limit = 30;
+  const messageKey = (m) => m.author + "/" + m.permlink;
+  function destination() {
+    const relay = reply?.local && !reply.publisher ? null : publisher;
+    $("#scope").textContent = relay
+      ? "Public & permanent on Hive via @" + relay + " with your username."
+      : "Visible to players · Saved in MydEmpire only";
+    return relay;
+  }
   function choose(p) {
     reply = p;
+    destination();
     $("#reply").hidden = !p;
     $("#reply").textContent = p ? "Replying to @" + p.author + " ×" : "";
     if (p) input.focus();
@@ -207,6 +221,8 @@
     panel.hidden = false;
     open.hidden = true;
     tab = page;
+    limit = 30;
+    focusKey = null;
     version++;
     signature = "";
     choose(null);
@@ -279,17 +295,21 @@
       )
         status("");
       $("footer").hidden =
-        data.muted || Boolean(root.monday && root.monday !== state.week);
+        data.muted ||
+        data.closed ||
+        Boolean(root.monday && root.monday !== state.week);
       if (data.muted) status("Your chat access is muted.");
-      if (
-        $("#status").textContent.startsWith("Sent to Hive") &&
-        data.items.some((p) => p.permlink === pendingComment)
-      )
-        status("");
+      if (data.closed) status("Archived discussion");
+      if (input.value.trim() && publisher !== (data.publisher || null)) {
+        status("Publishing changed. Review the destination before sending.");
+        lastAttempt = null;
+      }
+      publisher = data.publisher || null;
+      destination();
+      if (data.offline) status("Hive unavailable. Showing in-game messages.");
       const key = JSON.stringify(data);
       if (key === signature) return;
-      const scroll = feed.scrollTop,
-        height = feed.scrollHeight;
+      const scroll = feed.scrollTop;
       signature = key;
       feed.replaceChildren();
       const card = summary(root);
@@ -300,39 +320,75 @@
           add(details, "button", "Restore " + t, () => moderate(t, false));
       }
       if (!data.items.length) add(feed, "p", "No replies yet.");
-      let offset = 0;
-      function more() {
-        $("#earlier")?.remove();
-        for (const m of data.items.slice(offset, offset + 30)) {
-          const el = add(feed, "article", "");
-          add(
-            el,
-            "b",
-            (m.author === "mydempire" ? "👑 " : "") + "@" + m.author,
-          );
-          add(el, "small", (m.reply ? "↳ @" + m.reply + " · " : "") + date(m));
-          add(el, "p", m.body);
-          if (!$("footer").hidden) add(el, "button", "Reply", () => choose(m));
-          link(el, m);
-          if (state.admin) {
-            add(el, "button", "Hide", () =>
-              moderate(m.author + "/" + m.permlink),
-            );
-            if (m.author !== user)
-              add(el, "button", "Mute", () => moderate(m.author));
-          }
-        }
-        offset += 30;
-        if (offset < data.items.length)
-          add(feed, "button", "Earlier replies", more).id = "earlier";
+      // Link by exact author/permlink, even when a reply arrived before the parent.
+      const nodes = new Map(
+        data.items.map((m) => [
+          messageKey(m),
+          { m, children: [], time: Date.parse(m.created) },
+        ]),
+      );
+      const threads = [];
+      for (const node of nodes.values()) {
+        const parent = nodes.get(node.m.parent_key);
+        if (parent) parent.children.push(node);
+        else threads.push(node);
       }
-      more();
-      if (scroll > 30) feed.scrollTop = scroll + feed.scrollHeight - height;
+      function activity(n) {
+        for (const child of n.children)
+          n.time = Math.max(n.time, activity(child));
+        return n.time;
+      }
+      for (const n of threads) activity(n);
+      threads.sort((a, b) => b.time - a.time);
+      let focus;
+      function draw(node, container, depth) {
+        const m = node.m;
+        const el = add(container, "article", "");
+        if (depth) {
+          el.style.cssText =
+            "border-left:2px solid #445970;padding:8px 0 2px 9px;margin-top:8px;border-bottom:0";
+          if (depth > 3) el.style.cssText = "padding:8px 0 2px;border-bottom:0";
+        }
+        if (messageKey(m) === focusKey) focus = el;
+        add(el, "b", (m.author === "mydempire" ? "👑 " : "") + "@" + m.author);
+        add(
+          el,
+          "small",
+          (m.parent_key
+            ? (depth ? "↳ @" + m.reply : "Original unavailable") + " · "
+            : "") +
+            date(m) +
+            (m.local && m.publisher && !m.sent ? " · Waiting for Hive" : ""),
+        );
+        add(el, "p", m.body);
+        if (!$("footer").hidden) add(el, "button", "Reply", () => choose(m));
+        link(el, m);
+        if (state.admin) {
+          add(el, "button", "Hide", () => moderate(messageKey(m)));
+          if (m.author !== user)
+            add(el, "button", "Mute", () => moderate(m.author));
+        }
+        node.children.sort(
+          (a, b) => Date.parse(a.m.created) - Date.parse(b.m.created),
+        );
+        for (const child of node.children) draw(child, el, depth + 1);
+      }
+      for (const node of threads.slice(0, limit)) draw(node, feed, 0);
+      if (threads.length > limit)
+        add(feed, "button", "Earlier conversations", () => {
+          limit += 30;
+          signature = "";
+          return refresh();
+        });
+      if (focus) {
+        focus.scrollIntoView({ block: "nearest" });
+        focusKey = null;
+      } else if (scroll > 30) feed.scrollTop = scroll;
     } finally {
       if (polling === v) polling = false;
     }
   }
-  let pendingComment;
+
   const unique = () => crypto.randomUUID();
   function sign(post) {
     return new Promise((resolve, reject) => {
@@ -355,30 +411,48 @@
   $("#identity").textContent = "@" + user;
   $("#send").onclick = () =>
     run(async () => {
-      const body = input.value.trim(),
-        parent = reply || root,
-        v = version;
-      if (sending || !body || !parent) return;
+      const body = input.value.trim();
+      if (sending || !body || !root || $("footer").hidden) return;
+      const parent = reply ? messageKey(reply) : null;
+      const v = version,
+        relay = destination();
+      if (
+        relay &&
+        !sessionStorage.getItem("square-relay-" + user + "-" + relay)
+      ) {
+        if (
+          !confirm(
+            "Messages in this chat will be public and permanent on Hive. @" +
+              relay +
+              " will publish your username and message. Continue?",
+          )
+        )
+          return;
+        sessionStorage.setItem("square-relay-" + user + "-" + relay, "yes");
+      }
+      const fingerprint = JSON.stringify([root.id, parent, body, relay]);
+      if (lastAttempt?.fingerprint !== fingerprint)
+        lastAttempt = { fingerprint, token: unique() };
       sending = true;
       $("#send").disabled = true;
       input.disabled = true;
       try {
-        const permlink = "square-" + unique();
-        await sign({
-          parent_author: parent.author,
-          parent_permlink: parent.permlink,
-          author: user,
-          permlink,
-          title: "",
+        const result = await request("/thread/" + root.id, {
           body,
-          json_metadata: JSON.stringify({ app: "mydempire/1.0" }),
+          parent,
+          relay,
+          token: lastAttempt.token,
         });
+        if (result.error) throw Error(result.error);
+        lastAttempt = null;
         if (v === version) {
-          pendingComment = permlink;
+          status("");
           input.value = "";
           choose(null);
-          feed.scrollTop = 0;
-          status("Sent to Hive. Replies can take a few seconds to appear.");
+          focusKey = user + "/" + result.permlink;
+          version++;
+          signature = "";
+          await refresh();
         }
       } finally {
         sending = false;
@@ -459,10 +533,15 @@
       });
       return;
     }
-    if (!room()) {
-      add(feed, "h3", "Weekly room");
+    if (!room() || room().local_only) {
+      add(feed, "h3", "Optional Hive post");
+      add(
+        feed,
+        "small",
+        "Chat is already open. Publishing this post does not copy earlier messages to Hive.",
+      );
       add(feed, "small", state.draft.title);
-      add(feed, "button", "Open via @" + state.draft.author, () =>
+      add(feed, "button", "Publish via @" + state.draft.author, () =>
         publish(state.draft, false),
       );
       add(feed, "button", "Sync existing room", () =>
@@ -521,7 +600,7 @@
       show("chat");
       const v = version;
       await sync();
-      if (v === version && !root && room()) show("chat");
+      if (v === version && root?.id !== room()?.id) show("chat");
     });
   function close() {
     panel.hidden = true;
@@ -541,7 +620,7 @@
       if (location.pathname.endsWith("player-dashboard.html")) notify();
       setInterval(() => {
         if (!document.hidden && !panel.hidden && root) run(refresh);
-      }, 20000);
+      }, 6000);
       setInterval(() => {
         if (!document.hidden)
           run(async () => {
