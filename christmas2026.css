@@ -16,3 +16,73 @@
 #christmas-2026 button{cursor:pointer;margin-top:10px;border:0;border-radius:9px;padding:11px 16px;background:#ffda89;color:#152e26;font-weight:750;width:auto}
 #christmas-2026 button:disabled{opacity:.55;cursor:default}
 @media(max-width:760px){#christmas-2026 .xmas-gifts{grid-template-columns:repeat(2,minmax(0,1fr))}#christmas-2026 .xmas-gifts>div:last-child{grid-column:1/-1}}
+
+/* Shop only. Keep all decoration behind the offer and interactive content. */
+#christmas-2026[data-place="shop"] {
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  container-type:inline-size;
+  padding-top:48px;
+  background: radial-gradient(ellipse at 80% 0%,#136252,transparent 56%),
+              linear-gradient(125deg,#092d30,#083e36 60%,#091f29);
+  box-shadow:inset 0 0 0 4px #082e2b,inset 0 0 0 5px #dcb57866;
+}
+#christmas-2026[data-place="shop"]::before,
+#christmas-2026[data-place="shop"]::after {
+  content:""; position:absolute; pointer-events:none; z-index:-1;
+}
+#christmas-2026[data-place="shop"]::before {
+  inset:0 0 auto; height:40px;
+  background:
+    radial-gradient(circle at 18px 16px,#fffbd1 2px,#ffbf56 4px,transparent 5px),
+    radial-gradient(circle at 58px 22px,#ffede0 1px,#ff485d 4px,transparent 5px),
+    radial-gradient(circle at 98px 22px,#fffbd1 2px,#ffbf56 4px,transparent 5px),
+    radial-gradient(circle at 138px 16px,#eeffff 2px,#7eead5 4px,transparent 5px),
+    radial-gradient(ellipse 100px 32px at 78px -10px,transparent 96%,#b2a674 98%,transparent 100%);
+  background-size:160px 40px;
+  filter:drop-shadow(0 0 5px #ffcc66);
+}
+#christmas-2026[data-place="shop"]::after {
+  inset:0 0 auto; height:155px;
+  background:
+    url("christmas-trim.svg") right 145px top / min(31%,310px) auto no-repeat,
+    radial-gradient(circle at 12px 7px,#fff9 1px,transparent 1.8px) 0 0/83px 90px,
+    radial-gradient(circle at 49px 39px,#fff6 1px,transparent 2px) 0 0/113px 90px;
+}
+@media (prefers-reduced-motion:no-preference) {
+  #christmas-2026[data-place="shop"]::after {animation:bonanza-snow 8s linear infinite}
+  @keyframes bonanza-snow {to {background-position:right 145px top,0 90px,0 180px}}
+}
+#christmas-2026[data-place="shop"] h2 {
+  color:#fff2c8; font-size:clamp(29px,5cqw,50px); text-shadow:0 2px 6px #001c20;
+}
+#christmas-2026[data-place="shop"] .xmas-badge {
+  background:#a71934;border:1px solid #ffd98c;
+}
+#christmas-2026[data-place="shop"] .xmas-gifts>div {
+  background:linear-gradient(140deg,#a71b38,#671429);
+  border-color:#f0be72;
+  box-shadow:inset 0 3px #ffdc91;
+  color:#fffaf1;
+}
+#christmas-2026[data-place="shop"] .xmas-gifts small:first-child::before {
+  content:"";display:inline-block;width:19px;height:19px;margin-right:7px;vertical-align:middle;
+  background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath fill='%23ffdf90' d='M1 6h18v4H1zM3 11h14v8H3z'/%3E%3Cpath stroke='%23a32235' stroke-width='2' d='M10 6v13'/%3E%3Cpath fill='none' stroke='%23ffdf90' stroke-width='1.6' d='M10 6C-2 6 5 -5 10 6C22 6 15 -5 10 6Z'/%3E%3C/svg%3E") center/contain no-repeat;
+}
+#christmas-2026[data-place="shop"] .xmas-gifts .next {
+  background:linear-gradient(135deg,#fff1bb,#ffc15e); color:#531327;
+  box-shadow:0 0 16px #ffce6344;
+}
+#christmas-2026[data-place="shop"] .next small {color:#701932}
+#christmas-2026[data-place="shop"] .next small::before {filter:brightness(.45)}
+#christmas-2026[data-place="shop"] .xmas-gifts .claimed {background:#07433e;border-color:#779e89;box-shadow:none}
+@container (max-width:800px) {
+  #christmas-2026[data-place="shop"]::after {background-size:21% auto,83px 90px,113px 90px}
+  #christmas-2026[data-place="shop"] .xmas-gifts {grid-template-columns:repeat(2,minmax(0,1fr))}
+  #christmas-2026[data-place="shop"] .xmas-gifts>div:last-child {grid-column:1/-1}
+}
+@container (max-width:580px) {
+  #christmas-2026[data-place="shop"]::after {background-size:0 0,83px 90px,113px 90px}
+  #christmas-2026[data-place="shop"] .xmas-kicker {font-size:10px;letter-spacing:.04em}
+}
