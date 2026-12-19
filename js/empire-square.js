@@ -38,12 +38,20 @@
   #open{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));right:16px;z-index:950;box-shadow:0 4px 18px #060e2066}
   #panel,dialog{background:#101b2b;color:#f8f5ed;border:1px solid var(--edge);border-radius:16px;
     width:min(430px,calc(100vw - 20px));box-shadow:0 14px 60px #0007;overflow-wrap:anywhere;color-scheme:dark}
-  #panel{position:fixed;bottom:10px;right:10px;z-index:9900;display:flex;flex-direction:column;height:min(745px,95dvh);overflow:hidden}
+  #panel{position:fixed;bottom:var(--bottom,10px);right:10px;z-index:9900;display:flex;flex-direction:column;
+    height:min(745px,var(--available,calc(100dvh - 90px)));overflow:auto;overscroll-behavior:contain}
+  #panel>header{position:sticky;top:0;background:#101b2b;z-index:1;flex:none;flex-wrap:nowrap;padding-block:4px}
+  #panel>header b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+  #panel> :is(nav,#pin,#status,footer){flex:none}
+  #panel.compact #feed{flex:1 0 auto;overflow:visible}
+  #panel.compact footer{padding-block:5px}
+  #panel.compact textarea{height:44px}
+  #panel.compact #pin button{padding-block:1px}
   dialog{padding:22px;max-height:88dvh}dialog::backdrop{background:#040c1ab8}
   header,nav,.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
   header,nav,#pin,footer{padding:9px 15px;border-bottom:1px solid var(--edge)}
   header b{font: bold 22px Georgia;color:var(--gold);flex:1}
-  #close{font-size:22px}nav{padding-block:4px}nav button[aria-current=true]{border-bottom:2px solid var(--gold);color:white}
+  #close{font-size:26px;width:44px;height:44px;line-height:1;flex:none;border-radius:9px;background:#26374c}nav{padding-block:4px}nav button[aria-current=true]{border-bottom:2px solid var(--gold);color:white}
   #feed{overflow:auto;flex:1;padding:0 15px;overscroll-behavior:contain}
   #pin{background:#273244}#pin button{display:block;width:100%;text-align:left;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
   article{padding:13px 0;border-bottom:1px solid var(--edge)}p{white-space:pre-wrap;margin:6px 0}
@@ -306,8 +314,38 @@
       add(feed, "button", "Older posts", () => archive(posts.at(-1).id)).id =
         "older";
   }
+  // Use the rendered navbar edge so wrapping, zoom and sticky positioning
+  // cannot place the close button behind the site navigation.
+  const navbar =
+    document.querySelector("#mde-navbar .appbar") ||
+    document.getElementById("mde-navbar");
+  function fitPanel() {
+    if (panel.hidden) return;
+    const view = window.visualViewport;
+    const top = view?.offsetTop || 0;
+    const bottom = top + (view?.height || window.innerHeight);
+    const bar = navbar?.getBoundingClientRect();
+    const edge = bar && bar.top < bottom ? Math.max(top, bar.bottom) : top;
+    const available = Math.max(54, Math.floor(bottom - edge - 20));
+    panel.style.setProperty("--available", available + "px");
+    panel.style.setProperty(
+      "--bottom",
+      Math.max(10, window.innerHeight - bottom + 10) + "px",
+    );
+    panel.classList.toggle("compact", available < 440);
+  }
+  if (navbar && window.ResizeObserver)
+    new ResizeObserver(fitPanel).observe(navbar);
+  for (const target of [window, window.visualViewport]) {
+    target?.addEventListener("resize", fitPanel);
+    target?.addEventListener("scroll", fitPanel, { passive: true });
+  }
   function show(page, p) {
+    const opening = panel.hidden;
     panel.hidden = false;
+    fitPanel();
+    panel.scrollTop = 0;
+    if (opening) $("#close").focus({ preventScroll: true });
     open.hidden = true;
     highlights.clear();
     tab = page;
