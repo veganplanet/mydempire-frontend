@@ -13,32 +13,66 @@
     parent.append(node);
     return node;
   };
+  const shop=root.dataset.place==="shop";
+  const warning=shop && document.getElementById("bonanza-early-warning");
+  function purchaseNotice(message=""){
+    if (!warning) return;
+    warning.textContent=message;
+    warning.hidden=!message;
+  }
+  function startClock(){
+    const panel=el(root,"div","","xmas-launch");
+    const title=el(panel,"div","Christmas Bonanza starts in","xmas-launch-title");
+    const clock=el(panel,"div","","xmas-clock");
+    clock.setAttribute("role","timer");
+    const digits=["Days","Hours","Minutes","Seconds"].map(label=>{
+      const cell=el(clock,"div","");
+      const value=el(cell,"b","00");
+      el(cell,"span",label);
+      return value;
+    });
+    el(panel,"div","Buying 50 packs before the start will not qualify for bonus EMP.","xmas-caution");
+    purchaseNotice("Christmas Bonanza starts on 21 Dec at 00:00 UTC. Buying 50 packs now will not qualify for bonus EMP.");
+    return seconds=>{
+      digits.forEach((node,i)=>{
+        const value=String(Math.floor(seconds/[86400,3600,60,1][i])%[1000,24,60,60][i]).padStart(2,"0");
+        if(node.textContent!==value)node.textContent=value;
+      });
+      if(!seconds){
+        title.textContent="Checking event status…";
+        purchaseNotice("Christmas Bonanza eligibility is unconfirmed. Wait for LIVE before paying for the bonus.");
+      }
+    };
+  }
   let timer, busy=false, stopped=false, last="";
   function render(s) {
     const done=s.phase==="completed";
     root.hidden=!admin && (!s.visible || archive!==done);
-    if (root.hidden) { clearInterval(timer); return; }
+    if (root.hidden) { clearInterval(timer); last=""; purchaseNotice(); return; }
     const signature=JSON.stringify({...s,now:0});
     if (signature===last) return;
     last=signature;
     clearInterval(timer);
     root.replaceChildren();
+    purchaseNotice(s.phase==="paused"?"Christmas Bonanza is paused. Purchases during the pause do not qualify.":"");
     const top=el(root,"div","","xmas-top");
     el(top,"span","✦   MYDEMPIRE   /   DECEMBER 2026","xmas-kicker");
     el(top,"span",s.phase.toUpperCase(),"xmas-badge");
     el(root,"h2","Christmas Bonanza");
     el(root,"p","21 Dec 2026 at 00:00 UTC through 3 Jan 2027 at 23:59 UTC");
+    const launch=shop && s.phase==="scheduled" ? startClock() : null;
     const stats=el(root,"div","","xmas-stats");
     el(stats,"strong",done?fmt(s.issued)+" EMP awarded":fmt(s.next)+" EMP · "+(s.phase==="live"?"next gift":"next tier"));
     el(stats,"span",done?s.winners.length+" of 5 gifts claimed":s.remaining+" of 5 gifts left");
     if (!done) {
-      const countdown=el(stats,"span","");
+      const countdown=launch?null:el(stats,"span","");
       const offset=s.now-Date.now();
       const tick=()=>{
         const now=Date.now()+offset;
         const start=now<s.start;
         const delta=Math.max(0,Math.ceil(((start?s.start:s.end)-now)/1000));
-        countdown.textContent=(start?"Starts in ":"Ends in ")+Math.floor(delta/86400)+"d "+
+        if (launch) launch(start?delta:0);
+        else countdown.textContent=(start?"Starts in ":"Ends in ")+Math.floor(delta/86400)+"d "+
           [3600,60,1].map((n,i)=>String(Math.floor(delta/n)%(i?60:24)).padStart(2,"0")).join(":");
         if (!delta || (s.phase==="scheduled" && !start)) {clearInterval(timer);sync();}
       };
@@ -98,6 +132,7 @@
       stopped=data.phase==="completed" && !data.finalizing;
     } catch {
       last=""; clearInterval(timer);
+      if (!root.hidden) purchaseNotice("Christmas Bonanza status is unavailable. Bonus eligibility cannot be confirmed.");
       if (admin || !root.hidden) {
         root.replaceChildren();
         el(root,"p","Christmas status unavailable. Refresh before relying on gift availability.");
