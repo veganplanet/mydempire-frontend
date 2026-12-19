@@ -52,6 +52,12 @@
   h3{margin:6px 0;color:var(--gold)}input:not([type=checkbox]),textarea{background:#0a1422;width:100%;border:1px solid #516278;border-radius:9px;padding:9px;margin:5px 0;resize:vertical;font-size:16px}
   footer{border-top:1px solid var(--edge);padding-bottom:calc(9px + env(safe-area-inset-bottom))}
   .row{justify-content:space-between}#feed .row{justify-content:flex-start}
+  #open{display:flex;align-items:center;gap:5px;max-width:calc(100vw - 24px);flex-wrap:wrap}
+  #open:has(.badge){background:#152237;color:#ffdf9e;border:1px solid #526079}
+  .badge{display:inline-block;min-width:20px;padding:2px 6px;text-align:center;border-radius:14px;font:bold 12px/17px system-ui;color:white;background:#c92d40}
+  .direct{background:#067449}.official{background:#f3c773;color:#142032}
+  article.direct-reply{border-left-color:#5ed7a1!important;background:#153b34;border-radius:6px}
+  .for-you{color:#78efbc;font-size:12px;font-weight:700}
   @media(max-width:540px){#open{font-size:12px;padding:8px 10px;bottom:calc(10px + env(safe-area-inset-bottom))}}
   </style>
   <button id="open" hidden>💬 Empire Square</button>
@@ -112,10 +118,92 @@
     activeNotice;
   const updates = () => state.posts.filter((p) => !p.monday);
   const room = () => state.posts.find((p) => p.monday);
+  let counts = { count: 0, replies: 0 },
+    pollTicket = 0,
+    updateCount;
+  const highlights = new Set();
+  const unreadUpdates = () =>
+    updates().filter((p) => !p.seen && p.author !== user).length;
+  function renderCounts() {
+    const n = updateCount ?? unreadUpdates();
+    const label = (num, unit) =>
+      num +
+      " " +
+      (unit === "reply to you" && num !== 1
+        ? "replies to you"
+        : unit + (num === 1 ? "" : "s"));
+    function decorate(button, title, chat, news) {
+      button.textContent = title;
+      const parts = [title];
+      function badge(value, symbol, style, unit) {
+        if (!value) return;
+        const text = label(value, unit);
+        const b = add(button, "span", symbol + (value > 99 ? "99+" : value));
+        b.className = "badge " + style;
+        b.title = text;
+        parts.push(text);
+      }
+      if (chat) {
+        badge(counts.count, "", "unread", "unread chat message");
+        badge(counts.replies, "↩ ", "direct", "reply to you");
+      }
+      if (news) badge(n, "📢 ", "official", "official update");
+      button.title = parts.join(" · ");
+      button.setAttribute("aria-label", button.title);
+    }
+    decorate(open, "💬 Empire Square", true, true);
+    decorate($("#chat"), "Chat", true, false);
+    decorate($("#updates"), "Updates", false, true);
+  }
+  async function checkCounts() {
+    if (document.hidden || !state) return;
+    const ticket = ++pollTicket;
+    try {
+      const result = await request("/unread");
+      if (ticket !== pollTicket || !Number.isInteger(result.count)) return;
+      const changed =
+        result.room !== (room()?.id ?? null) ||
+        result.latest !== Math.max(0, ...updates().map((p) => p.id)) ||
+        result.updates !== unreadUpdates();
+      if (changed) {
+        await sync();
+        if (ticket !== pollTicket) return;
+        if (!panel.hidden && tab === "chat" && root?.id !== room()?.id)
+          show("chat");
+      }
+      if (panel.hidden || tab !== "chat") counts = result;
+      updateCount = result.updates;
+      renderCounts();
+    } catch {
+      /* Retain the last successful counts during a connection failure. */
+    }
+  }
+  async function acknowledge(id, keys) {
+    if (
+      !keys.length ||
+      document.hidden ||
+      panel.hidden ||
+      tab !== "chat" ||
+      root?.id !== id
+    )
+      return;
+    ++pollTicket;
+    try {
+      for (let i = 0; i < keys.length; i += 150)
+        await request("/chat-read", { id, keys: keys.slice(i, i + 150) });
+      ++pollTicket;
+      if (room()?.id === id) {
+        counts = { count: 0, replies: 0 };
+        renderCounts();
+      }
+      if (panel.hidden || tab !== "chat") void checkCounts();
+    } catch {
+      signature = "";
+    } // retry on the next successful visible chat refresh
+  }
   function badges() {
-    const n = updates().filter((p) => !p.seen).length;
-    open.textContent = "💬 Empire Square" + (n ? " • " + n : "");
-    $("#updates").textContent = "Updates" + (n ? " (" + n + ")" : "");
+    updateCount = undefined;
+    renderCounts();
     $("#manage").hidden = !state.admin;
     const pin = $("#pin"),
       latest = updates()[0];
@@ -132,12 +220,13 @@
   async function seen(p) {
     if (!p || p.monday || p.seen) return;
     await request("/seen", { id: p.id });
+    ++pollTicket;
     const current = updates().find((item) => item.id === p.id);
     if (current) current.seen = true;
     badges();
   }
   function notify() {
-    const p = updates().find((p) => p.popup && !p.seen);
+    const p = updates().find((p) => p.popup && !p.seen && p.author !== user);
     if (
       !p ||
       !panel.hidden ||
@@ -220,6 +309,7 @@
   function show(page, p) {
     panel.hidden = false;
     open.hidden = true;
+    highlights.clear();
     tab = page;
     limit = 30;
     focusKey = null;
@@ -288,7 +378,7 @@
     polling = v;
     try {
       const data = await request("/thread/" + root.id);
-      if (v !== version) return;
+      if (v !== version || document.hidden) return;
       if (
         $("#status").textContent.startsWith("Loading") ||
         $("#status").textContent.includes("unavailable")
@@ -307,6 +397,12 @@
       publisher = data.publisher || null;
       destination();
       if (data.offline) status("Hive unavailable. Showing in-game messages.");
+      const unread =
+        tab === "chat" && !data.closed
+          ? data.items.filter((m) => m.unread && m.author !== user)
+          : [];
+      for (const m of unread)
+        if (m.parent_key?.startsWith(user + "/")) highlights.add(messageKey(m));
       const key = JSON.stringify(data);
       if (key === signature) return;
       const scroll = feed.scrollTop;
@@ -350,6 +446,10 @@
           if (depth > 3) el.style.cssText = "padding:8px 0 2px;border-bottom:0";
         }
         if (messageKey(m) === focusKey) focus = el;
+        if (highlights.has(messageKey(m))) {
+          el.className = "direct-reply";
+          add(el, "div", "↩ Replied to you").className = "for-you";
+        }
         add(el, "b", (m.author === "mydempire" ? "👑 " : "") + "@" + m.author);
         add(
           el,
@@ -384,6 +484,13 @@
         focus.scrollIntoView({ block: "nearest" });
         focusKey = null;
       } else if (scroll > 30) feed.scrollTop = scroll;
+      if (tab === "chat") {
+        if (unread.length) await acknowledge(root.id, unread.map(messageKey));
+        else if (!data.offline) {
+          counts = { count: 0, replies: 0 };
+          renderCounts();
+        }
+      }
     } finally {
       if (polling === v) polling = false;
     }
@@ -607,6 +714,7 @@
     open.hidden = false;
     version++;
     open.focus();
+    void checkCounts();
   }
   $("#close").onclick = close;
   panel.onkeydown = (e) => {
@@ -617,6 +725,13 @@
     try {
       await sync();
       document.body.append(host);
+      void checkCounts();
+      setInterval(checkCounts, 30000);
+      document.addEventListener("visibilitychange", () => {
+        if (document.hidden) return;
+        void checkCounts();
+        if (!panel.hidden && root) run(refresh);
+      });
       if (location.pathname.endsWith("player-dashboard.html")) notify();
       setInterval(() => {
         if (!document.hidden && !panel.hidden && root) run(refresh);
