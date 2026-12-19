@@ -35,3 +35,39 @@ for (const place of ["admin","shop","archive","hidden"]) {
     } finally {w.close();}
   });
 }
+
+test("scheduled Shop countdown waits for live confirmation and clears the purchase warning",async()=>{
+  const {window:w}=new JSDOM('<section id="christmas-2026" data-place="shop" hidden></section><div id="bonanza-early-warning" hidden></div>',{runScripts:"outside-only",pretendToBeVisual:true});
+  const root=w.document.querySelector("section");
+  const notice=w.document.querySelector("#bonanza-early-warning");
+  const start=Date.parse("2026-12-21T00:00:00Z");
+  let now=start-101775000;
+  const state={phase:"scheduled",start,end:start+14*86400000,visible:true,gifts:[4000,3500,3000,2500,2500],winners:[],remaining:5,next:4000};
+  const timers={};
+  w.Date.now=()=>now;
+  w.setInterval=(fn,ms)=>{timers[ms]=fn;return ms};
+  w.clearInterval=ms=>delete timers[ms];
+  w.shopApiUrl=x=>x;
+  w.fetch=async()=>({ok:true,json:async()=>({...state,now})});
+  try{
+    w.eval(script);await tick();
+    const digits=()=>Array.from(root.querySelectorAll(".xmas-clock b"),n=>n.textContent);
+    assert.deepEqual(digits(),["01","04","16","15"]);
+    assert.equal(notice.hidden,false);
+    assert.match(notice.textContent,/will not qualify/);
+    assert.equal(root.querySelector("button"),null);
+    now+=1000;timers[1000]();
+    assert.equal(digits()[3],"14");
+    now=start;state.phase="live";timers[1000]();
+    assert.equal(notice.hidden,false);
+    await tick();
+    assert.equal(notice.hidden,true);
+    assert.equal(root.querySelector(".xmas-clock"),null);
+    assert.match(root.textContent,/Ends in/);
+    assert.match(root.querySelector("button").textContent,/Preview 50/);
+    state.phase="paused";timers[30000]();await tick();
+    assert.match(notice.textContent,/paused/);
+    state.visible=false;timers[30000]();await tick();
+    assert.ok(root.hidden&&notice.hidden);
+  }finally{w.close();}
+});
