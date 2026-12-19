@@ -4,6 +4,11 @@
   document.head.appendChild(avatarScript);
   // A saved username is not authentication. Only a verified server session counts.
   const user = window.MDEAuth ? window.MDEAuth.getUsername() : "";
+  if (user) {
+    const square = document.createElement("script");
+    square.src = "js/empire-square.js?v=20261219";
+    document.head.appendChild(square);
+  }
   const params = new URLSearchParams(window.location.search);
   const viewedUser = params.get("user") || params.get("view") || user;
 
