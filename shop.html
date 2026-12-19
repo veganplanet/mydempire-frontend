@@ -35,7 +35,7 @@
 .genesis-promo-audit-empty{padding:10px;color:#64748b}
 </style>
 
-<link rel="stylesheet" href="christmas2026.css?v=festive1">
+<link rel="stylesheet" href="christmas2026.css?v=countdown2">
 </head>
 
 <body class="page-root" data-requires-login="true">
@@ -407,6 +407,7 @@ and expansion-era opportunities as the empire evolves.
       <div class="shop-buy-action-card shop-keychain-action-card">
         <div class="shop-buy-action-label">STANDARD PURCHASE</div>
         <div class="shop-buy-action-title">Pay with Hive Keychain</div>
+        <div id="bonanza-early-warning" role="status" hidden></div>
         <button id="buy-packs-btn" class="shop-buy-main-btn" type="button">
           Buy Packs
         </button>
@@ -1350,6 +1351,12 @@ async function buyPacks() {
       return;
     }
 
+    const warning = document.getElementById("bonanza-early-warning");
+    if (packs === 50 && warning && !warning.hidden &&
+        !window.confirm(warning.textContent + "\n\nBuy 50 packs anyway? Choose Cancel to wait.")) {
+      return;
+    }
+
     // 🧾 CREATE ORDER
     console.log("LOCAL CREATE-ORDER CHECK 21-MARCH");
 const orderRes = await fetch(shopApiUrl("/create-order"), {
@@ -2071,6 +2078,6 @@ document.addEventListener("DOMContentLoaded", () => {
   }, 500);
 });
 </script>
-<script src="js/christmas2026.js"></script>
+<script src="js/christmas2026.js?v=countdown2"></script>
 </body>
 </html>
