@@ -22,7 +22,8 @@ with sync_playwright() as pw:
           window.hive_keychain={requestBroadcast:(u,ops,key,done)=>{
             window.signed={u,ops,key};done({success:true});
           }}""" % user)
-        posts = [post] if admin else [post,room]
+        posts = [post,dict(room,local_only=True)]
+        messages=[reply,dict(reply,author="carol",permlink="second",body="Second message")]
         post['seen']=admin
         def handler(route):
             url=route.request.url
@@ -39,11 +40,17 @@ with sync_playwright() as pw:
             if url.endswith('/seen'):
                 post['seen']=True
             if '/thread/' in url:
-                result=dict(items=[reply],muted=False)
+                if route.request.method=="POST":
+                    data=route.request.post_data_json
+                    messages.append(dict(author=user,permlink='reply'+str(len(messages)),body=data['body'],
+                        parent_key=data['parent'],reply="alice" if data["parent"] else "",local=True,created='2026-12-18T10:01:00'))
+                    result=dict(ok=True,permlink=messages[-1]['permlink'])
+                else:
+                    result=dict(items=messages,muted=False)
             if url.endswith('/register'):
                 data=route.request.post_data_json
                 if data['permlink']==room['permlink']:
-                    posts.append(room)
+                    posts[-1]=room
                 else:
                     posts.insert(0,dict(post,id=3,title="New update",permlink=data['permlink']))
             return route.fulfill(json=result)
@@ -61,7 +68,7 @@ with sync_playwright() as pw:
         if admin:
             page.on('dialog',lambda dialog:dialog.accept())
             find('#manage').click()
-            page.get_by_text('Open via @mydempire').click()
+            page.get_by_text('Publish via @mydempire').click()
             page.get_by_text('Welcome', exact=True).wait_for()
             assert page.evaluate('signed.ops[0][1].parent_permlink')=='hive-194283'
             find('#manage').click()
@@ -74,12 +81,21 @@ with sync_playwright() as pw:
             assert page.evaluate('signed.u')=='mydempire'
         else:
             assert find('#manage').is_hidden()
-            page.get_by_text('Reply',exact=True).click()
+            page.get_by_text('Welcome',exact=True).locator('..').get_by_text('Reply',exact=True).click()
             find('#message').fill('Hello')
             find('#send').click()
-            assert page.evaluate('signed.key')=='Posting'
-            assert page.evaluate('signed.ops[0][1].parent_author')=='alice'
-            assert page.evaluate('signed.ops[0][1].parent_permlink')=='hello'
+            find('#feed article article').get_by_text('Hello',exact=True).wait_for()
+            assert messages[-1]['parent_key']=='alice/hello'
+            find('#feed article article').get_by_text('Reply',exact=True).click()
+            find('#message').fill('Nested')
+            find('#send').click()
+            find('#feed article article article').get_by_text('Nested',exact=True).wait_for()
+            assert messages[-1]['parent_key']=='bob/reply2'
+            find('#message').fill('New topic')
+            find('#send').click()
+            page.get_by_text('New topic',exact=True).wait_for()
+            assert messages[-1]['parent_key'] is None
+            assert page.evaluate("typeof window.signed")=="undefined"
             find('#archive').click()
             page.get_by_text('Open discussion').first.click()
             find('#feed article').first.wait_for()
