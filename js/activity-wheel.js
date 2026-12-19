@@ -12,12 +12,12 @@
     ["Bulk Fulfillment", "2 AP"],
     ["Grand Fulfillment", "3 AP"],
     ["Rat Cleanup up to Orderly", "1 AP"],
-    ["Rat Cleanup Cluttered / Infested", "3 AP"],
+    ["Rat Cleanup Cluttered / Infested", "2 AP"],
     ["Hire Manager", "10 AP"],
     ["Accept Management Deal", "15 AP"],
-    ["Foundry Craft", "15 AP"],
+    ["Foundry Craft (B4 or B5)", "15 AP"],
     ["Claim Daily Goods", "1 AP/day"],
-    ["Redeem Goods", "1 AP/day"],
+    ["Redeem Goods", "1 AP per 24 hours"],
   ];
   const WHEEL_SEGMENTS = [
     { label: "30 EMP", key: "EMP_30" },
