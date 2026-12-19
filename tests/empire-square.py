@@ -5,7 +5,7 @@ import shutil
 import os
 
 base = Path(__file__).resolve().parents[1]
-room = dict(id=1, author='mydempire', permlink='empire-square-2026-12-14', monday='2026-12-14',
+room = dict(parent_author='', parent_permlink='hive-194283',id=1, author='mydempire', permlink='empire-square-2026-12-14', monday='2026-12-14',
             title='Weekly room', published='2026-12-14T00:00:00Z')
 post = dict(id=2, author='mydempire', permlink='empire-update-abc123', title='Renovation',
             body='<img src=x onerror=alert(1)>', published='2026-12-19T00:00:00Z', popup=True, seen=False)
@@ -35,7 +35,7 @@ with sync_playwright() as pw:
                 return route.abort()
             if '/square' not in url:
                 return route.abort()
-            result=dict(admin=admin,week=room['monday'],posts=posts,draft=room)
+            result=dict(community='hive-194283',admin=admin,week=room['monday'],posts=posts,draft=room)
             if url.endswith('/seen'):
                 post['seen']=True
             if '/thread/' in url:
@@ -63,12 +63,15 @@ with sync_playwright() as pw:
             find('#manage').click()
             page.get_by_text('Open via @mydempire').click()
             page.get_by_text('Welcome', exact=True).wait_for()
+            assert page.evaluate('signed.ops[0][1].parent_permlink')=='hive-194283'
             find('#manage').click()
             page.get_by_placeholder('Headline').fill('New update')
             page.get_by_placeholder('Update for players').fill('Hello')
             page.get_by_text('Preview & publish via Keychain').click()
             find('#pin').get_by_text('New update').wait_for()
             assert page.evaluate('signed.ops[0][1].parent_author')==''
+            assert page.evaluate('signed.ops[0][1].parent_permlink')=='hive-194283'
+            assert page.evaluate('signed.u')=='mydempire'
         else:
             assert find('#manage').is_hidden()
             page.get_by_text('Reply',exact=True).click()
