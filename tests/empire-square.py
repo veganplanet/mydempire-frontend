@@ -35,7 +35,9 @@ with sync_playwright() as pw:
         def handler(route):
             url=route.request.url
             if url.endswith('.html'):
-                return route.fulfill(content_type='text/html',body='<div id="mde-navbar"></div><script src="js/navbar.js"></script>')
+                return route.fulfill(content_type='text/html',body='<meta charset="utf-8"><link rel="stylesheet" href="styles.css"><style>body{min-height:200vh}</style><div id="mde-navbar"></div><script src="js/navbar.js"></script>')
+            if url.endswith('/styles.css'):
+                return route.fulfill(content_type='text/css',body=(base/'styles.css').read_text())
             if '/js/' in url:
                 path=base/'js'/url.split('/')[-1].split('?')[0]
                 if path.exists():
@@ -136,6 +138,28 @@ with sync_playwright() as pw:
             page.get_by_text('Open discussion').first.click()
             find('#feed article').first.wait_for()
         assert find('#panel').evaluate('(p)=>p.scrollWidth<=p.clientWidth')
+        # Test a fixed navbar above the old panel stacking level. Chromium
+        # desktop zoom changes the CSS viewport by the inverse zoom factor.
+        for width,height,zoom in [(1366,768,1),(1366,768,1.25),(1366,768,1.5),(360,640,1),(740,360,1)]:
+            page.set_viewport_size(dict(width=round(width/zoom),height=round(height/zoom)))
+            for height_override in [None,88]:
+                find('.appbar').evaluate('''(el,h)=> {
+                    if(h) el.style.setProperty("height",h+"px","important")
+                    else el.style.removeProperty("height")
+                }''',height_override)
+                page.evaluate('window.scrollTo(0,150)')
+                page.evaluate('()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))')
+                bar=find('.appbar').evaluate('el=>el.getBoundingClientRect().bottom')
+                find('#panel').evaluate('el=>el.scrollTop=el.scrollHeight')
+                box=find('#close').bounding_box()
+                assert box['y']>=bar,(width,height,zoom,bar,box)
+                assert box['y']+box['height']<=round(height/zoom)
+                assert find('#close').evaluate('(el)=>{const r=el.getBoundingClientRect();return el.getRootNode().elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el}')
+            find('#close').click()
+            assert find('#panel').is_hidden()
+            find('#open').click()
+        page.keyboard.press("Escape")
+        assert find('#panel').is_hidden()
         assert not errors, errors
         print(user,'passed')
         page.close()
