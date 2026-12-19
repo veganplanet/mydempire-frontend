@@ -22,9 +22,16 @@ with sync_playwright() as pw:
           window.hive_keychain={requestBroadcast:(u,ops,key,done)=>{
             window.signed={u,ops,key};done({success:true});
           }}""" % user)
+        page.add_init_script("""const originalInterval=window.setInterval.bind(window);
+            window.setInterval=(fn,ms)=>{if(ms===30000)window.pollSquare=fn;return originalInterval(fn,ms)}""")
         posts = [post,dict(room,local_only=True)]
         messages=[reply,dict(reply,author="carol",permlink="second",body="Second message")]
         post['seen']=admin
+        if not admin:
+            posts.append(dict(post,id=4,popup=False,seen=False,title='Other news'))
+            messages[0]=dict(reply,unread=True,parent_key='bob/my-post',reply='bob')
+            messages[1]['unread']=True
+        receipts=[]
         def handler(route):
             url=route.request.url
             if url.endswith('.html'):
@@ -37,6 +44,15 @@ with sync_playwright() as pw:
             if '/square' not in url:
                 return route.abort()
             result=dict(community='hive-194283',admin=admin,week=room['monday'],posts=posts,draft=room)
+            if url.endswith('/unread'):
+                pending=[m for m in messages if m.get('unread')]
+                result=dict(count=len(pending),replies=sum(m.get('reply')==user for m in pending),
+                            room=1,latest=max(p['id'] for p in posts if not p.get('monday')),updates=sum(not p.get('seen') and p['author']!=user for p in posts if not p.get('monday')))
+            if url.endswith('/chat-read'):
+                receipts.append(route.request.post_data_json)
+                for m in messages:
+                    m['unread']=False
+                result=dict(ok=True)
             if url.endswith('/seen'):
                 post['seen']=True
             if '/thread/' in url:
@@ -63,6 +79,12 @@ with sync_playwright() as pw:
             find('#got').click()
             find('dialog').wait_for(state='hidden')
             page.reload()
+        if not admin:
+            find('#open .direct').wait_for()
+            assert find('#open .unread').inner_text()=='2'
+            assert '1' in find('#open .direct').inner_text()
+            assert '1' in find('#open .official').inner_text()
+            assert not receipts
         find('#open').click()
         assert not find('dialog[open]').count()
         if admin:
@@ -81,6 +103,20 @@ with sync_playwright() as pw:
             assert page.evaluate('signed.u')=='mydempire'
         else:
             assert find('#manage').is_hidden()
+            find('.for-you').wait_for()
+            find('#chat .unread').wait_for(state='detached')
+            assert set(receipts[0]['keys'])=={'alice/hello','carol/second'}
+            find('#close').click()
+            assert not find('#open .direct').count()
+            assert '1' in find('#open .official').inner_text()
+            messages.append(dict(reply,author="dave",permlink="another",body="Just arrived",unread=True))
+            page.evaluate("window.pollSquare()")
+            assert find('#open .unread').inner_text()=='1'
+            assert not find('#open .direct').count()
+            page.reload()
+            find('#open .unread').wait_for()
+            assert find('#open .unread').inner_text()=='1'
+            find('#open').click()
             page.get_by_text('Welcome',exact=True).locator('..').get_by_text('Reply',exact=True).click()
             find('#message').fill('Hello')
             find('#send').click()
@@ -90,7 +126,7 @@ with sync_playwright() as pw:
             find('#message').fill('Nested')
             find('#send').click()
             find('#feed article article article').get_by_text('Nested',exact=True).wait_for()
-            assert messages[-1]['parent_key']=='bob/reply2'
+            assert messages[-1]['parent_key']=='bob/reply3'
             find('#message').fill('New topic')
             find('#send').click()
             page.get_by_text('New topic',exact=True).wait_for()
