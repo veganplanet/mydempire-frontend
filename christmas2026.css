@@ -86,3 +86,58 @@
   #christmas-2026[data-place="shop"]::after {background-size:0 0,83px 90px,113px 90px}
   #christmas-2026[data-place="shop"] .xmas-kicker {font-size:10px;letter-spacing:.04em}
 }
+
+/* A separate, centered start clock for the scheduled Shop offer. */
+#christmas-2026 .xmas-launch {
+  position:relative;
+  margin:20px auto 16px;
+  padding:clamp(14px,2.4cqw,24px) 10px 0;
+  border:1px solid #ffcf79;
+  border-radius:16px;
+  text-align:center;
+  background:radial-gradient(ellipse at top,#ab2543,#64132d 82%);
+  box-shadow:0 6px 16px #00191555,inset 0 0 0 4px #ffffff0b;
+  overflow:hidden;
+}
+#christmas-2026 .xmas-launch-title {
+  color:#fff1c4;
+  font:800 clamp(15px,2.4cqw,24px)/1.25 system-ui,sans-serif;
+  letter-spacing:.06em;
+  text-transform:uppercase;
+}
+#christmas-2026 .xmas-clock {
+  display:grid;
+  grid-template-columns:repeat(4,minmax(0,1fr));
+  gap:clamp(4px,1.8cqw,18px);
+  max-width:580px;
+  margin:16px auto 20px;
+}
+#christmas-2026 .xmas-clock>div {
+  padding:clamp(7px,1.3cqw,14px) 0;
+  border-radius:10px;
+  border:1px solid #ffda8d70;
+  background:#350e21a8;
+  box-shadow:0 3px 0 #42091988;
+}
+#christmas-2026 .xmas-clock b {
+  display:block;
+  color:#fff9ed;
+  font:800 clamp(26px,8cqw,64px)/1 system-ui,sans-serif;
+  font-variant-numeric:tabular-nums;
+}
+#christmas-2026 .xmas-clock span {
+  display:block;
+  color:#ffdc91;
+  font:700 clamp(9px,2.7cqw,13px)/1.3 system-ui,sans-serif;
+  margin-top:6px;
+}
+#christmas-2026 .xmas-caution,#bonanza-early-warning {
+  background:#ffe1a0;
+  color:#5c1025;
+  font:750 clamp(14px,2cqw,18px)/1.4 system-ui,sans-serif;
+  padding:12px 14px;
+  text-align:center;
+}
+#christmas-2026 .xmas-caution{margin:0 -10px}
+#bonanza-early-warning{border-radius:10px;font-size:15px;border:1px solid #ca8028;margin:10px 0}
+#bonanza-early-warning[hidden]{display:none}
