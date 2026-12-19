@@ -1,5 +1,6 @@
 (() => {
   "use strict";
+  const community = "hive-194283";
   const user = window.MDEAuth?.getUsername();
   if (!user || document.querySelector("mde-square")) return;
   const api =
@@ -406,10 +407,16 @@
       show(meta.permlink.startsWith("empire-update-") ? "updates" : "chat");
   }
   async function publish(post, popupFlag) {
+    if (state.community !== community || post.parent_permlink !== community)
+      return status(
+        "Community configuration mismatch. Refresh before publishing.",
+      );
     if (publishing || localStorage.getItem(pendingKey)) return;
     if (
       !confirm(
-        "Publish publicly on Hive as @" +
+        "Publish in MydEmpire (" +
+          community +
+          ") as @" +
           post.author +
           "?\n\n" +
           post.title +
@@ -431,6 +438,10 @@
     }
   }
   function manage() {
+    const destination = add(feed, "a", "MydEmpire · " + community + " ↗");
+    destination.href = "https://peakd.com/c/" + community + "/created";
+    destination.target = "_blank";
+    destination.rel = "noopener noreferrer";
     const pending = localStorage.getItem(pendingKey);
     if (pending) {
       const meta = JSON.parse(pending);
@@ -483,7 +494,7 @@
         {
           author: user,
           parent_author: "",
-          parent_permlink: "mydempire",
+          parent_permlink: community,
           permlink: "empire-update-" + unique(),
           title: title.value.trim(),
           body: body.value.trim(),
