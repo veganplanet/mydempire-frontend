@@ -1,0 +1,18 @@
+#christmas-2026[hidden]{display:none}
+#christmas-2026{box-sizing:border-box;margin:18px 0;padding:clamp(16px,3vw,30px);border-radius:18px;border:1px solid #ceab60;background:radial-gradient(ellipse at top right,#245d50,transparent 65%),#08372f;color:#fffaf1;text-align:left;font:15px/1.5 system-ui,sans-serif}
+#christmas-2026 h2{font:700 clamp(27px,4vw,39px)/1.16 Georgia,serif;color:#fff8e9;margin:12px 0 6px}
+#christmas-2026 p{color:#e1f1e8;margin:8px 0;font-size:14px}
+#christmas-2026 .xmas-top,#christmas-2026 .xmas-stats,#christmas-2026 .xmas-actions{display:flex;align-items:center;flex-wrap:wrap;gap:8px 20px}
+#christmas-2026 .xmas-top{justify-content:space-between}
+#christmas-2026 .xmas-top,#christmas-2026 small{font-size:11px;font-weight:700;letter-spacing:.1em;color:#ffe2a2}
+#christmas-2026 .xmas-badge{padding:5px 12px;border-radius:18px;background:#922740;color:white}
+#christmas-2026 .xmas-stats{margin:18px 0 12px;font-weight:600;font-variant-numeric:tabular-nums}
+#christmas-2026 strong{font-size:20px;color:#ffdf93}
+#christmas-2026 .xmas-gifts{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:9px;margin:12px 0 18px}
+#christmas-2026 .xmas-gifts>div{padding:12px;border:1px solid #ffffff47;border-radius:12px;display:grid;align-content:start;gap:4px;overflow-wrap:anywhere;font-size:13px}
+#christmas-2026 .xmas-gifts b{font-size:16px}
+#christmas-2026 .xmas-gifts .next{background:#7e2139;border-color:#ffd17b}
+#christmas-2026 a{color:#ffdf93;text-decoration:underline}
+#christmas-2026 button{cursor:pointer;margin-top:10px;border:0;border-radius:9px;padding:11px 16px;background:#ffda89;color:#152e26;font-weight:750;width:auto}
+#christmas-2026 button:disabled{opacity:.55;cursor:default}
+@media(max-width:760px){#christmas-2026 .xmas-gifts{grid-template-columns:repeat(2,minmax(0,1fr))}#christmas-2026 .xmas-gifts>div:last-child{grid-column:1/-1}}
