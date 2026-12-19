@@ -5808,6 +5808,7 @@ async function loadUnopenedPacks(username) {
       "Maintenance Renewed",
       `${renewedCount} factories renewed successfully.<br>` +
         `${empSpent} EMP spent.<br>` +
+        (paymentData.bonus_emp > 0 ? `Cashback: +${Number(paymentData.bonus_emp)} EMP<br>` : "") +
         `${Number(
           paymentData.activity_points_awarded || 0,
         )} Activity Points awarded.`,
@@ -7232,7 +7233,8 @@ const blockedByExistingTopTier =
               }
 
               alert(
-  `Maintenance paid successfully! Added ${data.days_added} day(s). EMP spent: ${data.emp_spent}`
+  `Maintenance paid successfully! Added ${data.days_added} day(s). EMP spent: ${data.emp_spent}` +
+  (data.bonus_emp > 0 ? `\nCashback: +${Number(data.bonus_emp)} EMP` : "")
 );
 
 // Refresh dashboard separately.
@@ -10882,6 +10884,7 @@ function closeWithdrawalHistoryModal() {
 
         clearTimeout(crateRevealTimer);
         rewardEl.textContent = reward?.label || "Reward";
+        if (data?.bonus_emp > 0) rewardEl.textContent += " + " + Number(data.bonus_emp) + " EMP daily bonus";
         detailEl.textContent = data?.crate_cost === 0
           ? "Free crate opened successfully."
           : `Paid crate opened. Cost: ${data?.crate_cost ?? 25} EMP.`;

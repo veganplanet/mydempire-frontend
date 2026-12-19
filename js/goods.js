@@ -1643,7 +1643,8 @@ function showGoodsClaimModal(data) {
 
   setGoodsText(
     "goods-claim-modal-cap",
-    `${processingCapLabel} · Max ${processingCapMaxGoods} Goods · Cap Reached: ${capReachedText}`,
+    `${processingCapLabel} · Max ${processingCapMaxGoods} Goods · Cap Reached: ${capReachedText}` +
+      (data.bonus_emp > 0 ? ` · +${Number(data.bonus_emp)} EMP daily bonus` : ""),
   );
   const groups = Array.from(groupedGoods.values());
 
