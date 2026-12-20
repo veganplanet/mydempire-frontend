@@ -33,6 +33,77 @@
 .genesis-promo-audit-proof code{display:block;overflow-wrap:anywhere;margin:4px 0}
 .genesis-promo-audit-proof[hidden]{display:none}
 .genesis-promo-audit-empty{padding:10px;color:#64748b}
+
+/* Empire Shop banner */
+.shop-hero{
+  position:relative;
+  isolation:isolate;
+  overflow:hidden;
+  padding:32px;
+  background:radial-gradient(ellipse at 80% 100%,#a9bcff,transparent 52%),
+    linear-gradient(110deg,#f6f3ff,#dfdfff 52%,#c6d9ff);
+  border-color:#bab9ef;
+}
+.shop-hero::before{
+  content:"";
+  position:absolute;
+  inset:0;
+  z-index:-1;
+  background:repeating-radial-gradient(circle at 80% 54%,transparent 0 47px,#ffffff70 48px,transparent 49px);
+  mask-image:linear-gradient(90deg,transparent 48%,black 80%);
+}
+.shop-hero-eyebrow{
+  display:inline-flex;
+  align-items:center;
+  gap:8px;
+  background:#502897;
+  color:white;
+  font-size:11px;
+  letter-spacing:.13em;
+}
+.shop-hero h1{
+  font-size:clamp(40px,4.4vw,60px);
+  font-weight:850;
+  letter-spacing:-.045em;
+  color:#191946;
+}
+.shop-hero h1 span{color:#6733c7}
+.shop-hero p{width:min(55%,530px);line-height:1.5;color:#364264}
+.shop-showcase{
+  position:absolute;
+  top:50%;
+  left:80%;
+  transform:translate(-50%,-50%);
+  width:min(34%,360px);
+  aspect-ratio:2;
+  display:grid;
+  place-items:center;
+}
+.shop-showcase img{
+  position:absolute;
+  width:34%;
+  height:88%;
+  object-fit:contain;
+  border:2px solid white;
+  border-radius:14px;
+  background:linear-gradient(145deg,#ffffffed,#dedcff);
+  box-shadow:0 10px 18px #27207538;
+  box-sizing:border-box;
+}
+.shop-showcase img:first-child{left:5%;transform:rotate(-13deg)}
+.shop-showcase img:nth-child(2){right:5%;transform:rotate(13deg);padding:6% 3%}
+.shop-showcase img:last-child{
+  width:39%;
+  height:100%;
+  background:linear-gradient(150deg,#fff,#d7e2ff 70%,#bfb4ff);
+  border-color:#ffe097;
+  box-shadow:0 0 0 3px #613eac,0 12px 22px #34207855;
+}
+@media(max-width:720px){
+  .shop-showcase{display:none}
+  .shop-hero p{width:100%}
+  .shop-hero::before{opacity:.55}
+}
 </style>
 
 <link rel="stylesheet" href="christmas2026.css?v=countdown2">
@@ -48,13 +119,20 @@
 
   <!-- HERO -->
   <section class="shop-hero">
-  <div class="shop-hero-eyebrow">GENESIS COMMERCE</div>
-  <h1>Empire Shop</h1>
-  <p>
-    Secure Founder Assets, secure strategic assets, and expand the industrial power
-    of your empire through the official MydEmpire platform shop.
-  </p>
-</section>
+    <div class="shop-hero-eyebrow">
+      <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="#ffda77">
+        <path d="M2 6l5 4 5-8 5 8 5-4-3 11H5zM5 19h14v2H5z"/>
+      </svg>
+      GENESIS COMMERCE
+    </div>
+    <h1>Empire <span>Shop</span></h1>
+    <p>Open Genesis Packs to discover land, blueprints and rare Founder assets for your empire.</p>
+    <div class="shop-showcase" aria-hidden="true">
+      <img src="assets/writ.png" alt="">
+      <img src="assets/land-l3.png" alt="">
+      <img src="assets/relic.png" alt="">
+    </div>
+  </section>
 <section id="christmas-2026" data-place="shop" aria-label="Christmas Bonanza" hidden></section>
 <div class="founder-era-strip">
   👑 Genesis Open Expansion • 5,000 Founder Packs • Max 9 HIVE per pack protection
