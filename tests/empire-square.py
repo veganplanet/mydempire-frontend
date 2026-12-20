@@ -39,6 +39,8 @@ with sync_playwright() as pw:
         receipts=[]
         photos={}
         setting={}
+        gift=dict(enabled=True,day="2026-12-20",wins=0,reward=50,winners=[],live=None if admin else dict(slot=2,seconds=570))
+        claims=[]
         def handler(route):
             url=route.request.url
             if url.endswith('.html'):
@@ -53,9 +55,19 @@ with sync_playwright() as pw:
             if '/square' not in url:
                 return route.abort()
             result=dict(community='hive-194283',admin=admin,week=room['monday'],posts=posts,draft=room)
+            if url.endswith('/gifts'):
+                result=gift
+            if url.endswith('/gifts/control'):
+                assert admin
+                gift.update(route.request.post_data_json)
+                result=gift
+            if url.endswith('/gifts/claim'):
+                claims.append(route.request.post_data_json)
+                gift.update(live=None,wins=1,winners=[dict(slot=2,winner=user,claimed="07:10")])
+                result=dict(paid=50,gift=gift)
             if url.endswith('/unread'):
                 pending=[m for m in messages if m.get('unread')]
-                result=dict(count=len(pending),replies=sum(m.get('reply')==user for m in pending),
+                result=dict(gift=gift,count=len(pending),replies=sum(m.get('reply')==user for m in pending),
                             room=1,latest=max(p['id'] for p in posts if not p.get('monday')),updates=sum(not p.get('seen') and p['author']!=user for p in posts if not p.get('monday')))
             if url.endswith('/chat-read'):
                 receipts.append(route.request.post_data_json)
@@ -105,6 +117,7 @@ with sync_playwright() as pw:
             find('dialog[aria-label="Official update"]').wait_for(state='hidden')
             page.reload()
         if not admin:
+            find('#open .gift').wait_for()
             find('#open .direct').wait_for()
             assert find('#open .unread').inner_text()=='2'
             assert '1' in find('#open .direct').inner_text()
@@ -125,6 +138,9 @@ with sync_playwright() as pw:
             find('#fold').click()
             assert find('.topic-copy').first.is_visible()
             find('#manage').click()
+            find('#gift-admin').get_by_text('Pause gifts').click()
+            find('#gift-admin').get_by_text('Resume gifts').click()
+            find('#gift-admin').get_by_text('Pause gifts').wait_for()
             page.get_by_text('Publish via @mydempire').click()
             find('#feed').get_by_text('Welcome',exact=True).wait_for()
             assert page.evaluate('signed.ops[0][1].parent_permlink')=='hive-194283'
@@ -145,6 +161,12 @@ with sync_playwright() as pw:
             assert find('#vote-bar .hive-vote').is_disabled()
         else:
             assert find('#manage').is_hidden()
+            find('#claim-gift').click()
+            find('#gift-title').get_by_text('You won 50 EMP',exact=False).wait_for()
+            assert claims==[dict(day=gift['day'],slot=2)]
+            assert not find('#open .gift').count()
+            find('#gift-dismiss').click()
+            assert find('#gift').is_hidden()
             find('.for-you').wait_for()
             find('#chat .unread').wait_for(state='detached')
             assert set(receipts[0]['keys'])=={'alice/hello','carol/second'}
