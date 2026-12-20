@@ -554,6 +554,32 @@
     });
   }
   $("#identity").textContent = "@" + user;
+  // Remember explicit consent separately for each player and Hive publisher.
+  const acceptedPublishers = new Set();
+  function confirmRelay(relay) {
+    const key = "mde:square:public-chat:v1:" + user + ":" + relay;
+    if (acceptedPublishers.has(key)) return true;
+    try {
+      if (localStorage.getItem(key) === "yes") return true;
+    } catch {
+      // Storage can be unavailable in privacy-restricted browsers.
+    }
+    if (
+      !confirm(
+        "Messages in this chat will be public and permanent on Hive. @" +
+          relay +
+          " will publish your username and message. Continue?",
+      )
+    )
+      return false;
+    acceptedPublishers.add(key);
+    try {
+      localStorage.setItem(key, "yes");
+    } catch {
+      // The in-memory choice still covers this page.
+    }
+    return true;
+  }
   $("#send").onclick = () =>
     run(async () => {
       const body = input.value.trim();
@@ -561,20 +587,7 @@
       const parent = reply ? messageKey(reply) : null;
       const v = version,
         relay = destination();
-      if (
-        relay &&
-        !sessionStorage.getItem("square-relay-" + user + "-" + relay)
-      ) {
-        if (
-          !confirm(
-            "Messages in this chat will be public and permanent on Hive. @" +
-              relay +
-              " will publish your username and message. Continue?",
-          )
-        )
-          return;
-        sessionStorage.setItem("square-relay-" + user + "-" + relay, "yes");
-      }
+      if (relay && !confirmRelay(relay)) return;
       const fingerprint = JSON.stringify([root.id, parent, body, relay]);
       if (lastAttempt?.fingerprint !== fingerprint)
         lastAttempt = { fingerprint, token: unique() };
