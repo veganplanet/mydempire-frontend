@@ -3,12 +3,72 @@
 <title>Industrial Investment Board | MydEmpire</title>
 <link rel="stylesheet" href="styles.css"><script src="js/player-auth.js?v=20261209-shared-session"></script>
 <style>
-.board{max-width:1120px;margin:110px auto 50px;padding:0 18px;color:#1e293b}
-.hero,.panel{background:#fff;border:1px solid #e7e2f4;border-radius:18px;padding:22px;margin-bottom:18px;box-shadow:0 8px 22px #2413480c}
-.hero{background:linear-gradient(125deg,#f1edff,#fff)}
-.hero h1{color:#43308b;margin:8px 0}.muted{color:#64748b;font-size:.92rem}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.sector{border:1px solid #ddd6fe;border-radius:12px;padding:14px;background:#faf9ff}.sector strong,.sector span{display:block;margin-bottom:5px}.columns{display:grid;grid-template-columns:1fr 1fr;gap:18px}.row{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid #f1f1f6}.fields{display:grid;gap:10px}label{font-weight:700}input,select{box-sizing:border-box;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:9px;font:inherit}.buttons{display:flex;gap:10px;flex-wrap:wrap}button{border:0;border-radius:9px;padding:11px 16px;background:#6d28d9;color:white;font-weight:700;cursor:pointer}button.secondary{background:#475569}button:disabled{opacity:.5;cursor:not-allowed}.notice{padding:12px;border-radius:10px;background:#f5f3ff}.error{color:#a11d2c}.ok{color:#047857}@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}.board{margin-top:95px}}
+.board{width:100%;min-width:0;box-sizing:border-box;max-width:1120px;margin:110px auto 50px;padding:0 18px;color:#1e293b}
+.panel{background:#fff;border:1px solid #e7e2f4;border-radius:18px;padding:22px;margin-bottom:18px;box-shadow:0 8px 22px #2413480c}
 
-.iib-help-link{background:transparent;color:#5b21b6;padding:4px 0;text-decoration:underline;font-size:15px}
+.board .iib-banner {
+  margin-bottom:18px;
+  border:1px solid #bcbcf1;
+  border-radius:20px;
+  background:white;
+  box-shadow:0 8px 22px #38277912;
+}
+.iib-intro {
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:22px 26px;
+  border-radius:19px 19px 0 0;
+  background:linear-gradient(110deg,#f7f4ff,#dfdfff 54%,#c6d9ff);
+}
+.iib-brand {
+  display:inline-flex;
+  gap:7px;
+  align-items:center;
+  border-radius:30px;
+  padding:5px 12px;
+  background:#502897;
+  color:white;
+  font:800 11px/1.3 system-ui,sans-serif;
+  letter-spacing:.12em;
+}
+.iib-intro h1 {
+  margin:9px 0;
+  color:#191946;
+  font-size:clamp(28px,3.2vw,42px);
+  letter-spacing:-.04em;
+  line-height:1.1;
+  text-wrap:balance;
+}
+.iib-intro h1 span {color:#6733c7}
+.iib-intro p {max-width:580px;margin:0;color:#364264;line-height:1.5}
+.iib-art {width:30%;flex:none}
+.iib-tools {
+  display:grid;
+  grid-template-columns:minmax(0,1fr) auto;
+  align-items:center;
+  gap:8px 20px;
+  padding:16px 26px;
+}
+.iib-player {display:flex;align-items:center;gap:12px}
+.iib-player label {white-space:nowrap}
+.iib-player select {max-width:260px;min-width:0;background:white;color:#191946}
+.iib-tools p {margin:0;overflow-wrap:anywhere}
+.iib-tools .muted {color:#485675}
+.iib-tools #status {justify-self:end;color:#502897;font-weight:700;padding:6px 12px}
+.iib-tools #week {text-align:right}
+@media(max-width:800px) {
+  .iib-art {display:none}
+  .iib-intro,.iib-tools {padding:16px}
+  .iib-tools {grid-template-columns:minmax(0,1fr)}
+  .iib-tools #view-player-status {grid-row:2}
+  .iib-tools #status {justify-self:start}
+  .iib-tools #week {text-align:left}
+}
+.muted{color:#64748b;font-size:.92rem}.grid{display:grid;grid-template-columns:repeat(5,1fr);gap:10px}.sector{border:1px solid #ddd6fe;border-radius:12px;padding:14px;background:#faf9ff}.sector strong,.sector span{display:block;margin-bottom:5px}.columns{display:grid;grid-template-columns:1fr 1fr;gap:18px}.row{display:flex;justify-content:space-between;gap:14px;padding:8px 0;border-bottom:1px solid #f1f1f6}.fields{display:grid;gap:10px}label{font-weight:700}input,select{box-sizing:border-box;width:100%;padding:10px;border:1px solid #cbd5e1;border-radius:9px;font:inherit}.buttons{display:flex;gap:10px;flex-wrap:wrap}button{border:0;border-radius:9px;padding:11px 16px;background:#6d28d9;color:white;font-weight:700;cursor:pointer}button.secondary{background:#475569}button:disabled{opacity:.5;cursor:not-allowed}.notice{padding:12px;border-radius:10px;background:#f5f3ff}.error{color:#a11d2c}.ok{color:#047857}@media(max-width:800px){.grid{grid-template-columns:repeat(2,1fr)}.columns{grid-template-columns:1fr}.board{margin-top:95px}}
+
+.iib-help-link{margin-top:12px;background:#ffffffbf;color:#502897;padding:8px 12px;border:1px solid #c4b5fd;font-size:14px}
+.iib-help-link:hover{background:white}
 .iib-help-dialog{width:min(720px,calc(100% - 32px));max-height:min(85vh,850px);padding:0;border:0;border-radius:18px;color:#1e293b;box-shadow:0 24px 80px #0f172a66}
 .iib-help-dialog::backdrop{background:rgba(15,23,42,.7)}
 .iib-help-header{position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:12px;padding:18px 22px;background:#fff;border-bottom:1px solid #e7e2f4}
@@ -17,7 +77,42 @@
 .iib-reward{display:block;font-size:1.25rem;color:#047857;margin-bottom:8px}.iib-table-wrap{overflow-x:auto}.iib-table{border-collapse:collapse;width:100%;min-width:450px}.iib-table th,.iib-table td{text-align:left;padding:10px;border-bottom:1px solid #ece9f3}.iib-table th{color:#475569}.iib-board-tabs button[aria-pressed="true"]{background:#6d28d9}.iib-board-tabs button[aria-pressed="false"]{background:#475569}
 </style></head><body class="page-root">
 <div id="mde-navbar"></div><main class="board">
-<section class="hero"><span>🏭 MYDEMPIRE</span><h1>Industrial Investment Board</h1><p>Invest IIC across industries. Returns update every two hours, and positive weekly profit in each industry earns EMP.</p><button type="button" id="open-iib-help" class="iib-help-link" aria-haspopup="dialog" aria-controls="iib-help-dialog">ⓘ Info &amp; How to Play</button><label for="view-player">View player</label><select id="view-player"><option value="">My account</option></select><p id="view-player-status" class="muted" role="status">Your account is selected.</p><p id="status" class="notice" role="status">Loading market…</p><p id="week" class="muted"></p></section>
+<section class="iib-banner">
+  <div class="iib-intro">
+    <div>
+      <span class="iib-brand">
+        <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="#ffda77">
+          <path d="M2 6l5 4 5-8 5 8 5-4-3 11H5zM5 19h14v2H5z"/>
+        </svg>
+        MYDEMPIRE
+      </span>
+      <h1>Industrial <span>Investment Board</span></h1>
+      <p>Invest IIC across industries. Returns update every two hours. Earn EMP on weekly profits in each industry.</p>
+      <button type="button" id="open-iib-help" class="iib-help-link" aria-haspopup="dialog" aria-controls="iib-help-dialog">ⓘ Info &amp; How to Play</button>
+    </div>
+    <svg class="iib-art" viewBox="0 0 320 160" aria-hidden="true">
+      <circle cx="164" cy="80" r="78" fill="#fff" opacity=".36"/>
+      <path d="M12 47H308M12 87H308M12 127H308M62 15V144M122 15V144M182 15V144M242 15V144" stroke="white" opacity=".6"/>
+      <g stroke-width="24" stroke-linecap="round" stroke="#9489e4">
+        <path d="M52 132V119M134 132V106M216 132V85"/>
+        <path d="M93 132V88M175 132V66M257 132V52" stroke="#6854bf"/>
+      </g>
+      <path d="M23 101L93 52L134 73L175 28L216 50L257 17L293 42" stroke="#502897" stroke-width="5" stroke-linejoin="round" stroke-linecap="round" fill="none"/>
+      <g fill="#ffda77" stroke="#502897" stroke-width="3">
+        <circle cx="93" cy="52" r="7"/><circle cx="175" cy="28" r="7"/><circle cx="257" cy="17" r="7"/>
+      </g>
+    </svg>
+  </div>
+  <div class="iib-tools">
+    <div class="iib-player">
+      <label for="view-player">View player</label>
+      <select id="view-player"><option value="">My account</option></select>
+    </div>
+    <p id="status" class="notice" role="status">Loading market…</p>
+    <p id="view-player-status" class="muted" role="status">Your account is selected.</p>
+    <p id="week" class="muted"></p>
+  </div>
+</section>
 <section class="panel"><h2>Industry performance</h2><p class="muted">Change since the start of this week.</p><div id="prices" class="grid"></div></section>
 <section class="panel" aria-labelledby="history-title"><h2 id="history-title">📈 Industry performance chart</h2><p class="muted">The market chart is the same for every player. Choose an industry to see its current-week history.</p><div id="history-industries" class="buttons" aria-label="Choose industry"></div><svg id="history-chart" viewBox="0 0 720 270" role="img" aria-label="Industry performance over the current week" style="width:100%;height:auto;display:block;margin-top:12px"></svg><p id="history-note" class="muted" role="status">Loading market history…</p><p id="history-factors" class="muted" aria-live="polite"></p></section>
 <div class="columns"><section class="panel"><h2 id="account-title">Your investment account</h2><p id="loginStatus" class="muted"></p><button id="boardSignIn" type="button" hidden>Connect Wallet</button><p id="account">Sign in to view your account.</p><div id="liveProfit" class="notice" hidden aria-live="polite"></div><div id="freePosition" class="notice" hidden></div><div id="holdings"></div><div class="buttons"><button id="enroll" disabled>Join this week</button><button id="refresh" class="secondary">Refresh</button></div><p class="muted">Players with at least 1,000 EP/day receive 1,000 free IIC each week. A weekly participant can earn 3 AP.</p></section>
