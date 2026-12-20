@@ -1,0 +1,57 @@
+"""Offline Chromium test using only mock admin requests."""
+from pathlib import Path
+import os, shutil
+from playwright.sync_api import sync_playwright, expect
+
+html = (Path(__file__).resolve().parents[1] / 'admin-dashboard.html').read_text()
+with sync_playwright() as browser:
+    chromium = browser.chromium.launch(executable_path=os.getenv('CHROMIUM') or shutil.which('chromium'), args=['--no-sandbox'])
+    for width in [1366, 360]:
+        page = chromium.new_page(viewport=dict(width=width,height=750))
+        page.set_default_timeout(3000)
+        gift=dict(enabled=True,day='2026-12-20',reward=2,winners=[dict(winner='alice',slot=1,claimed='01:10')])
+        def mock(route):
+            req=route.request
+            if req.url.endswith('admin-dashboard.html'):
+                return route.fulfill(content_type='text/html',body=html)
+            if req.url.endswith('/admin/imperial-gifts'):
+                assert req.headers.get('x-admin-key')=='mock'
+                if req.method=='POST':
+                    gift.update(req.post_data_json)
+                return route.fulfill(json=gift)
+            if '/admin/' in req.url:
+                return route.fulfill(json=dict(success=True))
+            return route.abort()
+        page.route('**/*',mock)
+        page.goto('https://mydempire.com/admin-dashboard.html')
+        page.fill('#admin-key-input','mock')
+        page.click('#unlock-admin-btn')
+        search=page.locator('#admin-find')
+        search.wait_for()
+        for query in ['g','gift','square','drop','empire square','ap gift']:
+            search.fill(query)
+            assert page.locator('#admin-results button').filter(has_text='Imperial Gift Drop').count()==1
+        search.fill('nonexistent_xyz')
+        expect(page.locator('#admin-results')).to_contain_text('No matching')
+        search.press('Escape')
+        assert not search.input_value()
+        search.fill('gift')
+        search.press('ArrowDown')
+        page.keyboard.press('Enter')
+        expect(page.locator('#gift-winners')).to_contain_text('@alice')
+        expect(page.locator('#gift-totals')).to_contain_text('2 AP awarded')
+        page.click('#gift-switch')
+        expect(page.locator('#gift-state')).to_have_text('Paused')
+        page.click('#gift-switch')
+        expect(page.locator('#gift-state')).to_contain_text('Active')
+        search.fill('christmas')
+        page.locator('#admin-results button').filter(has_text='Christmas Bonanza').first.click()
+        assert page.locator('#christmas-2026').is_visible()
+        search.fill('gift')
+        page.locator('#admin-results button').filter(has_text='Imperial Gift Drop').click()
+        assert page.locator('#gift-state').is_visible()
+        assert search.bounding_box()['y']>=0
+        assert page.locator('.admin-context').evaluate('el=>el.scrollWidth<=el.clientWidth')
+        print(width,'passed')
+        page.close()
+    chromium.close()
