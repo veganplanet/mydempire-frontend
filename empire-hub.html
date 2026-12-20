@@ -51,6 +51,46 @@
       }
     </style>
       <style>
+      #foundry-panel .foundry-hero-card { padding: 14px 16px; margin-bottom: 12px; }
+      #foundry-panel .foundry-hero-title { margin: 0; }
+      .foundry-tabs {
+        display: grid;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 5px;
+        padding: 5px;
+        border-radius: 15px;
+        background: #e9e4fc;
+      }
+      .foundry-tabs button {
+        min-width: 0;
+        min-height: 44px;
+        padding: 8px 3px;
+        background: transparent;
+        color: #422780;
+        font: 750 clamp(12px, 2vw, 16px)/1.25 system-ui, sans-serif;
+        white-space: normal;
+        border: 0;
+        border-radius: 11px;
+        cursor: pointer;
+      }
+      .foundry-tabs button:hover { background: #ffffffbf; }
+      .foundry-tabs button[aria-selected="true"] {
+        color: white;
+        background: linear-gradient(110deg, #502897, #733ac3);
+        box-shadow: 0 3px 8px #40218238;
+      }
+      .foundry-tabs button:focus-visible { outline: 3px solid #d58d09; outline-offset: 1px; }
+      #foundry-panel > [role="tabpanel"][hidden] { display: none !important; }
+      #foundry-panel .foundry-balance-grid { margin: 12px 0 !important; gap: 6px !important; }
+      #foundry-panel .foundry-balance-card { padding: 10px 2px; min-height: 0 !important; }
+      #foundry-panel .foundry-balance-value { margin: 3px 0; font-size: 22px; overflow-wrap: anywhere; max-width: 100%; }
+      @media (max-width: 900px) {
+        #foundry-panel .foundry-balance-grid { grid-template-columns: repeat(3,minmax(0,1fr)) !important; }
+        #foundry-panel .foundry-balance-note { display: none; }
+        #foundry-panel .foundry-balance-title { font-size: 12px; letter-spacing: 0; text-transform: none; }
+        #foundry-panel .foundry-balance-value { font-size: 15px; }
+        #foundry-panel .foundry-recipe-grid { grid-template-columns: minmax(0,1fr); }
+      }
       .foundry-recipe-grid .foundry-recipe-card { padding: 18px; display: flex; flex-direction: column; }
       .foundry-costs {
         display: grid;
@@ -1179,11 +1219,11 @@
 <section id="foundry-panel" class="hub-panel" style="display:none;">
 <div class="foundry-hero-card">
   <h2 class="foundry-hero-title">🔥 Imperial Foundry</h2>
-
-  <p class="foundry-hero-text">
-    Combine Imperial Fragments, Salvaged Machinery Parts and EMP to forge
-    B3, B4 or B5 blueprints. The tier is guaranteed. The industry is random.
-  </p>
+</div>
+<div class="foundry-tabs" role="tablist" aria-label="Imperial Foundry">
+  <button type="button" role="tab" id="overhaul-tab" aria-controls="foundry-overhaul" aria-selected="true">Overhaul</button>
+  <button type="button" role="tab" id="bp-mint-tab" aria-controls="foundry-bp-mint" aria-selected="false" tabindex="-1">BP Mint</button>
+  <button type="button" role="tab" id="imperial-mint-tab" aria-controls="foundry-imperial-mint" aria-selected="false" tabindex="-1">Imperial Mint</button>
 </div>
   <div class="foundry-balance-grid">
   <div class="card foundry-balance-card foundry-fragments-card">
@@ -1222,6 +1262,7 @@
     </div>
   </div>
 </div>
+<div id="foundry-overhaul" role="tabpanel" aria-labelledby="overhaul-tab">
 <div class="card foundry-recipe-card foundry-overhaul-card">
   <div class="foundry-recipe-title">⚙️ Blueprint Overhaul</div>
 
@@ -1256,7 +1297,10 @@
     Blueprint Overhaul is ready.
   </div>
 </div>
- <div class="foundry-recipe-grid">
+</div>
+<div id="foundry-bp-mint" role="tabpanel" aria-labelledby="bp-mint-tab" hidden>
+  <p class="foundry-recipe-text">Choose a guaranteed blueprint tier. The industry is random.</p>
+  <div class="foundry-recipe-grid">
   <div class="card foundry-recipe-card foundry-b3-card">
     <div class="foundry-recipe-title">🟣 Random B3 Blueprint</div>
     <div class="foundry-costs" id="recipe-B3" aria-label="Crafting cost">Loading…</div>
@@ -1282,6 +1326,8 @@
     <div id="craft-b5-status" class="status-text foundry-craft-status" role="status">Loading Foundry balances…</div>
   </div>
 </div>
+</div>
+<div id="foundry-imperial-mint" role="tabpanel" aria-labelledby="imperial-mint-tab" hidden>
 <!-- ========================================= -->
 <!-- 🏛 IMPERIAL MINTWORKS                    -->
 <!-- ========================================= -->
@@ -1440,9 +1486,38 @@
   </div>
 
 </section>
+</div>
 </section>
 
 </main>
+<script>
+(() => {
+  const tabs = Array.from(document.querySelectorAll(".foundry-tabs [role=tab]"));
+  function activate(selected) {
+    for (const tab of tabs) {
+      const active = tab === selected;
+      tab.setAttribute("aria-selected", String(active));
+      tab.tabIndex = active ? 0 : -1;
+      document.getElementById(tab.getAttribute("aria-controls")).hidden = !active;
+    }
+  }
+  tabs.forEach((tab, index) => {
+    tab.addEventListener("click", () => activate(tab));
+    tab.addEventListener("keydown", event => {
+      const next = {
+        ArrowLeft: (index + tabs.length - 1) % tabs.length,
+        ArrowRight: (index + 1) % tabs.length,
+        Home: 0,
+        End: tabs.length - 1,
+      }[event.key];
+      if (!Number.isInteger(next)) return;
+      event.preventDefault();
+      activate(tabs[next]);
+      tabs[next].focus();
+    });
+  });
+})();
+</script>
 <script>
   const LOCAL_API = "http://localhost:10000";
   const PROD_API = "https://mydempire-backend-1.onrender.com";
@@ -2101,6 +2176,8 @@ async function loadEmpireCultureWinners() {
 
   function isSafeVisitorElement(el) {
     if (!el) return false;
+    // "Mint" in a navigation label does not perform a mint.
+    if (el.matches("#foundry-panel .foundry-tabs > button[role=tab]")) return true;
 
     const text = cleanUserName(el.textContent || el.value || "");
     const href = cleanUserName(el.getAttribute("href") || "");
