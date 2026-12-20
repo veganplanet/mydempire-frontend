@@ -29,55 +29,140 @@
   const host = document.createElement("mde-square");
   const ui = host.attachShadow({ mode: "open" });
   ui.innerHTML = `<style>
-  :host{all:initial;font:15px/1.5 system-ui,sans-serif;color:#f6f2e9;--gold:#f3c773;--edge:#364459}
+  :host{all:initial;font:15px/1.5 system-ui,sans-serif;color:#22372f;--green:#106348;--edge:#dfe5db;--muted:#5b7067}
   *{box-sizing:border-box} [hidden]{display:none!important}
   button,input,textarea{font:inherit;color:inherit}
-  button,a{cursor:pointer;color:var(--gold);background:none;border:none;padding:5px;font-weight:600;font-size:13px}
-  button:hover,a:hover{color:white;text-decoration:underline}button:disabled{opacity:.55;cursor:wait}
-  #open,.primary{border-radius:10px;padding:9px 14px;background:var(--gold);color:#142032;font-weight:750}
+  button,a{cursor:pointer;color:var(--green);background:none;border:none;padding:6px;font-weight:600;font-size:13px}
+  button:hover,a:hover{background:#e8f2eb;border-radius:7px}
+  :focus-visible{outline:2px solid #15825c;outline-offset:-2px}
+  button:disabled{opacity:.55;cursor:wait}
+  #open,.primary{border-radius:10px;padding:9px 14px;background:#f3c773;color:#142032;font-weight:750}
   #open{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));right:16px;z-index:950;box-shadow:0 4px 18px #060e2066}
-  #panel,dialog{background:#101b2b;color:#f8f5ed;border:1px solid var(--edge);border-radius:16px;
-    width:min(430px,calc(100vw - 20px));box-shadow:0 14px 60px #0007;overflow-wrap:anywhere;color-scheme:dark}
-  #panel{position:fixed;bottom:var(--bottom,10px);right:10px;z-index:9900;display:flex;flex-direction:column;
-    height:min(745px,var(--available,calc(100dvh - 90px)));overflow:auto;overscroll-behavior:contain}
-  #panel>header{position:sticky;top:0;background:#101b2b;z-index:1;flex:none;flex-wrap:nowrap;padding-block:4px}
-  #panel>header b{min-width:0;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-  #panel> :is(nav,#pin,#status,footer){flex:none}
-  #panel.compact #feed{flex:1 0 auto;overflow:visible}
-  #panel.compact footer{padding-block:5px}
-  #panel.compact textarea{height:44px}
-  #panel.compact #pin button{padding-block:1px}
+  #panel,dialog{background:#fffefa;color:#22372f;border:1px solid #d6ded3;border-radius:18px;
+    width:min(430px,calc(100vw - 20px));box-shadow:0 14px 60px #00191140;overflow-wrap:anywhere;color-scheme:light}
+  #panel{position:fixed;bottom:var(--bottom,10px);left:50%;transform:translateX(-50%);z-index:9900;
+    width:min(1150px,calc(100vw - 24px));height:min(740px,var(--available,calc(100dvh - 90px)));
+    display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:contain}
   dialog{padding:22px;max-height:88dvh}dialog::backdrop{background:#040c1ab8}
-  header,nav,.row{display:flex;align-items:center;gap:6px;flex-wrap:wrap}
-  header,nav,#pin,footer{padding:9px 15px;border-bottom:1px solid var(--edge)}
-  header b{font: bold 22px Georgia;color:var(--gold);flex:1}
-  #close{font-size:26px;width:44px;height:44px;line-height:1;flex:none;border-radius:9px;background:#26374c}nav{padding-block:4px}nav button[aria-current=true]{border-bottom:2px solid var(--gold);color:white}
-  #feed{overflow:auto;flex:1;padding:0 15px;overscroll-behavior:contain}
-  #pin{background:#273244}#pin button{display:block;width:100%;text-align:left;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
-  article{padding:13px 0;border-bottom:1px solid var(--edge)}p{white-space:pre-wrap;margin:6px 0}
-  small,#status{display:block;color:#b5c4d8;font-size:12px}
-  #status:not(:empty){padding:7px 14px;background:#23324a}
-  h3{margin:6px 0;color:var(--gold)}input:not([type=checkbox]),textarea{background:#0a1422;width:100%;border:1px solid #516278;border-radius:9px;padding:9px;margin:5px 0;resize:vertical;font-size:16px}
-  footer{border-top:1px solid var(--edge);padding-bottom:calc(9px + env(safe-area-inset-bottom))}
-  .row{justify-content:space-between}#feed .row{justify-content:flex-start}
+  header,nav,.row,#topic-tools,#composer,.byline,.actions,#threadbar{display:flex;align-items:center;gap:8px}
+  header{flex:none;gap:22px;padding:8px 16px 8px 22px;border-bottom:1px solid var(--edge);background:#fafbf6}
+  header b{color:#124f3d;font:700 24px/1.25 Georgia,serif;letter-spacing:-.5px;white-space:nowrap}
+  nav{gap:3px;flex-wrap:wrap}
+  nav button{padding:8px 11px;color:#51685e}
+  nav button[aria-current=true]{background:#dcefe3;color:#10523c;border-radius:9px}
+  #close{margin-left:auto;line-height:1;font-size:27px;width:42px;height:42px;flex:none}
+  #pin{flex:none;background:#fff4d7;border-bottom:1px solid #eddfb9}
+  #pin button{display:block;width:100%;text-align:left;color:#6a4711;padding:8px 22px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
+  #board,main,aside{display:flex;flex:1;min-height:0;min-width:0}
+  aside,main{flex-direction:column}
+  aside{flex:0 0 clamp(285px,32%,360px);background:#f3f5ee;border-right:1px solid var(--edge)}
+  #topic-tools,#threadbar{justify-content:space-between;min-height:58px;padding:10px 16px;flex:none}
+  #topic-tools b{font-size:14px}
+  #threadbar{border-bottom:1px solid var(--edge);padding-inline:22px;color:var(--muted);font-size:13px}
+  #threadbar a{margin-left:auto}
+  #topics,#feed{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#bfd0c5 transparent}
+  #topics{padding:0 10px 14px}
+  .topic{display:flex;align-items:flex-start;gap:10px;background:white;border:1px solid #dce4da;border-radius:11px;
+    width:100%;text-align:left;margin:0 0 8px;padding:13px 11px;color:#263c33;font-weight:400}
+  .topic:hover{border-color:#89bca5;background:#fafffb}
+  .topic[aria-pressed=true]{background:#dff2e7;border-color:#80b99f;box-shadow:inset 3px 0 #168257}
+  .topic-copy,.content{min-width:0;flex:1}
+  .preview{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.45;margin:4px 0 7px;overflow-wrap:anywhere}
+  .byline{flex-wrap:wrap;gap:3px 8px}
+  .byline b{color:#0d6949;font-size:14px;overflow-wrap:anywhere}
+  .topic .byline b{font-size:13px}
+  time,.meta,small,#status{font-size:12px;color:var(--muted)}
+  .meta{display:flex;gap:5px;align-items:center}
+  .avatar{flex:none;width:36px;height:36px;border-radius:50%;display:grid;place-items:center;background:#e0ece4;color:#165b45;
+    font-weight:750;font-size:13px;position:relative;overflow:hidden}
+  .avatar img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+  .topic .avatar{width:31px;height:31px}
+  #feed{padding:0 22px}
+  #topics:empty{padding:18px}
+  article{padding:16px 0;border-bottom:1px solid var(--edge)}
+  .entry{display:flex;gap:12px}
+  .entry p{line-height:1.55;margin:4px 0 6px}
+  .entry .mention{color:#1666a3;font-weight:650}
+  .quote{background:#eff4ed;border-left:3px solid #91b69c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:5px 9px;
+    border-radius:3px;font-size:12px;margin-bottom:8px;color:#446457}
+  .actions{gap:6px;flex-wrap:wrap}
+  .actions>*{font-size:12px;padding:3px 5px;color:#547066}
+  .actions>button:first-child{color:#0d6949}
+  .actions a{text-decoration:none}
+  .actions details{margin-left:auto}
+  p{white-space:pre-wrap;margin:6px 0}
+  small{display:block}
+  #status:not(:empty){padding:6px 16px;background:#eef5ef}
+  h3{margin:8px 0;color:#12513e}
+  #feed>h3{margin-top:22px}
+  input:not([type=checkbox]),textarea{width:100%;border:1px solid #b7c9bf;background:white;border-radius:9px;padding:9px;margin:5px 0;resize:vertical;font-size:16px}
+  footer{padding:9px 18px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--edge);background:#fafbf7}
+  #composer{background:white;border:1px solid #bdcec4;border-radius:25px;padding:5px 6px 5px 12px}
+  #composer:focus-within{border-color:#21835f;box-shadow:0 0 0 2px #22865f19}
+  #message{padding:6px 3px;border:0;outline:0;resize:none;margin:0;max-height:94px;min-width:0;line-height:1.4}
+  #emoji{font-size:23px;line-height:1}
+  #faces{padding:3px}#faces button{font-size:18px}
+  #reply{padding:2px 8px 5px}
+  .primary,#panel .primary{background:#126b4d;color:white;border-radius:9px;padding:9px 14px}
+  #panel .primary:hover{background:#0e533e}
+  #panel #send{border-radius:50%;width:38px;height:38px;flex:none;display:grid;place-items:center;padding:0}
+  .row{justify-content:space-between;flex-wrap:wrap}
+  footer .row{margin:5px 7px 0}
+  #scope,#identity{font-size:11px}
+  .direct-reply{background:#f0f9f3}
+  .for-you{color:#126947;font-size:12px;font-weight:700}
+  #back,#mobile-new{display:none}
+  #feed>.empty{text-align:center;color:var(--muted);margin:12% auto;max-width:340px;padding:20px}
+  @media(max-width:740px){
+    #panel{width:calc(100vw - 16px);border-radius:13px}
+    header{flex-wrap:wrap;gap:0;padding:1px 8px 5px 12px}
+    header b{font-size:21px}
+    nav{order:3;width:100%;gap:1px}
+    nav button{padding:6px;font-size:12px}
+    #pin button{padding:6px 12px}
+    #board:not(.listing) aside,#board.listing main{display:none}
+    #board.listing aside{flex:1;border:none}
+    #back,#mobile-new{display:inline-block}
+    #threadbar{padding:4px 9px;min-height:40px}
+    #threadbar span{display:none}
+    #feed{padding:0 12px}
+    .entry{gap:8px}
+    .avatar{width:30px;height:30px}
+    footer{padding:6px 8px calc(5px + env(safe-area-inset-bottom))}
+    #identity{display:none}
+    #scope{font-size:10px}
+  }
+  #panel.compact header{padding:0 8px;flex-wrap:nowrap;gap:4px}
+  #panel.compact header b,#panel.compact #pin,#panel.compact #identity{display:none}
+  #panel.compact #close{order:5;height:36px}
+  #panel.compact nav{flex-wrap:nowrap;overflow:auto}
+  #panel.compact nav button{padding:5px}
+  #panel.compact #threadbar{min-height:30px;padding-block:0}
+  #panel.compact footer{padding:3px 8px}
+  #panel.compact #message{max-height:42px}
   #open{display:flex;align-items:center;gap:5px;max-width:calc(100vw - 24px);flex-wrap:wrap}
   #open:has(.badge){background:#152237;color:#ffdf9e;border:1px solid #526079}
   .badge{display:inline-block;min-width:20px;padding:2px 6px;text-align:center;border-radius:14px;font:bold 12px/17px system-ui;color:white;background:#c92d40}
   .direct{background:#067449}.official{background:#f3c773;color:#142032}
-  article.direct-reply{border-left-color:#5ed7a1!important;background:#153b34;border-radius:6px}
-  .for-you{color:#78efbc;font-size:12px;font-weight:700}
   @media(max-width:540px){#open{font-size:12px;padding:8px 10px;bottom:calc(10px + env(safe-area-inset-bottom))}}
   </style>
   <button id="open" hidden>💬 Empire Square</button>
   <section hidden id="panel" aria-label="Empire Square">
-  <header><b>Empire Square</b><button id="close" aria-label="Close">×</button></header>
-  <div id="pin" hidden></div>
+  <header><b>Empire Square</b>
   <nav><button id="chat">Chat</button><button id="updates">Updates</button><button id="archive">Archives</button><button id="manage" hidden>Manage</button></nav>
+  <button id="close" aria-label="Close">×</button></header>
+  <div id="pin" hidden></div>
+  <div id="board">
+  <aside hidden><div id="topic-tools"><b id="topic-count">Topics</b><button id="new-topic" class="primary">+ New topic</button></div><div id="topics"></div></aside>
+  <main><div id="threadbar" hidden><button id="back">‹ Topics</button><button id="mobile-new">+ New topic</button><span id="thread-label"></span></div>
   <div id="status" role="status"></div><div id="feed"></div>
   <footer hidden><button id="reply" hidden></button>
-  <small id="scope">Shared with players. Never share private information or keys.</small>
-  <textarea id="message" aria-label="Message" rows="2" maxlength="500" placeholder="Write a message…"></textarea>
-  <div class="row"><small id="identity"></small><button class="primary" id="send">Send</button></div></footer>
+  <div id="faces" hidden></div>
+  <div id="composer"><button id="emoji" aria-label="Choose emoji">☺</button>
+  <textarea id="message" aria-label="Message" rows="1" maxlength="500" placeholder="Write a message…"></textarea>
+  <button class="primary" id="send" aria-label="Send" title="Send"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M21 3 3 10l8 3 3 8zM11 13 21 3"/></svg></button></div>
+  <div class="row"><small id="scope"></small><small id="identity"></small></div></footer>
+  </main></div>
   </section>
   <dialog aria-label="Official update"><small>MYDEMPIRE · OFFICIAL UPDATE</small><h3></h3><small id="date"></small><p></p>
   <div class="row"><button id="more">All updates</button><button class="primary" id="got">Got it</button></div><small id="notice"></small></dialog>`;
@@ -104,7 +189,7 @@
   };
   function link(parent, p) {
     if (p.local_only || (p.local && !p.sent)) return;
-    const a = add(parent, "a", "View on Hive ↗");
+    const a = add(parent, "a", "View on Hive");
     a.href =
       "https://peakd.com/@" +
       encodeURIComponent(p.publisher || p.author) +
@@ -276,18 +361,26 @@
     limit = 30;
   const messageKey = (m) => m.author + "/" + m.permlink;
   function destination() {
-    const relay = reply?.local && !reply.publisher ? null : publisher;
+    const target = reply || topic;
+    input.placeholder = reply
+      ? "Reply to @" + reply.author + "…"
+      : topic
+        ? "Reply to this topic…"
+        : tab === "chat"
+          ? "Write a new topic…"
+          : "Write a message…";
+    const relay = target?.local && !target.publisher ? null : publisher;
     $("#scope").textContent = relay
       ? "Public & permanent on Hive via @" + relay + " with your username."
       : "Visible to players · Saved in MydEmpire only";
     return relay;
   }
-  function choose(p) {
+  function choose(p, focus = true) {
     reply = p;
     destination();
     $("#reply").hidden = !p;
     $("#reply").textContent = p ? "Replying to @" + p.author + " ×" : "";
-    if (p) input.focus();
+    if (p && focus) input.focus();
   }
   $("#reply").onclick = () => choose(null);
   function summary(p) {
@@ -341,6 +434,13 @@
     target?.addEventListener("scroll", fitPanel, { passive: true });
   }
   function show(page, p) {
+    saveDraft();
+    topic = null;
+    selected = null;
+    board.classList.remove("listing");
+    $("aside").hidden = true;
+    $("#threadbar").hidden = true;
+    $("#faces").hidden = true;
     const opening = panel.hidden;
     panel.hidden = false;
     fitPanel();
@@ -410,6 +510,263 @@
     signature = "";
     await refresh();
   }
+  // Each topic owns its replies. Preserve selection and drafts during polling.
+  let selected = null,
+    topic = null,
+    threads = [],
+    writable = false,
+    currentData;
+  const drafts = new Map();
+  const board = $("#board"),
+    topics = $("#topics");
+  function saveDraft() {
+    if (!root) return;
+    const id = root.id + ":" + selected;
+    if (input.value) drafts.set(id, { body: input.value, reply });
+    else drafts.delete(id);
+  }
+  function restoreDraft() {
+    const draft = drafts.get(root.id + ":" + selected);
+    input.value = draft?.body || "";
+    choose(draft?.reply || null, false);
+    resizeMessage();
+  }
+  function avatar(container, author) {
+    const box = add(container, "span", author.slice(0, 2).toUpperCase());
+    box.className = "avatar";
+    box.setAttribute("aria-hidden", "true");
+    const img = add(box, "img", "");
+    img.alt = "";
+    img.loading = "lazy";
+    img.referrerPolicy = "no-referrer";
+    img.onerror = () => img.remove();
+    img.src =
+      "https://images.hive.blog/u/" +
+      encodeURIComponent(author) +
+      "/avatar/small";
+  }
+  function relative(created) {
+    const mins = Math.max(
+      0,
+      Math.floor((Date.now() - Date.parse(created)) / 60000),
+    );
+    if (mins < 1) return "now";
+    if (mins < 60) return mins + "m ago";
+    if (mins < 1440) return Math.floor(mins / 60) + "h ago";
+    return Math.floor(mins / 1440) + "d ago";
+  }
+  function byline(parent, m) {
+    const line = add(parent, "span", "");
+    line.className = "byline";
+    add(line, "b", "@" + m.author);
+    const time = add(line, "time", relative(m.created));
+    time.dateTime = m.created;
+    time.title = date(m);
+  }
+  function textBody(parent, body) {
+    const p = add(parent, "p", "");
+    for (const part of body.split(/(@[a-z][a-z0-9.-]{2,15})/gi)) {
+      if (/^@[a-z]/i.test(part)) add(p, "span", part).className = "mention";
+      else p.append(part);
+    }
+  }
+  function selectTopic(id) {
+    if (sending) return;
+    saveDraft();
+    selected = id;
+    board.classList.remove("listing");
+    renderDiscussion(true);
+    restoreDraft();
+    if (id === "new") input.focus();
+  }
+  $("#mobile-new").onclick = $("#new-topic").onclick = () => selectTopic("new");
+  $("#back").onclick = () => board.classList.add("listing");
+  function drawList() {
+    const prev = topics.scrollTop;
+    topics.replaceChildren();
+    $("#topic-count").textContent =
+      threads.length + " topic" + (threads.length === 1 ? "" : "s");
+    $("#mobile-new").hidden = !writable || selected === "new";
+    $("#new-topic").hidden = !writable;
+    if (!threads.length) add(topics, "p", "No topics yet.");
+    for (const t of threads.slice(0, limit)) {
+      const btn = add(topics, "button", "", () => selectTopic(t.id));
+      btn.className = "topic";
+      btn.setAttribute("aria-pressed", String(selected === t.id));
+      avatar(btn, t.m.author);
+      const copy = add(btn, "span", "");
+      copy.className = "topic-copy";
+      byline(copy, t.m);
+      add(copy, "span", t.m.body).className = "preview";
+      const n = t.rows.length - 1;
+      add(
+        copy,
+        "span",
+        "" +
+          n +
+          (n === 1 ? " reply" : " replies") +
+          (t.direct ? "  ·  Replied to you" : ""),
+      ).className = "meta";
+    }
+    if (threads.length > limit)
+      add(topics, "button", "Earlier conversations", () => {
+        limit += 30;
+        drawList();
+      });
+    topics.scrollTop = prev;
+  }
+  function renderDiscussion(changed = false) {
+    const scroll = feed.scrollTop,
+      bottom = feed.scrollHeight - scroll - feed.clientHeight < 45;
+    const split = tab === "chat";
+    const t = threads.find((t) => t.id === selected);
+    topic = split ? t?.m : null;
+    feed.replaceChildren();
+    if (split) {
+      drawList();
+      $("#thread-label").textContent = topic
+        ? "Conversation with @" + topic.author
+        : "Start a new topic";
+      $("#threadbar a")?.remove();
+      link($("#threadbar"), root);
+      if (!topic) {
+        const blank = add(feed, "div", "");
+        blank.className = "empty";
+        add(blank, "h3", writable ? "Start a conversation" : "No topics yet");
+        if (writable)
+          add(
+            blank,
+            "p",
+            "Ask a question, share an achievement or discuss a trade. Your message will start a new topic.",
+          );
+      }
+    } else summary(root);
+    if (currentData.filters?.length) {
+      const details = add(feed, "details", "");
+      add(details, "summary", "Hidden in game");
+      for (const target of currentData.filters)
+        add(details, "button", "Restore " + target, () =>
+          moderate(target, false),
+        );
+    }
+    let focus;
+    for (const group of split ? (t ? [t] : []) : threads) {
+      for (const node of group.rows) {
+        const m = node.m;
+        const el = add(feed, "article", "");
+        el.className = "entry";
+        avatar(el, m.author);
+        const content = add(el, "div", "");
+        content.className = "content";
+        if (messageKey(m) === focusKey) focus = el;
+        if (highlights.has(messageKey(m))) {
+          el.classList.add("direct-reply");
+          add(content, "div", "↩ Replied to you").className = "for-you";
+        }
+        if (node.parent) {
+          const parent = node.parent.m;
+          const quote = add(
+            content,
+            "div",
+            "@" + parent.author + "  " + parent.body,
+          );
+          quote.className = "quote";
+          quote.title = parent.body;
+        } else if (m.parent_key)
+          add(content, "small", "Original message unavailable");
+        byline(content, m);
+        textBody(content, m.body);
+        const actions = add(content, "div", "");
+        actions.className = "actions";
+        if (writable) add(actions, "button", "Reply", () => choose(m));
+        if (m.local && m.publisher && !m.sent)
+          add(actions, "small", "Waiting for Hive");
+        link(actions, m);
+        if (state.admin) {
+          const more = add(actions, "details", "");
+          add(more, "summary", "Moderate");
+          add(more, "button", "Hide", () => moderate(messageKey(m)));
+          if (m.author !== user)
+            add(more, "button", "Mute", () => moderate(m.author));
+        }
+      }
+    }
+    if (!split && !threads.length) add(feed, "p", "No replies yet.");
+    if (focus) {
+      focus.scrollIntoView({ block: "nearest" });
+      focusKey = null;
+    } else if (changed) feed.scrollTop = 0;
+    else feed.scrollTop = bottom && scroll > 0 ? feed.scrollHeight : scroll;
+    destination();
+  }
+  function present(data) {
+    currentData = data;
+    writable = !$("footer").hidden;
+    const nodes = new Map(
+      data.items.map((m) => [messageKey(m), { m, id: messageKey(m) }]),
+    );
+    const groups = new Map();
+    for (const node of nodes.values()) {
+      node.parent = nodes.get(node.m.parent_key);
+      let first = node;
+      for (let i = 0; i < nodes.size && nodes.has(first.m.parent_key); i++)
+        first = nodes.get(first.m.parent_key);
+      if (!groups.has(first.id))
+        groups.set(first.id, { ...first, rows: [], time: 0 });
+      const t = groups.get(first.id);
+      t.rows.push(node);
+      t.time = Math.max(t.time, Date.parse(node.m.created));
+      if (highlights.has(node.id)) t.direct = true;
+    }
+    threads = [...groups.values()].sort((a, b) => b.time - a.time);
+    for (const t of threads)
+      t.rows.sort((a, b) =>
+        a === b
+          ? 0
+          : a.id === t.id
+            ? -1
+            : b.id === t.id
+              ? 1
+              : Date.parse(a.m.created) - Date.parse(b.m.created),
+      );
+    const previous = selected;
+    const sent =
+      focusKey && threads.find((t) => t.rows.some((n) => n.id === focusKey));
+    if (tab === "chat") {
+      if (sent) selected = sent.id;
+      else if (!selected)
+        selected = (threads.find((t) => t.direct) || threads[0])?.id || "new";
+      else if (selected !== "new" && !groups.has(selected)) {
+        saveDraft();
+        selected = threads[0]?.id || "new";
+        status("The previous topic is unavailable.");
+      }
+      limit = Math.max(limit, threads.findIndex((t) => t.id === selected) + 1);
+    }
+    renderDiscussion(previous !== selected);
+    if (previous !== selected) restoreDraft();
+  }
+  function resizeMessage() {
+    input.style.height = "auto";
+    input.style.height = input.scrollHeight + "px";
+  }
+  input.addEventListener("input", resizeMessage);
+  $("#emoji").onclick = () => ($("#faces").hidden = !$("#faces").hidden);
+  for (const symbol of ["😊", "😂", "❤️", "🎉", "👍", "👑", "🏭", "🎁"]) {
+    add($("#faces"), "button", symbol, () => {
+      if (input.value.length + symbol.length <= 500)
+        input.setRangeText(
+          symbol,
+          input.selectionStart,
+          input.selectionEnd,
+          "end",
+        );
+      $("#faces").hidden = true;
+      input.focus();
+      resizeMessage();
+    });
+  }
+
   async function refresh() {
     if (!root || panel.hidden || polling === version) return;
     const v = version;
@@ -443,85 +800,10 @@
         if (m.parent_key?.startsWith(user + "/")) highlights.add(messageKey(m));
       const key = JSON.stringify(data);
       if (key === signature) return;
-      const scroll = feed.scrollTop;
       signature = key;
-      feed.replaceChildren();
-      const card = summary(root);
-      if (data.filters?.length) {
-        const details = add(card, "details", "");
-        add(details, "summary", "Hidden in game");
-        for (const t of data.filters)
-          add(details, "button", "Restore " + t, () => moderate(t, false));
-      }
-      if (!data.items.length) add(feed, "p", "No replies yet.");
-      // Link by exact author/permlink, even when a reply arrived before the parent.
-      const nodes = new Map(
-        data.items.map((m) => [
-          messageKey(m),
-          { m, children: [], time: Date.parse(m.created) },
-        ]),
-      );
-      const threads = [];
-      for (const node of nodes.values()) {
-        const parent = nodes.get(node.m.parent_key);
-        if (parent) parent.children.push(node);
-        else threads.push(node);
-      }
-      function activity(n) {
-        for (const child of n.children)
-          n.time = Math.max(n.time, activity(child));
-        return n.time;
-      }
-      for (const n of threads) activity(n);
-      threads.sort((a, b) => b.time - a.time);
-      let focus;
-      function draw(node, container, depth) {
-        const m = node.m;
-        const el = add(container, "article", "");
-        if (depth) {
-          el.style.cssText =
-            "border-left:2px solid #445970;padding:8px 0 2px 9px;margin-top:8px;border-bottom:0";
-          if (depth > 3) el.style.cssText = "padding:8px 0 2px;border-bottom:0";
-        }
-        if (messageKey(m) === focusKey) focus = el;
-        if (highlights.has(messageKey(m))) {
-          el.className = "direct-reply";
-          add(el, "div", "↩ Replied to you").className = "for-you";
-        }
-        add(el, "b", (m.author === "mydempire" ? "👑 " : "") + "@" + m.author);
-        add(
-          el,
-          "small",
-          (m.parent_key
-            ? (depth ? "↳ @" + m.reply : "Original unavailable") + " · "
-            : "") +
-            date(m) +
-            (m.local && m.publisher && !m.sent ? " · Waiting for Hive" : ""),
-        );
-        add(el, "p", m.body);
-        if (!$("footer").hidden) add(el, "button", "Reply", () => choose(m));
-        link(el, m);
-        if (state.admin) {
-          add(el, "button", "Hide", () => moderate(messageKey(m)));
-          if (m.author !== user)
-            add(el, "button", "Mute", () => moderate(m.author));
-        }
-        node.children.sort(
-          (a, b) => Date.parse(a.m.created) - Date.parse(b.m.created),
-        );
-        for (const child of node.children) draw(child, el, depth + 1);
-      }
-      for (const node of threads.slice(0, limit)) draw(node, feed, 0);
-      if (threads.length > limit)
-        add(feed, "button", "Earlier conversations", () => {
-          limit += 30;
-          signature = "";
-          return refresh();
-        });
-      if (focus) {
-        focus.scrollIntoView({ block: "nearest" });
-        focusKey = null;
-      } else if (scroll > 30) feed.scrollTop = scroll;
+      $("aside").hidden = tab !== "chat";
+      $("#threadbar").hidden = tab !== "chat";
+      present(data);
       if (tab === "chat") {
         if (unread.length) await acknowledge(root.id, unread.map(messageKey));
         else if (!data.offline) {
@@ -584,7 +866,7 @@
     run(async () => {
       const body = input.value.trim();
       if (sending || !body || !root || $("footer").hidden) return;
-      const parent = reply ? messageKey(reply) : null;
+      const parent = reply || topic ? messageKey(reply || topic) : null;
       const v = version,
         relay = destination();
       if (relay && !confirmRelay(relay)) return;
@@ -605,7 +887,9 @@
         lastAttempt = null;
         if (v === version) {
           status("");
+          drafts.delete(root.id + ":" + selected);
           input.value = "";
+          resizeMessage();
           choose(null);
           focusKey = user + "/" + result.permlink;
           version++;
@@ -761,6 +1045,7 @@
       if (v === version && root?.id !== room()?.id) show("chat");
     });
   function close() {
+    saveDraft();
     panel.hidden = true;
     open.hidden = false;
     version++;
