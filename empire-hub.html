@@ -51,6 +51,30 @@
       }
     </style>
       <style>
+      .foundry-recipe-grid .foundry-recipe-card { padding: 18px; display: flex; flex-direction: column; }
+      .foundry-costs {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr 1fr;
+        background: #f3f1ff;
+        border-radius: 12px;
+        padding: 12px 0;
+        margin: 0 0 14px;
+        text-align: center;
+        font-size: 12px;
+        color: #49406d;
+      }
+      .foundry-costs span + span { border-left: 1px solid #d5ceec; }
+      .foundry-costs strong { display: block; color: #442684; font-size: 20px; }
+      .foundry-recipe-grid .foundry-craft-btn { margin-top: auto; }
+      .foundry-recipe-grid button.foundry-craft-btn:disabled {
+        background: #e9eaf1 !important;
+        border-color: #d1d3df !important;
+        color: #52576c !important;
+        box-shadow: none !important;
+        cursor: not-allowed;
+        opacity: 1;
+      }
+      .foundry-recipe-grid button:disabled + .foundry-craft-status { color: #913b18; }
       .foundry-recipe-grid .foundry-b3-card { border-top: 5px solid #8756de; background: linear-gradient(#f7f3ff, white); }
     </style>
   </head>
@@ -1235,7 +1259,7 @@
  <div class="foundry-recipe-grid">
   <div class="card foundry-recipe-card foundry-b3-card">
     <div class="foundry-recipe-title">🟣 Random B3 Blueprint</div>
-    <p class="foundry-recipe-text">Cost: <strong id="recipe-B3">Loading…</strong></p>
+    <div class="foundry-costs" id="recipe-B3" aria-label="Crafting cost">Loading…</div>
     <p class="foundry-recipe-text">Result: 1 B3 Blueprint from a random industry</p>
     <button id="craft-b3-btn" class="primary-button foundry-craft-btn visitor-lock-action"
       type="button" onclick="craftFoundryBlueprint('B3')" disabled>Craft Random B3 Blueprint</button>
@@ -1243,7 +1267,7 @@
   </div>
   <div class="card foundry-recipe-card foundry-b4-card">
     <div class="foundry-recipe-title">🔴 Random B4 Blueprint</div>
-    <p class="foundry-recipe-text">Cost: <strong id="recipe-B4">Loading…</strong></p>
+    <div class="foundry-costs" id="recipe-B4" aria-label="Crafting cost">Loading…</div>
     <p class="foundry-recipe-text">Result: 1 B4 Blueprint from a random industry</p>
     <button id="craft-b4-btn" class="primary-button foundry-craft-btn visitor-lock-action"
       type="button" onclick="craftFoundryBlueprint('B4')" disabled>Craft Random B4 Blueprint</button>
@@ -1251,7 +1275,7 @@
   </div>
   <div class="card foundry-recipe-card foundry-b5-card">
     <div class="foundry-recipe-title">🟡 Random B5 Blueprint</div>
-    <p class="foundry-recipe-text">Cost: <strong id="recipe-B5">Loading…</strong></p>
+    <div class="foundry-costs" id="recipe-B5" aria-label="Crafting cost">Loading…</div>
     <p class="foundry-recipe-text">Result: 1 B5 Blueprint from a random industry</p>
     <button id="craft-b5-btn" class="primary-button foundry-craft-btn visitor-lock-action"
       type="button" onclick="craftFoundryBlueprint('B5')" disabled>Craft Random B5 Blueprint</button>
@@ -6054,7 +6078,9 @@ function renderFoundryRecipes(data, username) {
       status.textContent = "Refresh to check the current recipe.";
       continue;
     }
-    price.textContent = `${quote.fragments} Fragments + ${quote.smp} SMP + ${quote.emp} EMP`;
+    price.innerHTML = `<span><strong>${quote.fragments}</strong> Fragments</span>
+      <span><strong>${quote.smp}</strong> SMP</span>
+      <span><strong>${quote.emp}</strong> EMP</span>`;
     if (!owner || owner !== username) {
       status.textContent = "Visitor mode: crafting is disabled.";
       continue;
@@ -6083,7 +6109,8 @@ async function craftFoundryBlueprint(tier) {
   if (!offer || foundryBusy) return;
   const id = "craft-" + tier.toLowerCase();
   const status = document.getElementById(id + "-status");
-  const price = document.getElementById("recipe-" + tier).textContent;
+  const { fragments, smp, emp } = offer.quote;
+  const price = `${fragments} Fragments + ${smp} SMP + ${emp} EMP`;
   if (!confirm(`Spend ${price} for one ${tier} blueprint? The industry is random.`)) return;
   foundryBusy = true;
   document.querySelectorAll(".foundry-recipe-grid button").forEach(btn => btn.disabled = true);
