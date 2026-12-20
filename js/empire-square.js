@@ -57,7 +57,12 @@
   #gift-dismiss{color:white;font-size:18px}
   #gift-admin{padding:14px;margin:15px 0;border-radius:12px;background:#f1f6ee}
   #gift-admin p{margin:6px 0;font-size:13px}
-  #open .gift{background:#ffda81;font-size:15px;padding:2px 5px}
+  #open:has(.gift){outline:2px solid #f6bc43;box-shadow:0 0 0 5px #ffcf6440,0 5px 20px #060e2066}
+  #open .gift{position:absolute;right:-5px;top:-23px;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;font-size:26px;line-height:1;background:linear-gradient(#fff6c3,#ffbc40);border:2px solid #fff7de;box-shadow:0 3px 9px #49240055;padding:0}
+  @media(prefers-reduced-motion:no-preference){
+    #open.gift-arrived .gift{animation:gift-arrival .58s ease-in-out 3}
+    @keyframes gift-arrival{50%{transform:translateY(-5px) rotate(-10deg)}}
+  }
   @media(max-width:480px){#gift{padding:6px 8px;font-size:12px}#gift-detail{font-size:10px}#claim-gift{padding:8px;font-size:12px}}
   #panel.compact #gift-detail{display:none}
   #panel.compact #gift{padding:2px 8px}
@@ -278,16 +283,28 @@
     giftTimer,
     giftNotice = "",
     claiming = false;
+  function giftAvailable() {
+    return (
+      gift?.enabled &&
+      ((gift.live && Date.now() < giftUntil) ||
+        (state?.admin && gift.activeSlot))
+    );
+  }
   function drawGift() {
     const banner = $("#gift"),
       button = $("#claim-gift");
     const seconds = Math.max(0, Math.ceil((giftUntil - Date.now()) / 1000));
     const active = gift?.live && seconds > 0;
-    banner.hidden = tab !== "chat" || (!active && !giftNotice);
+    const observing = state?.admin && giftAvailable() && !active;
+    banner.hidden = tab !== "chat" || (!active && !observing && !giftNotice);
     button.hidden = !active;
     button.disabled = claiming;
-    $("#gift-dismiss").hidden = !!active;
-    if (active) {
+    $("#gift-dismiss").hidden = !!(active || observing);
+    if (observing) {
+      $("#gift-title").textContent =
+        "🎁 Imperial Gift Drop #" + gift.activeSlot;
+      $("#gift-detail").textContent = "Open for players · Admin view";
+    } else if (active) {
       $("#gift-title").textContent = "🎁 Imperial Gift Drop";
       $("#gift-detail").textContent =
         "First claim wins · " + gift.wins * gift.reward + "/10 AP today";
@@ -355,6 +372,7 @@
     ++giftRevision;
     clearInterval(giftTimer);
     const previous = gift;
+    const wasAvailable = giftAvailable();
     gift = data;
     if (gift.live || gift.day !== previous?.day) giftNotice = "";
     else if (previous?.live && !claiming) {
@@ -362,6 +380,10 @@
       giftNotice = winner ? "🎁 Claimed by @" + winner.winner : "";
     }
     giftUntil = Date.now() + (gift.live?.seconds || 0) * 1000;
+    if (!wasAvailable && giftAvailable()) {
+      open.classList.add("gift-arrived");
+      setTimeout(() => open.classList.remove("gift-arrived"), 2000);
+    }
     if (gift.live)
       giftTimer = setInterval(() => {
         if (Date.now() >= giftUntil) {
@@ -376,7 +398,7 @@
   }
   async function loadGift() {
     if (claiming || document.hidden) return;
-    const revision = giftRevision;
+    const revision = ++giftRevision;
     try {
       const data = await request("/gifts");
       if (revision === giftRevision) applyGift(data);
@@ -434,9 +456,13 @@
         b.title = text;
         parts.push(text);
       }
-      if (button === open && gift?.live && Date.now() < giftUntil) {
+      if (button === open && giftAvailable()) {
         add(button, "span", "🎁").className = "badge gift";
-        parts.push("Imperial Gift Drop available");
+        parts.push(
+          state.admin
+            ? "Imperial Gift Drop open for players"
+            : "Imperial Gift Drop available",
+        );
       }
       if (chat) {
         badge(counts.count, "", "unread", "unread chat message");
@@ -1669,22 +1695,40 @@
   panel.onkeydown = (e) => {
     if (e.key === "Escape") close();
   };
+  // All drop start times fall on whole minutes. Ask the gift endpoint
+  // directly at the boundary so unrelated Hive lookups cannot delay the badge.
+  let giftCheck;
+  function scheduleGiftCheck() {
+    clearTimeout(giftCheck);
+    if (document.hidden) return;
+    giftCheck = setTimeout(
+      function checkGiftMinute() {
+        scheduleGiftCheck();
+        void loadGift();
+      },
+      60000 - (Date.now() % 60000) + 150,
+    );
+  }
   let retries = 0;
   async function start() {
     try {
       await sync();
       document.body.append(host);
+      void loadGift();
+      scheduleGiftCheck();
       void checkCounts();
       setInterval(checkCounts, 30000);
       document.addEventListener("visibilitychange", () => {
+        scheduleGiftCheck();
         if (document.hidden) return;
+        void loadGift();
         void checkCounts();
         if (!panel.hidden && root) run(refresh);
       });
       if (location.pathname.endsWith("player-dashboard.html")) notify();
       setInterval(() => {
         if (!document.hidden && !panel.hidden && root) run(refresh);
-        if (!panel.hidden && (gift?.live || gift?.activeSlot)) void loadGift();
+        if (gift?.live || gift?.activeSlot) void loadGift();
       }, 6000);
       setInterval(() => {
         if (!document.hidden)
