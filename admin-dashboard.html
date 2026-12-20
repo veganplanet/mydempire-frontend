@@ -507,6 +507,39 @@
         .admin-context:has(#admin-jump[hidden]) { display: none; }
         .admin-tab-panel { overflow-x: auto; }
       }
+      .admin-nav-row { display: flex; align-items: stretch; }
+      .admin-nav-row .admin-tab-btn { flex: 1; padding-right: 4px; }
+      .admin-nav-row .admin-expand { width: 34px; text-align: center; }
+      .admin-expand::before {
+        content: "";
+        display: inline-block;
+        width: 6px;
+        height: 6px;
+        border: solid #526481;
+        border-width: 0 2px 2px 0;
+        transform: rotate(-45deg);
+      }
+      .admin-expand[aria-expanded="true"]::before { transform: rotate(45deg); }
+      .admin-subnav {
+        margin: 3px 0 7px 14px;
+        padding-left: 6px;
+        border-left: 2px solid #dbe6f5;
+      }
+      .admin-subnav button {
+        font-weight: 400;
+        font-size: 13px;
+        line-height: 1.35;
+        padding: 7px 8px;
+      }
+      .admin-subnav button[aria-current] {
+        color: #1749ad;
+        background: #eff6ff;
+        font-weight: 700;
+      }
+      @media (max-width: 1040px) {
+        .admin-nav-row .admin-expand { width: 44px; }
+        .admin-subnav button { min-height: 42px; font-size: 14px; }
+      }
       .admin-tab-panel {
         display: none !important;
       }
@@ -8793,6 +8826,61 @@ Players snapshotted: ${data.players_snapshotted}
         });
         sections.set(name, { button, panel, controls });
         button.onclick = () => openControl(name);
+        if (controls.length < 2) continue;
+
+        const row = document.createElement("div");
+        row.className = "admin-nav-row";
+        const expand = document.createElement("button");
+        expand.type = "button";
+        expand.className = "admin-expand";
+        expand.setAttribute("aria-label", button.textContent + " subnavigation");
+        const list = document.createElement("div");
+        list.className = "admin-subnav";
+        list.id = "admin-subnav-" + name;
+        list.hidden = true;
+        expand.setAttribute("aria-controls", list.id);
+        expand.setAttribute("aria-expanded", "false");
+        button.before(row);
+        row.append(button, expand);
+        row.after(list);
+        sections.get(name).submenu = { expand, list };
+        expand.onclick = () => {
+          showSubmenu(list.hidden ? name : null);
+          revealItem(expand);
+        };
+        for (const control of controls) {
+          const link = document.createElement("button");
+          link.type = "button";
+          link.textContent = control.title;
+          link.onclick = () => openControl(name, control);
+          list.append(link);
+          control.link = link;
+        }
+      }
+
+      function showSubmenu(name) {
+        for (const [key, { submenu }] of sections) {
+          if (!submenu) continue;
+          submenu.list.hidden = key !== name;
+          submenu.expand.setAttribute("aria-expanded", String(key === name));
+        }
+      }
+
+      // Keep the selection visible without scrolling the dashboard itself.
+      function revealItem(item) {
+        const box = adminNavigation.getBoundingClientRect();
+        const rect = item.getBoundingClientRect();
+        if (rect.top < box.top) adminNavigation.scrollTop += rect.top - box.top - 10;
+        else if (rect.bottom > box.bottom) adminNavigation.scrollTop += rect.bottom - box.bottom + 10;
+      }
+
+      function selectSubitem(name, target) {
+        showSubmenu(name);
+        tabbar.querySelector('.admin-subnav [aria-current]')?.removeAttribute("aria-current");
+        const section = sections.get(name);
+        const link = section.controls.find(control => control.target === target)?.link;
+        if (link) link.setAttribute("aria-current", "location");
+        revealItem(link || section.button);
       }
 
       for (const shortcut of tabbar.querySelectorAll("[data-event]")) {
@@ -8807,7 +8895,7 @@ Players snapshotted: ${data.players_snapshotted}
         search.value = "";
         filterControls();
         toggleMenu(false);
-        adminNavigation.scrollTop = 0;
+        selectSubitem(name, control?.target);
         const target = control?.target || contextBar.parentElement;
         if (target.id === "christmas-2026" && target.hidden) {
           target.hidden = false;
@@ -8859,6 +8947,7 @@ Players snapshotted: ${data.players_snapshotted}
           section.button.setAttribute("aria-current", String(active));
           section.panel.classList.toggle("active", active);
         }
+        selectSubitem(tabName);
         document.getElementById("admin-current").textContent = button.textContent;
         menuToggle.textContent = "☰  " + button.textContent;
         jump.hidden = controls.length < 2;
