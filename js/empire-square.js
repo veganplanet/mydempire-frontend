@@ -51,6 +51,16 @@
   nav button{padding:8px 11px;color:#51685e}
   nav button[aria-current=true]{background:#dcefe3;color:#10523c;border-radius:9px}
   #close{margin-left:auto;line-height:1;font-size:27px;width:42px;height:42px;flex:none}
+  #gift{display:flex;align-items:center;justify-content:space-between;gap:6px;flex:none;padding:8px 16px;background:linear-gradient(108deg,#103f33,#16664c);color:#fff4cf;font-size:14px}
+  #gift-detail{display:block;color:#e0f2e4}
+  #claim-gift{border-radius:20px;padding:9px 14px;color:#452706;background:#ffda81;white-space:nowrap;font-variant-numeric:tabular-nums}
+  #gift-dismiss{color:white;font-size:18px}
+  #gift-admin{padding:14px;margin:15px 0;border-radius:12px;background:#f1f6ee}
+  #gift-admin p{margin:6px 0;font-size:13px}
+  #open .gift{background:#ffda81;font-size:15px;padding:2px 5px}
+  @media(max-width:480px){#gift{padding:6px 8px;font-size:12px}#gift-detail{font-size:10px}#claim-gift{padding:8px;font-size:12px}}
+  #panel.compact #gift-detail{display:none}
+  #panel.compact #gift{padding:2px 8px}
   #pin{flex:none;background:#fff4d7;border-bottom:1px solid #eddfb9}
   #pin button{display:block;width:100%;text-align:left;color:#6a4711;padding:8px 22px;white-space:nowrap;text-overflow:ellipsis;overflow:hidden}
   #board,main,aside{display:flex;flex:1;min-height:0;min-width:0}
@@ -187,6 +197,7 @@
   <nav><button id="chat">Chat</button><button id="updates">Updates</button><button id="archive">Archives</button><button id="manage" hidden>Manage</button></nav>
   <button id="close" aria-label="Close">×</button></header>
   <div id="pin" hidden></div>
+  <div id="gift" hidden><div><b id="gift-title" role="status"></b><small id="gift-detail"></small></div><button id="claim-gift"></button><button id="gift-dismiss" aria-label="Dismiss gift result">×</button></div>
   <div id="board">
   <aside hidden><div id="topic-tools"><button id="fold" aria-controls="topics"></button><b id="topic-count">Topics</b><button id="new-topic" class="primary" title="New topic" aria-label="New topic">+<span> New topic</span></button></div><div id="topics"></div></aside>
   <main><div id="threadbar" hidden><button id="back">‹ Topics</button><button id="mobile-new">+ New topic</button><span id="thread-label"></span></div>
@@ -261,6 +272,149 @@
   const highlights = new Set();
   const unreadUpdates = () =>
     updates().filter((p) => !p.seen && p.author !== user).length;
+  let gift,
+    giftUntil = 0,
+    giftRevision = 0,
+    giftTimer,
+    giftNotice = "",
+    claiming = false;
+  function drawGift() {
+    const banner = $("#gift"),
+      button = $("#claim-gift");
+    const seconds = Math.max(0, Math.ceil((giftUntil - Date.now()) / 1000));
+    const active = gift?.live && seconds > 0;
+    banner.hidden = tab !== "chat" || (!active && !giftNotice);
+    button.hidden = !active;
+    button.disabled = claiming;
+    $("#gift-dismiss").hidden = !!active;
+    if (active) {
+      $("#gift-title").textContent = "🎁 Imperial Gift Drop";
+      $("#gift-detail").textContent =
+        "First claim wins · " + gift.wins * gift.reward + "/10 AP today";
+      button.textContent = claiming
+        ? "Claiming…"
+        : "Claim " +
+          gift.reward +
+          " AP · " +
+          Math.floor(seconds / 60) +
+          ":" +
+          String(seconds % 60).padStart(2, "0");
+    } else {
+      $("#gift-title").textContent = giftNotice;
+      $("#gift-detail").textContent = "";
+    }
+    const box = $("#gift-admin");
+    if (box && gift) {
+      box.replaceChildren();
+      add(box, "b", "🎁 Imperial Gift Drop");
+      add(
+        box,
+        "p",
+        "5 random drops × " +
+          gift.reward +
+          " AP per UTC day · 10 minutes each · 10 AP maximum per player",
+      );
+      const toggle = add(
+        box,
+        "button",
+        gift.enabled ? "Pause gifts" : "Resume gifts",
+        async () => {
+          toggle.disabled = true;
+          const enabled = !gift.enabled;
+          ++giftRevision;
+          try {
+            applyGift(await request("/gifts/control", { enabled }));
+          } finally {
+            toggle.disabled = false;
+          }
+        },
+      );
+      toggle.className = "primary";
+      if (gift.activeSlot)
+        add(box, "p", "Drop #" + gift.activeSlot + " is open for players now.");
+      add(
+        box,
+        "p",
+        gift.day +
+          " UTC · " +
+          gift.winners.length +
+          "/5 claimed · " +
+          gift.winners.length * gift.reward +
+          " AP awarded",
+      );
+      for (const win of gift.winners)
+        add(
+          box,
+          "div",
+          "#" + win.slot + "   @" + win.winner + " · " + win.claimed + " UTC",
+        );
+    }
+  }
+  function applyGift(data) {
+    if (!data || !Array.isArray(data.winners)) return;
+    ++giftRevision;
+    clearInterval(giftTimer);
+    const previous = gift;
+    gift = data;
+    if (gift.live || gift.day !== previous?.day) giftNotice = "";
+    else if (previous?.live && !claiming) {
+      const winner = gift.winners.find((w) => w.slot === previous.live.slot);
+      giftNotice = winner ? "🎁 Claimed by @" + winner.winner : "";
+    }
+    giftUntil = Date.now() + (gift.live?.seconds || 0) * 1000;
+    if (gift.live)
+      giftTimer = setInterval(() => {
+        if (Date.now() >= giftUntil) {
+          clearInterval(giftTimer);
+          gift.live = null;
+          renderCounts();
+        }
+        drawGift();
+      }, 1000);
+    drawGift();
+    renderCounts();
+  }
+  async function loadGift() {
+    if (claiming || document.hidden) return;
+    const revision = giftRevision;
+    try {
+      const data = await request("/gifts");
+      if (revision === giftRevision) applyGift(data);
+    } catch {
+      /* A chat connection failure must never imply a payout. */
+    }
+  }
+  $("#gift-dismiss").onclick = () => {
+    giftNotice = "";
+    drawGift();
+  };
+  $("#claim-gift").onclick = async () => {
+    if (claiming || !gift?.live) return;
+    const day = gift.day,
+      slot = gift.live.slot;
+    claiming = true;
+    ++giftRevision;
+    drawGift();
+    try {
+      const { paid, gift: result } = await request("/gifts/claim", {
+        day,
+        slot,
+      });
+      applyGift(result);
+      const winner = result.winners.find((w) => w.slot === slot);
+      giftNotice = paid
+        ? "🎉 You won " + paid + " AP! Credited to your balance."
+        : winner
+          ? "🎁 Claimed by @" + winner.winner
+          : "This drop is no longer available.";
+    } catch {
+      giftNotice = "Claim unconfirmed. Check your AP activity.";
+      status(giftNotice);
+    } finally {
+      claiming = false;
+      drawGift();
+    }
+  };
   function renderCounts() {
     const n = updateCount ?? unreadUpdates();
     const label = (num, unit) =>
@@ -280,6 +434,10 @@
         b.title = text;
         parts.push(text);
       }
+      if (button === open && gift?.live && Date.now() < giftUntil) {
+        add(button, "span", "🎁").className = "badge gift";
+        parts.push("Imperial Gift Drop available");
+      }
       if (chat) {
         badge(counts.count, "", "unread", "unread chat message");
         badge(counts.replies, "↩ ", "direct", "reply to you");
@@ -294,9 +452,11 @@
   }
   async function checkCounts() {
     if (document.hidden || !state) return;
+    const revision = giftRevision;
     const ticket = ++pollTicket;
     try {
       const result = await request("/unread");
+      if (revision === giftRevision && !claiming) applyGift(result.gift);
       if (ticket !== pollTicket || !Number.isInteger(result.count)) return;
       const changed =
         result.room !== (room()?.id ?? null) ||
@@ -499,6 +659,8 @@
     open.hidden = true;
     highlights.clear();
     tab = page;
+    drawGift();
+    if (page === "chat" || page === "manage") void loadGift();
     limit = 30;
     focusKey = null;
     version++;
@@ -1403,6 +1565,8 @@
     destination.href = "https://peakd.com/c/" + community + "/created";
     destination.target = "_blank";
     destination.rel = "noopener noreferrer";
+    add(feed, "section", "").id = "gift-admin";
+    drawGift();
     const pending = localStorage.getItem(pendingKey);
     if (pending) {
       const meta = JSON.parse(pending);
@@ -1520,6 +1684,7 @@
       if (location.pathname.endsWith("player-dashboard.html")) notify();
       setInterval(() => {
         if (!document.hidden && !panel.hidden && root) run(refresh);
+        if (!panel.hidden && (gift?.live || gift?.activeSlot)) void loadGift();
       }, 6000);
       setInterval(() => {
         if (!document.hidden)
