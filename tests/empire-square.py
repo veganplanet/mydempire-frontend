@@ -3,6 +3,7 @@ from playwright.sync_api import sync_playwright
 from pathlib import Path
 import shutil
 import os
+import base64
 
 base = Path(__file__).resolve().parents[1]
 room = dict(parent_author='', parent_permlink='hive-194283',id=1, author='mydempire', permlink='empire-square-2026-12-14', monday='2026-12-14',
@@ -19,20 +20,25 @@ with sync_playwright() as pw:
         page.on("pageerror",lambda err: errors.append(str(err)))
         page.set_default_timeout(3000)
         page.add_init_script("""window.MDEAuth={getUsername:()=>'%s'};
-          window.hive_keychain={requestBroadcast:(u,ops,key,done)=>{
+          window.votes=[];
+          window.hive_keychain={requestVote:(u,permlink,author,weight,done)=>{
+            window.votes.push({u,permlink,author,weight});done({success:!window.rejectVote});
+          },requestBroadcast:(u,ops,key,done)=>{
             window.signed={u,ops,key};done({success:true});
           }}""" % user)
         page.add_init_script("""const originalInterval=window.setInterval.bind(window);
             window.setInterval=(fn,ms)=>{if(ms===6000)window.refreshChat=fn;if(ms===30000)window.pollSquare=fn;return originalInterval(fn,ms)}""")
         posts = [post,dict(room,local_only=True)]
-        messages=[reply,dict(reply,author="carol",permlink="second",body="Second message")]
+        messages=[dict(reply,local=True),dict(reply,local=True,author="carol",permlink="second",body="Second message")]
         post['seen']=admin
         if not admin:
             posts.append(dict(post,id=4,popup=False,seen=False,title='Other news'))
-            messages[0]=dict(reply,unread=True,parent_key='bob/my-post',reply='bob')
+            messages[0]=dict(reply,local=True,unread=True,parent_key='bob/my-post',reply='bob')
             messages[1]['unread']=True
         publisher=None
         receipts=[]
+        photos={}
+        setting={}
         def handler(route):
             url=route.request.url
             if url.endswith('.html'):
@@ -58,14 +64,30 @@ with sync_playwright() as pw:
                 result=dict(ok=True)
             if url.endswith('/seen'):
                 post['seen']=True
+            if url.endswith('/vote-settings'):
+                setting.update(route.request.post_data_json)
+                result=setting
+            if '/heart/' in url:
+                data=route.request.post_data_json
+                m=next(m for m in messages if m["author"]+"/"+m["permlink"]==data["target"])
+                m.update(likes=int(data["liked"]),liked=data["liked"])
+                result=dict(likes=m["likes"],liked=m["liked"])
+            if '/square/images/' in url:
+                return route.fulfill(content_type='image/jpeg',body=photos[url.split('/')[-1]])
             if '/thread/' in url:
                 if route.request.method=="POST":
                     data=route.request.post_data_json
                     messages.append(dict(author=user,permlink='reply'+str(len(messages)),body=data['body'],
                         parent_key=data['parent'],reply="alice" if data["parent"] else "",local=True,publisher=data['relay'],sent=True,created='2026-12-18T10:01:00'))
+                    if data.get('image'):
+                        messages[-1]['image']=True
+                        photos[messages[-1]['permlink']+'.jpg']=base64.b64decode(data['image'])
                     result=dict(ok=True,permlink=messages[-1]['permlink'])
                 else:
-                    result=dict(items=messages,muted=False,publisher=publisher)
+                    for m in messages:
+                        m.setdefault('likes',0)
+                        m.setdefault('liked',False)
+                    result=dict(items=messages,commentPercent=setting.get("percent"),images=True,muted=False,publisher=publisher)
             if url.endswith('/register'):
                 data=route.request.post_data_json
                 if data['permlink']==room['permlink']:
@@ -78,9 +100,9 @@ with sync_playwright() as pw:
         find=page.locator
         if not admin:
             find('dialog[open]').wait_for()
-            assert not find('dialog img').count()
+            assert not find('dialog[open] img').count()
             find('#got').click()
-            find('dialog').wait_for(state='hidden')
+            find('dialog[aria-label="Official update"]').wait_for(state='hidden')
             page.reload()
         if not admin:
             find('#open .direct').wait_for()
@@ -92,6 +114,16 @@ with sync_playwright() as pw:
         assert not find('dialog[open]').count()
         if admin:
             page.on('dialog',lambda dialog:dialog.accept())
+            find('#fold').click()
+            assert find('aside').bounding_box()['width']<80
+            assert find('.topic-copy').first.is_hidden() and find('.topic .avatar').first.is_visible()
+            find('.topic').last.click()
+            page.reload()
+            find('#open').click()
+            find('.topic').first.wait_for()
+            assert find('.topic-copy').first.is_hidden()
+            find('#fold').click()
+            assert find('.topic-copy').first.is_visible()
             find('#manage').click()
             page.get_by_text('Publish via @mydempire').click()
             find('#feed').get_by_text('Welcome',exact=True).wait_for()
@@ -104,6 +136,13 @@ with sync_playwright() as pw:
             assert page.evaluate('signed.ops[0][1].parent_author')==''
             assert page.evaluate('signed.ops[0][1].parent_permlink')=='hive-194283'
             assert page.evaluate('signed.u')=='mydempire'
+            find('#chat').click()
+            find('#vote-bar .hive-vote').click()
+            find('#presets').get_by_text('75%',exact=True).click()
+            find('#vote-submit').click()
+            assert page.evaluate('votes')==[dict(u=user,permlink=room['permlink'],author=room['author'],weight=7500)]
+            assert not setting
+            assert find('#vote-bar .hive-vote').is_disabled()
         else:
             assert find('#manage').is_hidden()
             find('.for-you').wait_for()
@@ -123,6 +162,13 @@ with sync_playwright() as pw:
             find('#back').click()
             find('#topics').get_by_text('Welcome',exact=True).click()
             find('#message').fill('Draft')
+            find('#feed .heart').first.click()
+            find('#feed .heart[aria-pressed=true]').wait_for()
+            assert find('#topics .topic[aria-pressed=true] .heart').text_content()=='1'
+            assert find('#message').input_value()=='Draft'
+            find('#feed .heart').first.click()
+            find('#feed .heart[aria-pressed=false]').wait_for()
+            assert find('#feed .heart').first.inner_text()=='0' 
             find('#back').click()
             find('#topics').get_by_text('Second message',exact=True).click()
             assert not find('#message').input_value()
@@ -144,6 +190,9 @@ with sync_playwright() as pw:
             find('#feed').get_by_text('Nested',exact=True).wait_for()
             assert messages[-1]['parent_key']=='bob/reply3'
             assert 'Hello' in find('#feed .quote').last.inner_text()
+            find('#feed .heart').last.click()
+            find('#feed .heart[aria-pressed=true]').wait_for()
+            assert messages[-1]['liked']
             find('#back').click()
             find('#new-topic').click()
             find('#message').fill('New topic')
@@ -151,6 +200,30 @@ with sync_playwright() as pw:
             find('#feed').get_by_text('New topic',exact=True).wait_for()
             assert messages[-1]['parent_key'] is None
             assert page.evaluate("typeof window.signed")=="undefined"
+            png=page.evaluate("document.createElement('canvas').toDataURL().split(',')[1]")
+            payload=dict(name="test.png",mimeType="image/png",buffer=base64.b64decode(png))
+            find('#photo-file').set_input_files(payload)
+            find('#remove-photo').click()
+            assert find('#attachment').is_hidden()
+            find('#photo-file').set_input_files(payload)
+            find('#thumb').wait_for()
+            find('#send').click()
+            find('.photo img').last.click()
+            find('#lightbox[open]').wait_for()
+            assert messages[-1]['body']=='' and messages[-1]['image']
+            find('#lightbox button').click()
+            find('#message').evaluate("""el=>{
+              const d=new DataTransfer();
+              document.createElement('canvas').toBlob(blob=>{
+                d.items.add(new File([blob],'shot.png',{type:'image/png'}));
+                el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d}));
+              });
+            }""")
+            find('#thumb').wait_for()
+            find('#message').fill('Caption')
+            find('#send').click()
+            find('#feed').get_by_text('Caption',exact=True).wait_for()
+            assert messages[-1]['image'] and len(photos)==2
             find('#archive').click()
             page.get_by_text('Open discussion').first.click()
             find('#feed article').first.wait_for()
@@ -183,10 +256,34 @@ with sync_playwright() as pw:
             send_public('First public message')
             send_public('Another message')
             assert len(prompts)==2
+            assert not find('#vote-bar .hive-vote').count()
+            assert page.evaluate("votes")==[]
+            vote=find('#feed .hive-vote').first
+            assert '@mydempire-admin' in vote.inner_text()
+            vote.click()
+            find('#presets').get_by_text('25%',exact=True).click()
+            find('#vote-submit').click()
+            page.wait_for_function("votes.length===1")
+            assert page.evaluate('votes[0]')==dict(u=user,permlink=messages[-1]['permlink'],author=publisher,weight=2500)
+            assert setting['percent']==25
             page.evaluate("sessionStorage.clear()")
             page.reload()
             find('#open').click()
             send_public('After reopening')
+            assert '25%' in vote.inner_text()
+            page.evaluate('window.rejectVote=true')
+            vote.click()
+            find('#status').get_by_text('Vote not confirmed',exact=False).wait_for()
+            assert vote.is_enabled()
+            page.evaluate('window.rejectVote=false')
+            vote.click()
+            assert page.evaluate("votes.at(-1).weight")==2500
+            assert vote.is_disabled()
+            find('#vote-settings').click()
+            find('#presets').get_by_text('5%',exact=True).click()
+            find('#vote-submit').click()
+            find('#vote-settings').get_by_text('5%',exact=False).wait_for()
+            assert page.evaluate('votes.length')==2
             assert len(prompts)==2
             assert 'permanent' in find('#scope').inner_text()
             publisher="other-publisher"
@@ -196,6 +293,16 @@ with sync_playwright() as pw:
             page.get_by_text('Public & permanent on Hive via @other-publisher',exact=False).wait_for()
             send_public('New publisher')
             assert len(prompts)==3 and '@other-publisher' in prompts[-1]
+            messages.append(dict(reply,permlink='native',body='From Hive',vote=dict(count=3,voted=False)))
+            messages.append(dict(reply,local=True,publisher=publisher,sent=False,permlink='pending',body='Sending'))
+            page.evaluate('window.refreshChat()')
+            find('#back').click()
+            find('#topics').get_by_text('Sending',exact=True).click()
+            assert not find('#feed .hive-vote').count()
+            find('#back').click()
+            find('#topics').get_by_text('From Hive',exact=True).click()
+            vote.click()
+            assert page.evaluate('votes.at(-1)')==dict(u=user,permlink='native',author='alice',weight=500)
         assert find('#panel').evaluate('(p)=>p.scrollWidth<=p.clientWidth')
         find("#chat").click()
         find("#threadbar").wait_for()

@@ -60,6 +60,17 @@
   #topic-tools b{font-size:14px}
   #threadbar{border-bottom:1px solid var(--edge);padding-inline:22px;color:var(--muted);font-size:13px}
   #threadbar a{margin-left:auto}
+  #vote-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:3px 12px;background:#f5f8f3;border-bottom:1px solid var(--edge)}
+  #vote-bar button,.actions .hive-vote{font-size:12px;color:#106348;min-height:30px}
+  #vote-bar .hive-vote,.actions .hive-vote{background:#e2f2e8;border-radius:9px;padding:5px 9px}
+  #vote-dialog{width:min(405px,94vw)}
+  #vote-heading{margin:0}
+  #vote-description{font-size:14px}
+  #vote-percent{width:100%;accent-color:#106348}
+  #vote-value{display:block;text-align:center;font-size:24px;color:#106348;font-weight:700}
+  #presets{display:flex;flex-wrap:wrap;justify-content:space-between;margin:6px 0 18px}
+  #panel.compact #vote-bar{padding:0 6px}
+  #panel.compact #vote-bar button{font-size:11px;min-height:24px;padding:3px}
   #topics,#feed{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#bfd0c5 transparent}
   #topics{padding:0 10px 14px}
   .topic{display:flex;align-items:flex-start;gap:10px;background:white;border:1px solid #dce4da;border-radius:11px;
@@ -85,6 +96,12 @@
   .entry .mention{color:#1666a3;font-weight:650}
   .quote{background:#eff4ed;border-left:3px solid #91b69c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:5px 9px;
     border-radius:3px;font-size:12px;margin-bottom:8px;color:#446457}
+  .actions .heart,.meta .heart{display:inline-flex;align-items:center;gap:4px;font-weight:600;color:#536f61;font-variant-numeric:tabular-nums}
+  .actions .heart{min-height:32px;padding:4px 8px}
+  .actions .heart:not(:disabled):hover{background:#fff0f2;color:#b2284a}
+  .actions .heart[aria-pressed=true],.meta .heart[aria-pressed=true]{color:#c12850}
+  .heart[aria-pressed=true] svg{fill:currentColor}
+  .actions .heart:disabled{cursor:default;opacity:1}
   .actions{gap:6px;flex-wrap:wrap}
   .actions>*{font-size:12px;padding:3px 5px;color:#547066}
   .actions>button:first-child{color:#0d6949}
@@ -111,6 +128,23 @@
   #scope,#identity{font-size:11px}
   .direct-reply{background:#f0f9f3}
   .for-you{color:#126947;font-size:12px;font-weight:700}
+  #fold{font:26px/1 system-ui;padding:3px 9px;border-radius:8px;border:1px solid var(--edge)}
+  #pick{display:grid;place-items:center;padding:5px}
+  #attachment{display:flex;align-items:center;gap:8px;padding:2px 6px 6px}
+  #thumb{width:60px;height:48px;object-fit:contain;border-radius:6px}
+  .photo{display:block;padding:0;max-width:100%;margin:6px 0;cursor:zoom-in}
+  .photo img{display:block;max-width:min(100%,420px);max-height:32vh;border-radius:10px;object-fit:contain}
+  #lightbox{padding:8px;max-width:94vw;overflow:auto;cursor:zoom-out}
+  #large{display:block;max-width:88vw;max-height:73dvh}
+  @media(min-width:741px){
+    .folded aside{flex-basis:72px}
+    .folded #topic-tools{flex-direction:column;padding:10px 0}
+    .folded #topic-count,.folded .topic-copy,.folded #new-topic span,.folded #topics>p,.folded #earlier span{display:none}
+    .folded #topics{padding:0 6px 10px}
+    .folded .topic{padding:8px 0;justify-content:center}
+    .folded #earlier{width:100%}
+    .folded #earlier:before{content:"…"}
+  }
   #back,#mobile-new{display:none}
   #feed>.empty{text-align:center;color:var(--muted);margin:12% auto;max-width:340px;padding:20px}
   @media(max-width:740px){
@@ -122,6 +156,7 @@
     #pin button{padding:6px 12px}
     #board:not(.listing) aside,#board.listing main{display:none}
     #board.listing aside{flex:1;border:none}
+    #fold{display:none}
     #back,#mobile-new{display:inline-block}
     #threadbar{padding:4px 9px;min-height:40px}
     #threadbar span{display:none}
@@ -153,19 +188,28 @@
   <button id="close" aria-label="Close">×</button></header>
   <div id="pin" hidden></div>
   <div id="board">
-  <aside hidden><div id="topic-tools"><b id="topic-count">Topics</b><button id="new-topic" class="primary">+ New topic</button></div><div id="topics"></div></aside>
+  <aside hidden><div id="topic-tools"><button id="fold" aria-controls="topics"></button><b id="topic-count">Topics</b><button id="new-topic" class="primary" title="New topic" aria-label="New topic">+<span> New topic</span></button></div><div id="topics"></div></aside>
   <main><div id="threadbar" hidden><button id="back">‹ Topics</button><button id="mobile-new">+ New topic</button><span id="thread-label"></span></div>
+  <div id="vote-bar" hidden><button id="vote-settings"></button></div>
   <div id="status" role="status"></div><div id="feed"></div>
   <footer hidden><button id="reply" hidden></button>
   <div id="faces" hidden></div>
-  <div id="composer"><button id="emoji" aria-label="Choose emoji">☺</button>
+  <div id="attachment" hidden><img id="thumb" alt="Image preview"><button id="remove-photo">Remove image ×</button></div>
+  <input id="photo-file" type="file" hidden accept="image/png,image/jpeg,image/webp">
+  <div id="composer"><button id="pick" hidden title="Insert image" aria-label="Insert image"><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8"><rect x="2" y="3" width="20" height="18" rx="4"/><circle cx="8" cy="9" r="2"/><path d="m3 18 5-5 4 4 5-6 5 6"/></svg></button><button id="emoji" aria-label="Choose emoji">☺</button>
   <textarea id="message" aria-label="Message" rows="1" maxlength="500" placeholder="Write a message…"></textarea>
   <button class="primary" id="send" aria-label="Send" title="Send"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M21 3 3 10l8 3 3 8zM11 13 21 3"/></svg></button></div>
   <div class="row"><small id="scope"></small><small id="identity"></small></div></footer>
   </main></div>
   </section>
   <dialog aria-label="Official update"><small>MYDEMPIRE · OFFICIAL UPDATE</small><h3></h3><small id="date"></small><p></p>
-  <div class="row"><button id="more">All updates</button><button class="primary" id="got">Got it</button></div><small id="notice"></small></dialog>`;
+  <div class="row"><button id="more">All updates</button><button class="primary" id="got">Got it</button></div><small id="notice"></small></dialog><dialog id="lightbox" aria-label="Shared image"><button>Close ×</button><img id="large" alt="Chat image"></dialog>
+  <dialog id="vote-dialog" aria-labelledby="vote-heading">
+    <h3 id="vote-heading"></h3><p id="vote-description"></p>
+    <output id="vote-value" for="vote-percent"></output>
+    <input type="range" min="1" max="100" step="1" id="vote-percent" aria-label="Hive vote percentage">
+    <div id="presets"></div><div class="row"><button id="vote-cancel">Cancel</button><button id="vote-submit" class="primary"></button></div>
+  </dialog>`;
   const $ = (s) => ui.querySelector(s);
   const feed = $("#feed"),
     panel = $("#panel"),
@@ -261,7 +305,11 @@
       if (changed) {
         await sync();
         if (ticket !== pollTicket) return;
-        if (!panel.hidden && tab === "chat" && root?.id !== room()?.id)
+        if (
+          !panel.hidden &&
+          tab === "chat" &&
+          (root?.id !== room()?.id || root?.local_only !== room()?.local_only)
+        )
           show("chat");
       }
       if (panel.hidden || tab !== "chat") counts = result;
@@ -440,6 +488,8 @@
     board.classList.remove("listing");
     $("aside").hidden = true;
     $("#threadbar").hidden = true;
+    $("#vote-bar").hidden = true;
+    if (voteDialog.open) voteDialog.close();
     $("#faces").hidden = true;
     const opening = panel.hidden;
     panel.hidden = false;
@@ -457,7 +507,10 @@
     const next = p || (page === "chat" ? room() : null);
     if (root?.id !== next?.id) input.value = "";
     root = next;
+    attach();
+    if (root && tab !== "chat") restoreDraft();
     status("");
+    photoObserver.disconnect();
     feed.replaceChildren();
     feed.scrollTop = 0;
     $("footer").hidden = true;
@@ -519,14 +572,158 @@
   const drafts = new Map();
   const board = $("#board"),
     topics = $("#topics");
+  const toggle = $("#fold"),
+    pref = "square-fold-" + user;
+  function fold(value) {
+    board.classList.toggle("folded", value);
+    toggle.setAttribute("aria-expanded", String(!value));
+    toggle.title = value ? "Expand topics" : "Collapse topics";
+    toggle.setAttribute("aria-label", toggle.title);
+    toggle.textContent = value ? "›" : "‹";
+  }
+  fold(false);
+  try {
+    fold(localStorage.getItem(pref) === "1");
+  } catch {}
+  toggle.onclick = () => {
+    fold(!board.classList.contains("folded"));
+    try {
+      localStorage.setItem(
+        pref,
+        board.classList.contains("folded") ? "1" : "0",
+      );
+    } catch {}
+  };
+  const file = $("#photo-file"),
+    pick = $("#pick"),
+    preview = $("#attachment");
+  let image,
+    processing = false,
+    job = 0;
+  function attach(result) {
+    job++;
+    processing = false;
+    image = result;
+    preview.hidden = !image;
+    if (image) $("#thumb").src = "data:image/jpeg;base64," + image;
+    else $("#thumb").removeAttribute("src");
+    $("#send").disabled = sending;
+  }
+  async function prepare(file) {
+    if (!file || sending || pick.hidden) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 10485760)
+      return status("Choose a JPG, PNG or WebP up to 10 MB.");
+    const ticket = ++job;
+    processing = true;
+    $("#send").disabled = true;
+    let bitmap;
+    try {
+      bitmap = await createImageBitmap(file);
+      if (ticket !== job) return;
+      const canvas = document.createElement("canvas"),
+        ctx = canvas.getContext("2d");
+      for (const size of [1200, 960, 720, 540, 360]) {
+        const ratio = Math.min(1, size / Math.max(bitmap.width, bitmap.height));
+        canvas.width = Math.max(1, Math.round(bitmap.width * ratio));
+        canvas.height = Math.max(1, Math.round(bitmap.height * ratio));
+        ctx.fillStyle = "white";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const jpeg = canvas
+          .toDataURL("image/jpeg", size > 540 ? 0.83 : 0.68)
+          .split(",")[1];
+        if (jpeg && jpeg.length <= 80000) {
+          attach(jpeg);
+          status("");
+          input.focus();
+          return;
+        }
+      }
+      throw Error();
+    } catch {
+      if (ticket === job) {
+        attach(image);
+        status("Could not prepare this image. Try a smaller file.");
+      }
+    } finally {
+      bitmap?.close();
+    }
+  }
+  pick.onclick = () => file.click();
+  file.onchange = () => {
+    prepare(file.files[0]);
+    file.value = "";
+  };
+  input.addEventListener("paste", (e) => {
+    const item = e.clipboardData?.files[0];
+    if (item && !pick.hidden) {
+      e.preventDefault();
+      prepare(item);
+    }
+  });
+  $("#remove-photo").onclick = () => {
+    if (!sending) attach();
+  };
+  const lightbox = $("#lightbox");
+  lightbox.onclick = () => lightbox.close();
+  lightbox.onclose = () => $("#large").removeAttribute("src");
+  const photoObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const btn = entry.target;
+        photoObserver.unobserve(btn);
+        if (!feed.contains(btn)) continue;
+        async function load() {
+          btn.disabled = true;
+          try {
+            const res = await fetch(
+              api + "/images/" + encodeURIComponent(btn.dataset.id) + ".jpg",
+              { signal: AbortSignal.timeout(15000) },
+            );
+            if (
+              !res.ok ||
+              !res.headers.get("content-type")?.startsWith("image/jpeg")
+            )
+              throw Error();
+            const blob = await res.blob();
+            if (!feed.contains(btn)) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+              btn.replaceChildren();
+              const img = add(btn, "img", "");
+              img.alt = "Open shared image";
+              img.src = reader.result;
+              btn.onclick = () => {
+                $("#large").src = img.src;
+                lightbox.showModal();
+              };
+            };
+            reader.readAsDataURL(blob);
+          } catch {
+            btn.textContent = "Retry image";
+            btn.onclick = load;
+          } finally {
+            btn.disabled = false;
+          }
+        }
+        load();
+      }
+    },
+    { root: feed, rootMargin: "150px" },
+  );
+  const excerpt = (m) =>
+    m.body ? (m.image ? "Photo · " : "") + m.body : "Photo";
   function saveDraft() {
     if (!root) return;
     const id = root.id + ":" + selected;
-    if (input.value) drafts.set(id, { body: input.value, reply });
+    if (input.value || image)
+      drafts.set(id, { body: input.value, reply, image });
     else drafts.delete(id);
   }
   function restoreDraft() {
     const draft = drafts.get(root.id + ":" + selected);
+    attach(draft?.image);
     input.value = draft?.body || "";
     choose(draft?.reply || null, false);
     resizeMessage();
@@ -581,6 +778,198 @@
   }
   $("#mobile-new").onclick = $("#new-topic").onclick = () => selectTopic("new");
   $("#back").onclick = () => board.classList.add("listing");
+  const voteDialog = $("#vote-dialog"),
+    percent = $("#vote-percent"),
+    voteSubmit = $("#vote-submit");
+  const pendingVotes = new Set(),
+    confirmedVotes = new Map();
+  let voteTarget,
+    preferenceRevision = 0;
+  const hiveKey = (p) => (p.publisher || p.author) + "/" + p.permlink;
+  function hasVote(p, info) {
+    const key = hiveKey(p);
+    if (info?.voted) confirmedVotes.delete(key);
+    return info?.voted || Date.now() < (confirmedVotes.get(key) || 0);
+  }
+  function updateVotes() {
+    for (const el of ui.querySelectorAll(".hive-vote")) {
+      const { post, weekly, info } = el.voteData;
+      const pending = pendingVotes.has(hiveKey(post)),
+        voted = hasVote(post, info);
+      const weight = currentData?.commentPercent;
+      const author = post.publisher || post.author;
+      const count = info
+        ? " · " + (info.count + Number(voted && !info.voted)) + " ↑"
+        : "";
+      el.textContent =
+        (pending
+          ? "Waiting…"
+          : voted
+            ? "✓ Voted"
+            : weekly
+              ? "▲ Vote weekly post"
+              : "▲ Vote" + (weight ? " " + weight + "%" : "")) +
+        count +
+        " · @" +
+        author;
+      el.disabled = pending || voted || !writable;
+      el.title =
+        (weekly ? "Weekly post" : "Comment") + " on Hive by @" + author;
+    }
+    $("#vote-settings").textContent =
+      "Comment vote" +
+      (currentData?.commentPercent
+        ? " " + currentData.commentPercent + "%"
+        : "") +
+      " ▾";
+  }
+  function voteButton(container, post, weekly, info) {
+    const el = add(container, "button", "", () => {
+      if (weekly || !currentData.commentPercent) openVote(el.voteData);
+      else return cast(el.voteData, currentData.commentPercent);
+    });
+    el.className = "hive-vote";
+    el.voteData = { post, weekly, info, roomId: root.id };
+  }
+  async function cast(target, weight) {
+    const { post, roomId, info } = target;
+    const key = hiveKey(post);
+    if (pendingVotes.has(key) || hasVote(post, info)) return;
+    if (
+      !writable ||
+      root?.id !== roomId ||
+      !Number.isInteger(weight) ||
+      weight < 1 ||
+      weight > 100
+    )
+      throw Error("Reopen the conversation to vote.");
+    if (!window.hive_keychain?.requestVote)
+      throw Error("Open Hive Keychain to vote.");
+    pendingVotes.add(key);
+    updateVotes();
+    try {
+      await new Promise((resolve, reject) => {
+        window.hive_keychain.requestVote(
+          user,
+          post.permlink,
+          post.publisher || post.author,
+          weight * 100,
+          (result) => {
+            if (result?.success) resolve();
+            else
+              reject(Error("Vote not confirmed. Check Hive before retrying."));
+          },
+        );
+      });
+      confirmedVotes.set(key, Date.now() + 90000);
+      if (root?.id === roomId)
+        status("Hive vote confirmed at " + weight + "%.");
+    } finally {
+      pendingVotes.delete(key);
+      updateVotes();
+    }
+  }
+  function openVote(target) {
+    voteTarget = target;
+    const weekly = target?.weekly;
+    $("#vote-heading").textContent = weekly
+      ? "Upvote weekly post"
+      : "Comment vote weight";
+    $("#vote-description").textContent =
+      (target
+        ? "Vote as @" +
+          user +
+          " on " +
+          (weekly ? "the post" : "a comment") +
+          " by @" +
+          (target.post.publisher || target.post.author) +
+          ". "
+        : "") +
+      (weekly
+        ? "This choice applies only to this post."
+        : "Save this percentage for future comment votes. Relayed comments belong to the Hive publisher shown on the button.") +
+      " Hive votes use voting mana.";
+    percent.value = weekly ? 50 : currentData.commentPercent || 10;
+    percent.oninput();
+    voteSubmit.textContent = weekly
+      ? "Vote with Keychain"
+      : target
+        ? "Save & vote"
+        : "Save default";
+    voteDialog.showModal();
+  }
+  percent.oninput = () => ($("#vote-value").textContent = percent.value + "%");
+  $("#vote-settings").onclick = () => openVote(null);
+  $("#vote-cancel").onclick = () => voteDialog.close();
+  for (const n of [1, 5, 10, 25, 50, 75, 100])
+    add($("#presets"), "button", n + "%", () => {
+      percent.value = n;
+      percent.oninput();
+    });
+  voteSubmit.onclick = () =>
+    run(async () => {
+      const target = voteTarget,
+        weight = Number(percent.value);
+      voteDialog.close();
+      if (!target?.weekly) {
+        const saved = await request("/vote-settings", { percent: weight });
+        preferenceRevision++;
+        currentData.commentPercent = saved.percent;
+        signature = "";
+        updateVotes();
+        if (!target) status("Comment vote saved at " + weight + "%.");
+      }
+      if (target) await cast(target, weight);
+    });
+  const reacting = new Set();
+  let heartRevision = 0;
+  function paintHeart(el, m) {
+    el.setAttribute("aria-pressed", String(m.liked));
+    el.lastChild.textContent = m.likes;
+    if (el.tagName === "BUTTON") {
+      el.title = m.liked ? "Remove like" : "Like in Empire Square";
+      el.setAttribute("aria-label", el.title + " · " + m.likes);
+      el.disabled = !writable || reacting.has(messageKey(m));
+    }
+  }
+  function heart(container, m, interactive) {
+    if (!Number.isInteger(m.likes)) return;
+    const target = messageKey(m);
+    const el = add(container, interactive ? "button" : "span", "");
+    el.className = "heart";
+    el.dataset.message = target;
+    el.innerHTML =
+      '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21 3.6 12.5C-2 6.5 6-1 12 5.5 18-1 26 6.5 20.4 12.5Z"/></svg><span></span>';
+    paintHeart(el, m);
+    if (!interactive) return;
+    el.onclick = () =>
+      run(async () => {
+        if (!writable || reacting.has(target)) return;
+        const id = root.id;
+        reacting.add(target);
+        el.disabled = true;
+        try {
+          const result = await request("/heart/" + id, {
+            target,
+            liked: !m.liked,
+          });
+          if (root?.id !== id) return;
+          heartRevision++;
+          const item = currentData.items.find((x) => messageKey(x) === target);
+          if (item) {
+            item.likes = result.likes;
+            item.liked = result.liked;
+          }
+          signature = "";
+        } finally {
+          reacting.delete(target);
+          const item = currentData?.items.find((x) => messageKey(x) === target);
+          if (item)
+            for (const node of ui.querySelectorAll(".heart"))
+              if (node.dataset.message === target) paintHeart(node, item);
+        }
+      });
+  }
   function drawList() {
     const prev = topics.scrollTop;
     topics.replaceChildren();
@@ -593,11 +982,13 @@
       const btn = add(topics, "button", "", () => selectTopic(t.id));
       btn.className = "topic";
       btn.setAttribute("aria-pressed", String(selected === t.id));
+      btn.title = "@" + t.m.author + " · " + excerpt(t.m).slice(0, 120);
+      btn.setAttribute("aria-label", btn.title);
       avatar(btn, t.m.author);
       const copy = add(btn, "span", "");
       copy.className = "topic-copy";
       byline(copy, t.m);
-      add(copy, "span", t.m.body).className = "preview";
+      add(copy, "span", excerpt(t.m)).className = "preview";
       const n = t.rows.length - 1;
       add(
         copy,
@@ -607,12 +998,19 @@
           (n === 1 ? " reply" : " replies") +
           (t.direct ? "  ·  Replied to you" : ""),
       ).className = "meta";
+      if (t.m.vote) add(copy.lastChild, "span", "▲ " + t.m.vote.count);
+      else if (t.m.local && !t.m.publisher) heart(copy.lastChild, t.m, false);
     }
-    if (threads.length > limit)
-      add(topics, "button", "Earlier conversations", () => {
+    if (threads.length > limit) {
+      const earlier = add(topics, "button", "", () => {
         limit += 30;
         drawList();
       });
+      earlier.id = "earlier";
+      earlier.title = "Earlier conversations";
+      earlier.setAttribute("aria-label", earlier.title);
+      add(earlier, "span", earlier.title);
+    }
     topics.scrollTop = prev;
   }
   function renderDiscussion(changed = false) {
@@ -621,7 +1019,13 @@
     const split = tab === "chat";
     const t = threads.find((t) => t.id === selected);
     topic = split ? t?.m : null;
+    photoObserver.disconnect();
     feed.replaceChildren();
+    const bar = $("#vote-bar");
+    bar.querySelector(".hive-vote")?.remove();
+    bar.hidden = !split || currentData.commentPercent === undefined;
+    if (split && !root.local_only)
+      voteButton(bar, root, true, currentData.weeklyVote);
     if (split) {
       drawList();
       $("#thread-label").textContent = topic
@@ -668,16 +1072,28 @@
           const quote = add(
             content,
             "div",
-            "@" + parent.author + "  " + parent.body,
+            "@" + parent.author + "  " + excerpt(parent),
           );
           quote.className = "quote";
           quote.title = parent.body;
         } else if (m.parent_key)
           add(content, "small", "Original message unavailable");
         byline(content, m);
-        textBody(content, m.body);
+        if (m.body) textBody(content, m.body);
+        if (m.image && m.local) {
+          const btn = add(content, "button", "Loading image…");
+          btn.className = "photo";
+          btn.dataset.id = m.permlink;
+          photoObserver.observe(btn);
+        }
         const actions = add(content, "div", "");
         actions.className = "actions";
+        if (m.local && !m.publisher) heart(actions, m, true);
+        else if (
+          (!m.local || m.sent) &&
+          currentData.commentPercent !== undefined
+        )
+          voteButton(actions, m, false, m.vote);
         if (writable) add(actions, "button", "Reply", () => choose(m));
         if (m.local && m.publisher && !m.sent)
           add(actions, "small", "Waiting for Hive");
@@ -691,6 +1107,7 @@
         }
       }
     }
+    updateVotes();
     if (!split && !threads.length) add(feed, "p", "No replies yet.");
     if (focus) {
       focus.scrollIntoView({ block: "nearest" });
@@ -772,7 +1189,21 @@
     const v = version;
     polling = v;
     try {
+      const revision = heartRevision,
+        preference = preferenceRevision;
       const data = await request("/thread/" + root.id);
+      if (preference !== preferenceRevision)
+        data.commentPercent = currentData.commentPercent;
+      if (revision !== heartRevision && currentData) {
+        const byId = new Map(currentData.items.map((m) => [messageKey(m), m]));
+        for (const m of data.items) {
+          const previous = byId.get(messageKey(m));
+          if (previous) {
+            m.likes = previous.likes;
+            m.liked = previous.liked;
+          }
+        }
+      }
       if (v !== version || document.hidden) return;
       if (
         $("#status").textContent.startsWith("Loading") ||
@@ -783,6 +1214,7 @@
         data.muted ||
         data.closed ||
         Boolean(root.monday && root.monday !== state.week);
+      pick.hidden = !data.images;
       if (data.muted) status("Your chat access is muted.");
       if (data.closed) status("Archived discussion");
       if (input.value.trim() && publisher !== (data.publisher || null)) {
@@ -865,12 +1297,23 @@
   $("#send").onclick = () =>
     run(async () => {
       const body = input.value.trim();
-      if (sending || !body || !root || $("footer").hidden) return;
+      if (
+        sending ||
+        processing ||
+        (!body && !image) ||
+        !root ||
+        $("footer").hidden
+      )
+        return;
+      if (image && pick.hidden)
+        return status(
+          "Image uploads are unavailable. Remove the image or try later.",
+        );
       const parent = reply || topic ? messageKey(reply || topic) : null;
       const v = version,
         relay = destination();
       if (relay && !confirmRelay(relay)) return;
-      const fingerprint = JSON.stringify([root.id, parent, body, relay]);
+      const fingerprint = JSON.stringify([root.id, parent, body, relay, image]);
       if (lastAttempt?.fingerprint !== fingerprint)
         lastAttempt = { fingerprint, token: unique() };
       sending = true;
@@ -879,6 +1322,7 @@
       try {
         const result = await request("/thread/" + root.id, {
           body,
+          image,
           parent,
           relay,
           token: lastAttempt.token,
@@ -888,6 +1332,7 @@
         if (v === version) {
           status("");
           drafts.delete(root.id + ":" + selected);
+          attach();
           input.value = "";
           resizeMessage();
           choose(null);
@@ -1042,7 +1487,11 @@
       show("chat");
       const v = version;
       await sync();
-      if (v === version && root?.id !== room()?.id) show("chat");
+      if (
+        v === version &&
+        (root?.id !== room()?.id || root?.local_only !== room()?.local_only)
+      )
+        show("chat");
     });
   function close() {
     saveDraft();
@@ -1080,7 +1529,9 @@
             if (
               !panel.hidden &&
               tab === "chat" &&
-              (previous !== state.week || (!root && room()))
+              (previous !== state.week ||
+                root?.id !== room()?.id ||
+                root?.local_only !== room()?.local_only)
             )
               show("chat");
           });

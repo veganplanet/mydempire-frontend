@@ -6,7 +6,7 @@
   const user = window.MDEAuth ? window.MDEAuth.getUsername() : "";
   if (user) {
     const square = document.createElement("script");
-    square.src = "js/empire-square.js?v=20261220-square-topics";
+    square.src = "js/empire-square.js?v=20261220-square-votes";
     document.head.appendChild(square);
   }
   const params = new URLSearchParams(window.location.search);
