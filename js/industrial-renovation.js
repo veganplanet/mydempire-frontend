@@ -36,11 +36,11 @@
     #renovation-panel .ir-head button:hover {background:#ffffff27}
     #renovation-panel .ir-note {padding:0 20px;margin:12px 0}
     #renovation-panel .ir-note:empty {display:none}
-    .ir-stats {display:grid;grid-template-columns:1.4fr 1fr 1fr;padding:16px 0;background:#f4f8fd;border-bottom:1px solid #e3ebf4}
+    .ir-stats {display:grid;grid-template-columns:repeat(3,minmax(0,1fr));row-gap:14px;padding:16px 0;background:#f4f8fd;border-bottom:1px solid #e3ebf4}
     .ir-stats div {padding:0 20px;display:grid;gap:3px;font-size:13px;color:#465e77}
     .ir-stats div+div {border-left:1px solid #d6e1ef}
     .ir-stats b {font-size:20px;color:#153456;line-height:1.2;overflow-wrap:anywhere}
-    .ir-stats div:first-child b {color:#08745f}
+    .ir-stats div:nth-child(5) b {color:#08745f}
     .ir-stats .ir-danger b {color:#b42318}
     .ir-schedule summary {cursor:pointer;font-size:14px;font-weight:700;padding:14px 20px;color:#174b87}
     .ir-schedule summary:hover {background:#f6faff}
@@ -58,7 +58,22 @@
     .ir-chip.ir-late {background:#fee8e7;color:#ac231b}
     .ir-actions {padding:14px 20px;background:#f4f8fd;font-size:13px;border-top:1px solid #d6e1ef}
     #renovation-panel .ir-actions button:first-child {background:white;color:#174b87;border:1px solid #bacce1;box-shadow:none}
+    #renovation-shortcut[data-state="late"]:not([hidden]) {background:#fff1ee;border-color:#efb3ab;color:#94241b}
+    #renovation-shortcut[data-state="ready"]:not([hidden]) {background:#fff7df;border-color:#e9c572;color:#754409}
+    .ir-tools,.ir-pager {display:flex;gap:8px;flex-wrap:wrap;padding:4px 20px}
+    #renovation-panel .ir-tools :is(select,input,button),#renovation-panel .ir-pager button {border:1px solid #becde1;background:white;color:#184272;border-radius:9px;box-shadow:none;padding:9px 11px;min-width:0;width:auto;margin:0;font-size:13px;cursor:pointer}
+    #renovation-panel .ir-tools input {flex:1 1 130px;cursor:text}
+    #renovation-panel .ir-tools button {flex:1 0 auto}
+    #renovation-panel :is(.ir-tools,.ir-pager) button:disabled {opacity:.5;cursor:default}
+    #renovation-panel .ir-tools button:hover:enabled {background:#eaf3ff}
+    .ir-pager {font-size:13px;background:#f5f8fe}
+    .ir-warning:not(:empty) {color:#962b18;background:#fff1e8;font-size:14px;padding:10px 20px}
+    #renovation-panel .ir-actions button:disabled {opacity:.55}
     @container (max-width:680px) {
+      .ir-stats {grid-template-columns:repeat(2,minmax(0,1fr))}
+      .ir-tools,.ir-pager {padding-inline:12px}
+      .ir-pager span {order:-1;width:100%;text-align:center}
+      #renovation-panel .ir-tools input {flex-basis:100%}
       #renovation-panel .ir-list {max-height:322px}
       .ir-head::before {display:none}
       #renovation-panel .ir-head {padding:14px;gap:6px}
@@ -133,14 +148,26 @@
       message.textContent=[receipt,err.message].filter(Boolean).join(" ");
     } finally { reload.disabled=false; }
   }
+  let hasPicks=()=>false;
   function player(data) {
     const available=Math.round(Number(data.allowance)*1000);
-    const eligible=data.factories.filter(f=>f.canRenovate);
+    const hasBalance=data.empBalance!=null&&Number.isFinite(Number(data.empBalance));
+    const balance=hasBalance?Math.max(0,Math.round(Number(data.empBalance)*1000)):Infinity;
+    const eligible=data.factories.filter(f=>f.canRenovate).sort((a,b)=>
+      Number(b.blocked)-Number(a.blocked)||a.remaining-b.remaining||a.id-b.id);
     const overdue=data.factories.filter(f=>f.blocked).length;
+    const upcoming=f=>!f.blocked&&!f.canRenovate&&f.remaining>0&&f.remaining<=14;
+    const soonCount=data.factories.filter(upcoming).length;
+    const ready=eligible.filter(f=>!f.blocked).length;
+    const net=Math.max(0,eligible.reduce((sum,f)=>sum+f.cost*1000,0)-available);
     if (shortcut) {
-      summaryText.textContent=money(data.allowance)+" EMP allowance · "+(overdue
-        ? overdue+" overdue" : eligible.length ? eligible.length+" eligible" : data.factories.length
-        ? "Next due in "+data.factories[0].remaining+" active day"+(data.factories[0].remaining===1?"":"s") : "No completed factories");
+      const reminders=[];
+      if(overdue) reminders.push(overdue+" overdue · production paused");
+      if(ready) reminders.push(ready+" due within "+data.earlyDays+" active days");
+      if(eligible.length) reminders.push(money(net/1000)+" EMP after allowance");
+      else reminders.push(data.factories.length?"Next due in "+data.factories[0].remaining+" active days":"No completed factories");
+      summaryText.textContent=reminders.join(" · ");
+      shortcut.setAttribute("data-state",overdue?"late":ready?"ready":"normal");
       shortcut.hidden=false;
     }
     timing.textContent=overdue ? "Production paused at overdue factories" :
@@ -151,10 +178,15 @@
       cell.append(element("span",label),element("b",value));
       stats.append(cell);
     }
-    metric("Allowance",money(data.allowance)+" EMP");
+    metric("Factories",data.factories.length);
     metric("Eligible",eligible.length);
     metric("Overdue",overdue,overdue?"ir-danger":"");
+    metric("Upcoming · 14 days",soonCount);
+    metric("Allowance",money(data.allowance)+" EMP");
+    metric("Net for all eligible",money(net/1000)+" EMP");
     body.append(stats);
+    body.append(element("div",(hasBalance?"Balance · "+money(balance/1000)+" EMP":"Balance unavailable · Refresh to use budget tools")+
+      " · Eligible includes overdue. Upcoming excludes eligible factories.","ir-note"));
     if (data.next_expiry) body.append(element("div","Next allowance expiry · "+new Date(data.next_expiry).toLocaleString(),"ir-note"));
     if (!data.factories.length) {body.append(element("p","No completed standard factories yet.","ir-note"));return;}
     body.append(element("p",`Renovate in the last ${data.earlyDays} active days to keep production running. Weekly maintenance is separate.`+
@@ -164,33 +196,135 @@
     schedule.append(element("summary","Factory schedule ("+data.factories.length+")"));
     const list=element("div",null,"ir-list");
     const selected=new Map();
-    const checks=[];
+    hasPicks=()=>selected.size>0;
     const summary=element("strong");
+    summary.setAttribute("aria-live","polite");
     const pay=button("Renovate selected",submit);
-    const all=button("Select eligible",()=>{
-      const select=selected.size!==eligible.length;
-      for (const input of checks) {input.checked=select;input.onchange();}
-    });
-    let maxMilli=0;
+    const warning=element("div",null,"ir-warning");
+    warning.setAttribute("role","status");
+    const filters=element("div",null,"ir-tools");
+    function menu(label,options) {
+      const control=element("select");
+      control.setAttribute("aria-label",label);
+      for (const [key,name] of options) {
+        const opt=element("option",name);
+        opt.value=key;
+        control.append(opt);
+      }
+      control.value="";
+      control.onchange=resetPage;
+      return control;
+    }
+    const state=menu("Renovation status",[["","All factories"],["late","Overdue"],["ready","Eligible now"],
+      ["soon","Upcoming · 14 days"],["selected","Selected only"]]);
+    const tier=menu("Blueprint tier",[["","All tiers"],...[1,2,3,4,5].map(n=>[String(n),"B"+n])]);
+    const search=element("input");
+    search.type="search";
+    search.value="";
+    search.placeholder="Factory ID, land ID or name";
+    search.setAttribute("aria-label",search.placeholder);
+    search.oninput=resetPage;
+    filters.append(state,tier,search);
+    schedule.append(filters);
+    const bulk=element("div",null,"ir-tools");
+    const all=button("Select eligible",()=>choose("all"));
+    const late=button("Overdue only",()=>choose("late"));
+    const affordable=button("Fit balance",()=>choose("fit"));
+    const budget=element("input");
+    budget.type="text";
+    budget.inputMode="decimal";
+    budget.placeholder="EMP budget";
+    budget.value="";
+    budget.setAttribute("aria-label","Maximum EMP to pay after allowance");
+    budget.oninput=()=>update();
+    const apply=button("Fit budget",()=>choose("fit"));
+    const clear=button("Clear selection",()=>{selected.clear();renderPage();});
+    const hint=element("div","Quick selections replace your picks across all matching pages. Fit options prioritise overdue factories, then the nearest deadlines. Your budget caps EMP after allowance. Leave it blank to use Fit balance.","ir-note");
+    const tools=element("div",null,"ir-tools");
+    tools.append(budget,apply,clear);
+    bulk.append(all,late,affordable);
+    if (eligible.length) schedule.append(bulk,tools,hint);
+    let page=0,maxMilli=0;
+    const size=20;
+    const pager=element("div",null,"ir-line ir-pager");
+    const prev=button("Previous",()=>{page--;renderPage();});
+    const next=button("Next",()=>{page++;renderPage();});
+    const count=element("span");
+    pager.append(prev,count,next);
+    const matches=f=>{
+      const term=search.value.trim().toLowerCase().replace(/^#/,"");
+      return (!tier.value||String(f.tier)===tier.value) &&
+        (!term||String(f.id)===term||String(f.land)===term||String(f.name).toLowerCase().includes(term)) &&
+        (!state.value||({late:f.blocked,ready:f.canRenovate,soon:upcoming(f),selected:selected.has(f.id)})[state.value]);
+    };
+    function resetPage(){page=0;renderPage();}
+    function cap(){
+      const raw=budget.value.trim().replace(",",".");
+      if (!raw) return Infinity;
+      if (!/^\d+(\.\d{1,3})?$/.test(raw)) return NaN;
+      const value=Math.round(Number(raw)*1000);
+      return Number.isSafeInteger(value)?value:NaN;
+    }
+    function choose(mode) {
+      const picks=eligible.filter(f=>matches(f)&&(mode!=="late"||f.blocked));
+      let left=mode==="fit"?available+Math.min(balance,cap()):Infinity;
+      if (!picks.length||Number.isNaN(left)) return;
+      selected.clear();
+      for (const f of picks) {
+        if (f.cost*1000>left) continue;
+        selected.set(f.id,f.cost);
+        left-=f.cost*1000;
+      }
+      resetPage();
+      if (!selected.size) warning.textContent="No matching factory fits this amount, including allowance.";
+    }
     function update() {
       const total=[...selected.values()].reduce((a,b)=>a+b,0)*1000;
       maxMilli=Math.max(0,total-available);
+      const limit=cap();
+      const invalid=Number.isNaN(limit);
+      affordable.disabled=all.disabled||!hasBalance||limit!==Infinity;
+      apply.disabled=invalid||limit===Infinity||!hasBalance||!eligible.some(matches);
+      clear.disabled=!selected.size;
+      warning.textContent=invalid?"Enter a non-negative EMP budget with up to three decimal places.":
+        selected.size>1000?"Select up to 1,000 factories per payment.":
+        maxMilli>limit?"Over budget. Use Fit budget or reduce your selection.":
+        maxMilli>balance?"Insufficient EMP. Use Fit balance or reduce your selection.":"";
       summary.textContent=!selected.size ? "Select factories to see your EMP cost." : `${selected.size} selected · ${money(total/1000)} EMP cost · ${money((total-maxMilli)/1000)} allowance · Pay ${money(maxMilli/1000)} EMP`;
-      all.textContent=selected.size===eligible.length?"Clear selection":"Select eligible";
-      pay.disabled=!selected.size;
+      pay.disabled=!selected.size||!!warning.textContent;
       pay.textContent=!selected.size ? "Renovate selected" : maxMilli>0
         ? "Review payment · "+money(maxMilli/1000)+" EMP" : "Review renovation · 0 EMP";
     }
-    for (const f of data.factories) {
+    function renderPage(){
+      const rows=data.factories.filter(matches);
+      const pages=Math.max(1,Math.ceil(rows.length/size));
+      page=Math.max(0,Math.min(page,pages-1));
+      count.textContent=rows.length+" factories · Page "+(page+1)+" of "+pages;
+      prev.disabled=page===0;
+      next.disabled=page+1>=pages;
+      all.disabled=!rows.some(f=>f.canRenovate);
+      late.disabled=!rows.some(f=>f.canRenovate&&f.blocked);
+
+      list.replaceChildren();
+      if (!rows.length) list.append(element("p","No matching factories.","ir-note"));
+      for (const f of rows.slice(page*size,(page+1)*size)) addRow(f);
+      list.scrollTop=0;
+      update();
+    }
+    function addRow(f) {
       const row=element("label",null,"ir-row");
       const input=element("input");
       input.type="checkbox";
-      input.disabled=!f.canRenovate;
-      if (f.canRenovate) checks.push(input);
-      input.onchange=()=>{if(input.checked)selected.set(f.id,f.cost);else selected.delete(f.id);update();};
+      input.checked=selected.has(f.id);
+      input.onchange=()=>{
+        if(input.checked) selected.set(f.id,f.cost);
+        else selected.delete(f.id);
+        if(state.value==="selected") renderPage();
+        else update();
+      };
       const name=element("span",null,"ir-name");
       const title=element("span",f.name);
-      title.append(element("small",`#${f.id} · Land ${f.land}`));
+      title.append(element("small",`#${f.id} · Land ${f.land}`+(f.tier?" · B"+f.tier:"")));
       if (f.canRenovate) name.append(input);
       name.append(title);
       const soon=f.remaining<=data.noticeDays;
@@ -200,7 +334,8 @@
       row.append(name,chip,element("strong",money(f.cost)+" EMP"));
       list.append(row);
     }
-    schedule.append(list);
+    schedule.append(pager,list);
+    renderPage();
     body.append(schedule);
     const actions=element("div",null,"ir-line ir-actions");
     if (!eligible.length) {
@@ -216,14 +351,15 @@
       body.append(actions);
       return;
     }
-    actions.append(all,summary,pay);
+    actions.append(summary,pay);
+    schedule.append(warning);
     schedule.append(actions);
     update();
     async function submit() {
-      if (!selected.size || !confirm(summary.textContent+"\nRenovate these factories now?")) return;
+      if (pay.disabled || !selected.size || !confirm(summary.textContent+"\nRenovate these factories now?")) return;
       const payload={username:owner,factoryIds:[...selected.keys()],revision:data.revision,maxMilli,requestKey:crypto.randomUUID()};
       reload.disabled=all.disabled=pay.disabled=true;
-      for (const check of checks) check.disabled=true;
+      schedule.inert=true;
       message.textContent="Processing…";
       let result;
       try {
@@ -303,7 +439,7 @@
     if (shortcut) {
       shortcut.onclick=open;
       document.addEventListener("mde:lands-open",()=>{
-        if (!reload.disabled && !body.querySelector("input:checked")) load();
+        if (!reload.disabled && !hasPicks()) load();
       });
     }
     load().then(()=>{
