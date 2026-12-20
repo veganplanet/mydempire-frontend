@@ -20,21 +20,25 @@ with sync_playwright() as pw:
         page.on("pageerror",lambda err: errors.append(str(err)))
         page.set_default_timeout(3000)
         page.add_init_script("""window.MDEAuth={getUsername:()=>'%s'};
-          window.hive_keychain={requestBroadcast:(u,ops,key,done)=>{
+          window.votes=[];
+          window.hive_keychain={requestVote:(u,permlink,author,weight,done)=>{
+            window.votes.push({u,permlink,author,weight});done({success:!window.rejectVote});
+          },requestBroadcast:(u,ops,key,done)=>{
             window.signed={u,ops,key};done({success:true});
           }}""" % user)
         page.add_init_script("""const originalInterval=window.setInterval.bind(window);
             window.setInterval=(fn,ms)=>{if(ms===6000)window.refreshChat=fn;if(ms===30000)window.pollSquare=fn;return originalInterval(fn,ms)}""")
         posts = [post,dict(room,local_only=True)]
-        messages=[reply,dict(reply,author="carol",permlink="second",body="Second message")]
+        messages=[dict(reply,local=True),dict(reply,local=True,author="carol",permlink="second",body="Second message")]
         post['seen']=admin
         if not admin:
             posts.append(dict(post,id=4,popup=False,seen=False,title='Other news'))
-            messages[0]=dict(reply,unread=True,parent_key='bob/my-post',reply='bob')
+            messages[0]=dict(reply,local=True,unread=True,parent_key='bob/my-post',reply='bob')
             messages[1]['unread']=True
         publisher=None
         receipts=[]
         photos={}
+        setting={}
         def handler(route):
             url=route.request.url
             if url.endswith('.html'):
@@ -60,6 +64,9 @@ with sync_playwright() as pw:
                 result=dict(ok=True)
             if url.endswith('/seen'):
                 post['seen']=True
+            if url.endswith('/vote-settings'):
+                setting.update(route.request.post_data_json)
+                result=setting
             if '/heart/' in url:
                 data=route.request.post_data_json
                 m=next(m for m in messages if m["author"]+"/"+m["permlink"]==data["target"])
@@ -80,7 +87,7 @@ with sync_playwright() as pw:
                     for m in messages:
                         m.setdefault('likes',0)
                         m.setdefault('liked',False)
-                    result=dict(items=messages,images=True,muted=False,publisher=publisher)
+                    result=dict(items=messages,commentPercent=setting.get("percent"),images=True,muted=False,publisher=publisher)
             if url.endswith('/register'):
                 data=route.request.post_data_json
                 if data['permlink']==room['permlink']:
@@ -129,6 +136,13 @@ with sync_playwright() as pw:
             assert page.evaluate('signed.ops[0][1].parent_author')==''
             assert page.evaluate('signed.ops[0][1].parent_permlink')=='hive-194283'
             assert page.evaluate('signed.u')=='mydempire'
+            find('#chat').click()
+            find('#vote-bar .hive-vote').click()
+            find('#presets').get_by_text('75%',exact=True).click()
+            find('#vote-submit').click()
+            assert page.evaluate('votes')==[dict(u=user,permlink=room['permlink'],author=room['author'],weight=7500)]
+            assert not setting
+            assert find('#vote-bar .hive-vote').is_disabled()
         else:
             assert find('#manage').is_hidden()
             find('.for-you').wait_for()
@@ -242,10 +256,34 @@ with sync_playwright() as pw:
             send_public('First public message')
             send_public('Another message')
             assert len(prompts)==2
+            assert not find('#vote-bar .hive-vote').count()
+            assert page.evaluate("votes")==[]
+            vote=find('#feed .hive-vote').first
+            assert '@mydempire-admin' in vote.inner_text()
+            vote.click()
+            find('#presets').get_by_text('25%',exact=True).click()
+            find('#vote-submit').click()
+            page.wait_for_function("votes.length===1")
+            assert page.evaluate('votes[0]')==dict(u=user,permlink=messages[-1]['permlink'],author=publisher,weight=2500)
+            assert setting['percent']==25
             page.evaluate("sessionStorage.clear()")
             page.reload()
             find('#open').click()
             send_public('After reopening')
+            assert '25%' in vote.inner_text()
+            page.evaluate('window.rejectVote=true')
+            vote.click()
+            find('#status').get_by_text('Vote not confirmed',exact=False).wait_for()
+            assert vote.is_enabled()
+            page.evaluate('window.rejectVote=false')
+            vote.click()
+            assert page.evaluate("votes.at(-1).weight")==2500
+            assert vote.is_disabled()
+            find('#vote-settings').click()
+            find('#presets').get_by_text('5%',exact=True).click()
+            find('#vote-submit').click()
+            find('#vote-settings').get_by_text('5%',exact=False).wait_for()
+            assert page.evaluate('votes.length')==2
             assert len(prompts)==2
             assert 'permanent' in find('#scope').inner_text()
             publisher="other-publisher"
@@ -255,6 +293,16 @@ with sync_playwright() as pw:
             page.get_by_text('Public & permanent on Hive via @other-publisher',exact=False).wait_for()
             send_public('New publisher')
             assert len(prompts)==3 and '@other-publisher' in prompts[-1]
+            messages.append(dict(reply,permlink='native',body='From Hive',vote=dict(count=3,voted=False)))
+            messages.append(dict(reply,local=True,publisher=publisher,sent=False,permlink='pending',body='Sending'))
+            page.evaluate('window.refreshChat()')
+            find('#back').click()
+            find('#topics').get_by_text('Sending',exact=True).click()
+            assert not find('#feed .hive-vote').count()
+            find('#back').click()
+            find('#topics').get_by_text('From Hive',exact=True).click()
+            vote.click()
+            assert page.evaluate('votes.at(-1)')==dict(u=user,permlink='native',author='alice',weight=500)
         assert find('#panel').evaluate('(p)=>p.scrollWidth<=p.clientWidth')
         find("#chat").click()
         find("#threadbar").wait_for()
