@@ -493,7 +493,7 @@
         border-radius: 12px;
         margin-bottom: 14px;
       }
-      #admin-jump { width: min(100%, 360px); }
+      #admin-jump { width: min(30%, 320px); }
       .admin-tab-panel > .section { overflow-x: auto; }
       @media (max-width: 1040px) {
         body { padding: 10px; }
@@ -504,8 +504,23 @@
         .admin-context { top: 50px; padding: 7px; }
         #admin-current { display: none; }
         #admin-jump { width: 100%; }
-        .admin-context:has(#admin-jump[hidden]) { display: none; }
-        .admin-tab-panel { overflow-x: auto; }
+
+        .control-search { position:relative; flex:1 1 220px; min-width:0; }
+      #admin-find { font-size:16px; background:white; margin:0; padding-left:14px; }
+      #admin-results:empty { display:none }
+      #admin-results { position:absolute; top:calc(100% + 6px); left:0; width:100%;
+        background:white;color:#334155;border:1px solid #cbd5e1;border-radius:12px;padding:6px;box-sizing:border-box;
+        max-height:min(46dvh,390px);overflow-y:auto;overscroll-behavior:contain;box-shadow:0 12px 32px #172e5230;z-index:10; }
+      #admin-results button { display:block;text-align:left;width:100%;padding:9px 12px;color:#172e52;background:white;
+        border:0;border-radius:8px;white-space:normal;font-weight:650;margin:0; }
+      #admin-results button:hover,#admin-results button:focus { background:#eaf2ff; }
+      .gift-buttons {display:flex;gap:10px;flex-wrap:wrap;margin:15px 0;}
+      #gift-winners li {padding:8px 0;border-bottom:1px solid #e2e8f0;}
+      @media(max-width:1040px){
+        .control-search {flex:1 1 100%}
+        .admin-navigation.expanded{max-height:80dvh}
+      }
+      .admin-tab-panel { overflow-x: auto; }
       }
       .admin-nav-row { display: flex; align-items: stretch; }
       .admin-nav-row .admin-tab-btn { flex: 1; padding-right: 4px; }
@@ -599,8 +614,6 @@
         <nav class="admin-navigation" aria-label="Administration">
           <button type="button" id="admin-menu-toggle" aria-expanded="false" aria-controls="admin-directory">☰ Menu</button>
           <div id="admin-directory">
-            <input id="admin-find" type="search" placeholder="Search controls…" aria-label="Search all admin controls" autocomplete="off">
-            <div id="admin-results" aria-live="polite"></div>
             <div class="admin-tabbar">
               <h3>Administration</h3>
               <button class="admin-tab-btn" type="button" data-admin-tab="overview">Overview</button>
@@ -616,6 +629,7 @@
               <button class="admin-tab-btn" type="button" data-admin-tab="goods">Goods &amp; redemption</button>
               <button class="admin-tab-btn" type="button" data-admin-tab="blueprint-overhaul">Blueprint overhaul</button>
               <h3>Events &amp; activity</h3>
+              <button class="admin-tab-btn" type="button" data-admin-tab="gifts">Imperial Gift Drop</button>
               <button class="admin-tab-btn" type="button" data-admin-tab="activity-wheel">League &amp; activity wheel</button>
               <button class="admin-tab-btn" type="button" data-admin-tab="seasons">Seasons &amp; referrals</button>
               <button class="admin-tab-btn" type="button" data-admin-tab="trade-fair">Trade Fair</button>
@@ -626,6 +640,10 @@
         </nav>
         <main style="min-width:0">
           <div class="admin-context">
+            <div class="control-search">
+            <input id="admin-find" type="search" placeholder="Search all controls…" aria-controls="admin-results" aria-label="Search all admin controls" autocomplete="off">
+            <div id="admin-results" aria-live="polite"></div>
+            </div>
             <strong id="admin-current"></strong>
             <select id="admin-jump" aria-label="Jump to a control in this section" hidden></select>
           </div>
@@ -2380,6 +2398,20 @@ forkyishere,529"
       <!-- 🎡 ACTIVITY WHEEL ADMIN CONTROL -->
       <!-- ================================= -->
 
+      <div class="admin-tab-panel" data-admin-panel="gifts">
+        <section class="section" style="border-top:5px solid #078164">
+          <h2 data-search="empire square chat gifts drops ap activity points winner rewards giveaway pause resume">🎁 Imperial Gift Drop</h2>
+          <div class="small">Empire Square · Five random drops per UTC day. The first player to claim each gift within 10 minutes earns 2 AP. One player can earn all 10 AP.</div>
+          <p id="gift-state" role="status"></p>
+          <div class="gift-buttons">
+            <button id="gift-switch" type="button" disabled>Pause gifts</button>
+            <button id="gift-refresh" type="button">Refresh</button>
+          </div>
+          <h3>Today's winners</h3>
+          <p id="gift-totals"></p>
+          <ul id="gift-winners"></ul>
+        </section>
+      </div>
       <div class="admin-tab-panel" data-admin-panel="activity-wheel">
         <div class="section" style="border-top:5px solid #7c3aed">
           <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">
@@ -8808,7 +8840,7 @@ Players snapshotted: ${data.players_snapshotted}
       function toggleMenu(open) {
         adminNavigation.classList.toggle("expanded", open);
         menuToggle.setAttribute("aria-expanded", String(open));
-        if (open) search.focus();
+        if (open) clearControlSearch();
       }
       menuToggle.onclick = () => toggleMenu(!adminNavigation.classList.contains("expanded"));
 
@@ -8822,7 +8854,7 @@ Players snapshotted: ${data.players_snapshotted}
           const card = target.closest(".section, section") || target;
           const keywords = Array.from(card.querySelectorAll("h3, button, strong"),
             node => node.textContent.trim()).join(" ");
-          return { title, target, keywords };
+          return { title, target, keywords: keywords + " " + (target.dataset.search || "") };
         });
         sections.set(name, { button, panel, controls });
         button.onclick = () => openControl(name);
@@ -8911,27 +8943,46 @@ Players snapshotted: ${data.players_snapshotted}
       function filterControls() {
         const query = search.value.trim().toLowerCase();
         results.replaceChildren();
-        tabbar.hidden = Boolean(query);
+        results.scrollTop = 0;
         if (!query) return;
         const words = query.split(/\s+/);
+        const matches = [];
         for (const [name, { button, controls }] of sections) {
           for (const control of controls) {
-            const index = [control.title, control.keywords].join(" ").toLowerCase();
+            const index = [control.title, control.keywords, button.textContent].join(" ").toLowerCase();
             if (!words.every(word => index.includes(word))) continue;
             const result = document.createElement("button");
             result.textContent = control.title;
             const group = document.createElement("small");
-            group.textContent = button.textContent;
+            group.textContent = name === "gifts" ? "Events & activity" : button.textContent;
             result.append(group);
             result.onclick = () => openControl(name, control);
-            if (control.title.toLowerCase().includes(query)) results.prepend(result);
-            else results.append(result);
+            const title = control.title.toLowerCase();
+            const rank = title.startsWith(query) ? 0 : title.includes(query) ? 1 : 2;
+            matches.push({rank, result});
           }
         }
+        matches.sort((a, b) => a.rank - b.rank);
+        for (const match of matches) results.append(match.result);
         if (!results.childElementCount) results.textContent = "No matching controls. Try a shorter search.";
       }
+      function clearControlSearch() {
+        search.value = "";
+        filterControls();
+      }
+      document.addEventListener("click", event => {
+        if (!event.target.closest(".control-search")) clearControlSearch();
+      });
       search.oninput = filterControls;
+      results.onkeydown = event => {
+        if (event.key === "Escape") { clearControlSearch(); search.focus(); }
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+          event.preventDefault();
+          (event.key === "ArrowDown" ? event.target.nextElementSibling : event.target.previousElementSibling || search)?.focus();
+        }
+      };
       search.onkeydown = event => {
+        if (event.key === "ArrowDown") { event.preventDefault(); results.querySelector("button")?.focus(); }
         if (event.key === "Enter") results.querySelector("button")?.click();
         if (event.key === "Escape") {
           search.value = "";
@@ -8957,6 +9008,7 @@ Players snapshotted: ${data.players_snapshotted}
           if (jump.value !== "") openControl(tabName, controls[jump.value]);
           jump.value = "";
         };
+        if (tabName === "gifts") loadGiftDashboard();
         if (tabName === "imperial-bank") loadImperialBankAdmin();
         if (tabName === "trade-fair") loadTradeFairAdminStatus();
         if (tabName === "goods") {
@@ -8975,6 +9027,42 @@ Players snapshotted: ${data.players_snapshotted}
         if (tabName === "activity-wheel") {
           loadActivityLeagueAdmin();
         }
+      }
+
+      const giftSwitch = document.getElementById("gift-switch");
+      const giftRefresh = document.getElementById("gift-refresh");
+      let giftBusy = false;
+      giftRefresh.onclick = () => loadGiftDashboard();
+      async function loadGiftDashboard(enabled) {
+        if (giftBusy) return;
+        giftBusy = true;
+        giftSwitch.disabled = giftRefresh.disabled = true;
+        const message = document.getElementById("gift-state");
+        const totals = document.getElementById("gift-totals");
+        const list = document.getElementById("gift-winners");
+        message.textContent = "Loading gift status…";
+        try {
+          const response = await fetch(API_BASE + "/admin/imperial-gifts", enabled === undefined ? {} : {
+            method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({enabled})
+          });
+          const data = await response.json().catch(() => ({}));
+          if (!response.ok || !Array.isArray(data.winners)) throw Error(data.error || "Gift status unavailable. Try Refresh.");
+          message.textContent = data.enabled ? (data.activeSlot ? "Active · Drop #" + data.activeSlot + " is open now" : "Active · Waiting for the next drop") : "Paused";
+          giftSwitch.textContent = data.enabled ? "Pause gifts" : "Resume gifts";
+          giftSwitch.onclick = () => loadGiftDashboard(!data.enabled);
+          giftSwitch.disabled = false;
+          totals.textContent = data.day + " UTC · " + data.winners.length + "/5 claimed · " + data.winners.length * data.reward + " AP awarded";
+          list.replaceChildren();
+          for (const win of data.winners) {
+            const row = document.createElement("li");
+            row.textContent = "Drop #" + win.slot + " · @" + win.winner + " · " + win.claimed + " UTC · +" + data.reward + " AP";
+            list.append(row);
+          }
+        } catch (error) {
+          message.textContent = error.message;
+          totals.textContent = "";
+          list.replaceChildren();
+        } finally { giftRefresh.disabled = giftBusy = false; }
       }
 
       async function loadGoodsAutoSettings() {
