@@ -2,9 +2,14 @@
   "use strict";
   const admin = document.getElementById("renovation-admin");
   const root = admin || document.getElementById("renovation-panel");
-  if (!root || (!admin && !isOwnEmpireView())) return;
+  if (!root) return;
+  const signedUser = admin ? "" : String(window.MDEAuth?.getUsername?.() || "").toLowerCase();
+  const owner = admin ? "" : (PLAYER_USERNAME || signedUser);
+  if (!admin && !(signedUser ? signedUser === owner : isOwnEmpireView())) return;
+  const shortcut = !admin && document.getElementById("renovation-shortcut");
+  const summaryText = shortcut && document.getElementById("renovation-summary");
   const url = admin ? API_BASE+"/admin/industrial-renovation"
-    : apiUrl("/player/"+encodeURIComponent(PLAYER_USERNAME)+"/industrial-renovation");
+    : apiUrl("/player/"+encodeURIComponent(owner)+"/industrial-renovation");
   const element = (tag,text,cls)=>{
     const el=document.createElement(tag);
     if (text!=null) el.textContent=text;
@@ -19,7 +24,10 @@
   };
   const money = n=>Number(n).toLocaleString("en-US",{maximumFractionDigits:3});
   const style=element("style",`
-    #renovation-panel {background:#fff;border:1px solid #cbd5e1;border-radius:14px;color:#172554;padding:16px;margin:12px 0}
+    #renovation-shortcut:not([hidden]) {display:flex;align-items:center;gap:6px 16px;flex-wrap:wrap;width:100%;padding:12px 16px;margin:0 0 16px;background:#eff6ff;color:#153463;border:1px solid #aac7ec;border-radius:12px;text-align:left;cursor:pointer;font:inherit}
+    #renovation-shortcut b {color:#1649a3;margin-left:auto;font-size:14px}
+    #renovation-summary {font-size:14px}
+    #renovation-panel {scroll-margin-top:110px;background:#fff;border:1px solid #cbd5e1;border-radius:14px;color:#172554;padding:16px;margin:12px 0}
     .ir-line {display:flex;align-items:center;gap:10px;flex-wrap:wrap;justify-content:space-between}
     .ir-line button {width:auto;cursor:pointer}
     .ir-line button:disabled {opacity:.52;cursor:default}
@@ -56,12 +64,20 @@
     message.textContent=receipt||"Loading…";
     try {
       const data=await request();
-      if (!admin && !data.active) { root.hidden=true; return; }
+      if (!admin && !data.active) {
+        root.hidden=true;
+        if (shortcut) shortcut.hidden=true;
+        return;
+      }
       root.hidden=false;
       message.textContent=receipt;
       if (admin) settings(data); else player(data);
     } catch (err) {
       root.hidden=false;
+      if (shortcut) {
+        shortcut.hidden=false;
+        summaryText.textContent=err.message;
+      }
       message.textContent=[receipt,err.message].filter(Boolean).join(" ");
     } finally { reload.disabled=false; }
   }
@@ -69,6 +85,12 @@
     const available=Math.round(Number(data.allowance)*1000);
     const eligible=data.factories.filter(f=>f.canRenovate);
     const overdue=data.factories.filter(f=>f.blocked).length;
+    if (shortcut) {
+      summaryText.textContent=money(data.allowance)+" EMP allowance · "+(overdue
+        ? overdue+" overdue" : eligible.length ? eligible.length+" eligible" : data.factories.length
+        ? "Next due in "+data.factories[0].remaining+" active days" : "No completed factories");
+      shortcut.hidden=false;
+    }
     const line=element("div",null,"ir-line");
     line.append(element("strong",money(data.allowance)+" EMP allowance"),
       element("span",overdue+" overdue · "+eligible.length+" eligible"));
@@ -114,7 +136,7 @@
     update();
     async function submit() {
       if (!selected.size || !confirm(summary.textContent+"\nRenovate these factories now?")) return;
-      const payload={username:PLAYER_USERNAME,factoryIds:[...selected.keys()],revision:data.revision,maxMilli,requestKey:crypto.randomUUID()};
+      const payload={username:owner,factoryIds:[...selected.keys()],revision:data.revision,maxMilli,requestKey:crypto.randomUUID()};
       reload.disabled=all.disabled=pay.disabled=true;
       for (const check of checks) check.disabled=true;
       message.textContent="Processing…";
@@ -187,5 +209,19 @@
     };
     body.append(form);
   }
-  if (!admin) load();
+  if (!admin) {
+    const open = () => {
+      setActiveTab("lands");
+      if (!root.hidden) root.scrollIntoView({block:"start"});
+    };
+    if (shortcut) {
+      shortcut.onclick=open;
+      document.addEventListener("mde:lands-open",()=>{
+        if (!reload.disabled && !body.querySelector("input:checked")) load();
+      });
+    }
+    load().then(()=>{
+      if (shortcut && !root.hidden && location.hash==="#renovation") open();
+    });
+  }
 })();

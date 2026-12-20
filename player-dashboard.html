@@ -638,6 +638,11 @@
           <h2>Overview</h2>
           <small>Your Genesis EMP, lands, factories and boosts</small>
         </div>
+        <button id="renovation-shortcut" type="button" hidden aria-controls="renovation-panel">
+          <strong>Factory Renovation</strong>
+          <span id="renovation-summary"></span>
+          <b>View in Lands →</b>
+        </button>
         <!-- 🔹 Pulse (keep first) -->
         <div class="overview-block" style="margin-bottom: 16px">
           <div
@@ -2878,6 +2883,7 @@ function showEmpirePopup(title, message, type = "info") {
             panel.classList.remove("tab-panel-active");
           }
         });
+       if (tabName === "lands") document.dispatchEvent(new Event("mde:lands-open"));
        if (tabName === "empire-statistics") window.loadEmpireStatistics();
        if (tabName === "leaderboard") {
   setLeaderboardTab(leaderboardTab);
@@ -11309,7 +11315,7 @@ function closeWithdrawalHistoryModal() {
     <script src="js/dashboard-iib.js?v=20261130"></script>
 
     <script src="js/empire-statistics.js?v=20261212-mint-blueprints"></script>
-<script src="js/industrial-renovation.js?v=1"></script>
+<script src="js/industrial-renovation.js?v=20261220-lands"></script>
 <script src="js/dashboard-bonanza.js?v=20261219"></script>
 </body>
 </html>
