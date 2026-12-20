@@ -23,7 +23,7 @@ with sync_playwright() as pw:
             window.signed={u,ops,key};done({success:true});
           }}""" % user)
         page.add_init_script("""const originalInterval=window.setInterval.bind(window);
-            window.setInterval=(fn,ms)=>{if(ms===30000)window.pollSquare=fn;return originalInterval(fn,ms)}""")
+            window.setInterval=(fn,ms)=>{if(ms===6000)window.refreshChat=fn;if(ms===30000)window.pollSquare=fn;return originalInterval(fn,ms)}""")
         posts = [post,dict(room,local_only=True)]
         messages=[reply,dict(reply,author="carol",permlink="second",body="Second message")]
         post['seen']=admin
@@ -62,7 +62,7 @@ with sync_playwright() as pw:
                 if route.request.method=="POST":
                     data=route.request.post_data_json
                     messages.append(dict(author=user,permlink='reply'+str(len(messages)),body=data['body'],
-                        parent_key=data['parent'],reply="alice" if data["parent"] else "",local=True,created='2026-12-18T10:01:00'))
+                        parent_key=data['parent'],reply="alice" if data["parent"] else "",local=True,publisher=data['relay'],sent=True,created='2026-12-18T10:01:00'))
                     result=dict(ok=True,permlink=messages[-1]['permlink'])
                 else:
                     result=dict(items=messages,muted=False,publisher=publisher)
@@ -94,7 +94,7 @@ with sync_playwright() as pw:
             page.on('dialog',lambda dialog:dialog.accept())
             find('#manage').click()
             page.get_by_text('Publish via @mydempire').click()
-            page.get_by_text('Welcome', exact=True).wait_for()
+            find('#feed').get_by_text('Welcome',exact=True).wait_for()
             assert page.evaluate('signed.ops[0][1].parent_permlink')=='hive-194283'
             find('#manage').click()
             page.get_by_placeholder('Headline').fill('New update')
@@ -120,19 +120,35 @@ with sync_playwright() as pw:
             find('#open .unread').wait_for()
             assert find('#open .unread').inner_text()=='1'
             find('#open').click()
-            page.get_by_text('Welcome',exact=True).locator('..').get_by_text('Reply',exact=True).click()
+            find('#back').click()
+            find('#topics').get_by_text('Welcome',exact=True).click()
+            find('#message').fill('Draft')
+            find('#back').click()
+            find('#topics').get_by_text('Second message',exact=True).click()
+            assert not find('#message').input_value()
+            find('#back').click()
+            find('#topics').get_by_text('Welcome',exact=True).click()
+            assert find('#message').input_value()=='Draft'
+            messages[1]['created']='2026-12-19T12:00:00'
+            page.evaluate("window.refreshChat()")
+            find('#topics .topic').first.get_by_text('Second message',exact=True).wait_for(state='attached')
+            assert 'Welcome' in find('.topic[aria-pressed=true]').text_content()
+            assert find('#message').input_value()=='Draft'
             find('#message').fill('Hello')
             find('#send').click()
-            find('#feed article article').get_by_text('Hello',exact=True).wait_for()
+            find('#feed').get_by_text('Hello',exact=True).wait_for()
             assert messages[-1]['parent_key']=='alice/hello'
-            find('#feed article article').get_by_text('Reply',exact=True).click()
+            find('#feed article').last.get_by_text('Reply',exact=True).click()
             find('#message').fill('Nested')
             find('#send').click()
-            find('#feed article article article').get_by_text('Nested',exact=True).wait_for()
+            find('#feed').get_by_text('Nested',exact=True).wait_for()
             assert messages[-1]['parent_key']=='bob/reply3'
+            assert 'Hello' in find('#feed .quote').last.inner_text()
+            find('#back').click()
+            find('#new-topic').click()
             find('#message').fill('New topic')
             find('#send').click()
-            page.get_by_text('New topic',exact=True).wait_for()
+            find('#feed').get_by_text('New topic',exact=True).wait_for()
             assert messages[-1]['parent_key'] is None
             assert page.evaluate("typeof window.signed")=="undefined"
             find('#archive').click()
@@ -149,11 +165,15 @@ with sync_playwright() as pw:
                     dialog.accept()
             page.on("dialog",answer)
             def send_public(body):
+                find('#back').click()
+                find('#new-topic').click()
                 find('#message').fill(body)
                 find('#send').click()
                 find('#feed').get_by_text(body,exact=True).wait_for()
             publisher="mydempire-admin"
             find('#chat').click()
+            find('#back').click()
+            find('#new-topic').click()
             page.get_by_text('Public & permanent on Hive via @mydempire-admin',exact=False).wait_for()
             count=len(messages)
             find('#message').fill('First public message')
@@ -171,10 +191,14 @@ with sync_playwright() as pw:
             assert 'permanent' in find('#scope').inner_text()
             publisher="other-publisher"
             find('#chat').click()
+            find('#back').click()
+            find('#new-topic').click()
             page.get_by_text('Public & permanent on Hive via @other-publisher',exact=False).wait_for()
             send_public('New publisher')
             assert len(prompts)==3 and '@other-publisher' in prompts[-1]
         assert find('#panel').evaluate('(p)=>p.scrollWidth<=p.clientWidth')
+        find("#chat").click()
+        find("#threadbar").wait_for()
         # Test a fixed navbar above the old panel stacking level. Chromium
         # desktop zoom changes the CSS viewport by the inverse zoom factor.
         for width,height,zoom in [(1366,768,1),(1366,768,1.25),(1366,768,1.5),(360,640,1),(740,360,1)]:
@@ -192,6 +216,9 @@ with sync_playwright() as pw:
                 assert box['y']>=bar,(width,height,zoom,bar,box)
                 assert box['y']+box['height']<=round(height/zoom)
                 assert find('#close').evaluate('(el)=>{const r=el.getBoundingClientRect();return el.getRootNode().elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el}')
+            if width/zoom>740:
+                assert find('#topics').is_visible() and find('#feed').is_visible()
+            assert find('#send').is_visible()
             find('#close').click()
             assert find('#panel').is_hidden()
             find('#open').click()
