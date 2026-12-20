@@ -85,6 +85,12 @@
   .entry .mention{color:#1666a3;font-weight:650}
   .quote{background:#eff4ed;border-left:3px solid #91b69c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:5px 9px;
     border-radius:3px;font-size:12px;margin-bottom:8px;color:#446457}
+  .actions .heart,.meta .heart{display:inline-flex;align-items:center;gap:4px;font-weight:600;color:#536f61;font-variant-numeric:tabular-nums}
+  .actions .heart{min-height:32px;padding:4px 8px}
+  .actions .heart:not(:disabled):hover{background:#fff0f2;color:#b2284a}
+  .actions .heart[aria-pressed=true],.meta .heart[aria-pressed=true]{color:#c12850}
+  .heart[aria-pressed=true] svg{fill:currentColor}
+  .actions .heart:disabled{cursor:default;opacity:1}
   .actions{gap:6px;flex-wrap:wrap}
   .actions>*{font-size:12px;padding:3px 5px;color:#547066}
   .actions>button:first-child{color:#0d6949}
@@ -748,6 +754,55 @@
   }
   $("#mobile-new").onclick = $("#new-topic").onclick = () => selectTopic("new");
   $("#back").onclick = () => board.classList.add("listing");
+  const reacting = new Set();
+  let heartRevision = 0;
+  function paintHeart(el, m) {
+    el.setAttribute("aria-pressed", String(m.liked));
+    el.lastChild.textContent = m.likes;
+    if (el.tagName === "BUTTON") {
+      el.title = m.liked ? "Remove like" : "Like in Empire Square";
+      el.setAttribute("aria-label", el.title + " · " + m.likes);
+      el.disabled = !writable || reacting.has(messageKey(m));
+    }
+  }
+  function heart(container, m, interactive) {
+    if (!Number.isInteger(m.likes)) return;
+    const target = messageKey(m);
+    const el = add(container, interactive ? "button" : "span", "");
+    el.className = "heart";
+    el.dataset.message = target;
+    el.innerHTML =
+      '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21 3.6 12.5C-2 6.5 6-1 12 5.5 18-1 26 6.5 20.4 12.5Z"/></svg><span></span>';
+    paintHeart(el, m);
+    if (!interactive) return;
+    el.onclick = () =>
+      run(async () => {
+        if (!writable || reacting.has(target)) return;
+        const id = root.id;
+        reacting.add(target);
+        el.disabled = true;
+        try {
+          const result = await request("/heart/" + id, {
+            target,
+            liked: !m.liked,
+          });
+          if (root?.id !== id) return;
+          heartRevision++;
+          const item = currentData.items.find((x) => messageKey(x) === target);
+          if (item) {
+            item.likes = result.likes;
+            item.liked = result.liked;
+          }
+          signature = "";
+        } finally {
+          reacting.delete(target);
+          const item = currentData?.items.find((x) => messageKey(x) === target);
+          if (item)
+            for (const node of ui.querySelectorAll(".heart"))
+              if (node.dataset.message === target) paintHeart(node, item);
+        }
+      });
+  }
   function drawList() {
     const prev = topics.scrollTop;
     topics.replaceChildren();
@@ -776,6 +831,7 @@
           (n === 1 ? " reply" : " replies") +
           (t.direct ? "  ·  Replied to you" : ""),
       ).className = "meta";
+      heart(copy.lastChild, t.m, false);
     }
     if (threads.length > limit) {
       const earlier = add(topics, "button", "", () => {
@@ -859,6 +915,7 @@
         }
         const actions = add(content, "div", "");
         actions.className = "actions";
+        heart(actions, m, true);
         if (writable) add(actions, "button", "Reply", () => choose(m));
         if (m.local && m.publisher && !m.sent)
           add(actions, "small", "Waiting for Hive");
@@ -953,7 +1010,18 @@
     const v = version;
     polling = v;
     try {
+      const revision = heartRevision;
       const data = await request("/thread/" + root.id);
+      if (revision !== heartRevision && currentData) {
+        const byId = new Map(currentData.items.map((m) => [messageKey(m), m]));
+        for (const m of data.items) {
+          const previous = byId.get(messageKey(m));
+          if (previous) {
+            m.likes = previous.likes;
+            m.liked = previous.liked;
+          }
+        }
+      }
       if (v !== version || document.hidden) return;
       if (
         $("#status").textContent.startsWith("Loading") ||
