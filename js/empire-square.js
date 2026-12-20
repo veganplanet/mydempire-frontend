@@ -111,6 +111,23 @@
   #scope,#identity{font-size:11px}
   .direct-reply{background:#f0f9f3}
   .for-you{color:#126947;font-size:12px;font-weight:700}
+  #fold{font:26px/1 system-ui;padding:3px 9px;border-radius:8px;border:1px solid var(--edge)}
+  #pick{display:grid;place-items:center;padding:5px}
+  #attachment{display:flex;align-items:center;gap:8px;padding:2px 6px 6px}
+  #thumb{width:60px;height:48px;object-fit:contain;border-radius:6px}
+  .photo{display:block;padding:0;max-width:100%;margin:6px 0;cursor:zoom-in}
+  .photo img{display:block;max-width:min(100%,420px);max-height:32vh;border-radius:10px;object-fit:contain}
+  #lightbox{padding:8px;max-width:94vw;overflow:auto;cursor:zoom-out}
+  #large{display:block;max-width:88vw;max-height:73dvh}
+  @media(min-width:741px){
+    .folded aside{flex-basis:72px}
+    .folded #topic-tools{flex-direction:column;padding:10px 0}
+    .folded #topic-count,.folded .topic-copy,.folded #new-topic span,.folded #topics>p,.folded #earlier span{display:none}
+    .folded #topics{padding:0 6px 10px}
+    .folded .topic{padding:8px 0;justify-content:center}
+    .folded #earlier{width:100%}
+    .folded #earlier:before{content:"…"}
+  }
   #back,#mobile-new{display:none}
   #feed>.empty{text-align:center;color:var(--muted);margin:12% auto;max-width:340px;padding:20px}
   @media(max-width:740px){
@@ -122,6 +139,7 @@
     #pin button{padding:6px 12px}
     #board:not(.listing) aside,#board.listing main{display:none}
     #board.listing aside{flex:1;border:none}
+    #fold{display:none}
     #back,#mobile-new{display:inline-block}
     #threadbar{padding:4px 9px;min-height:40px}
     #threadbar span{display:none}
@@ -153,19 +171,21 @@
   <button id="close" aria-label="Close">×</button></header>
   <div id="pin" hidden></div>
   <div id="board">
-  <aside hidden><div id="topic-tools"><b id="topic-count">Topics</b><button id="new-topic" class="primary">+ New topic</button></div><div id="topics"></div></aside>
+  <aside hidden><div id="topic-tools"><button id="fold" aria-controls="topics"></button><b id="topic-count">Topics</b><button id="new-topic" class="primary" title="New topic" aria-label="New topic">+<span> New topic</span></button></div><div id="topics"></div></aside>
   <main><div id="threadbar" hidden><button id="back">‹ Topics</button><button id="mobile-new">+ New topic</button><span id="thread-label"></span></div>
   <div id="status" role="status"></div><div id="feed"></div>
   <footer hidden><button id="reply" hidden></button>
   <div id="faces" hidden></div>
-  <div id="composer"><button id="emoji" aria-label="Choose emoji">☺</button>
+  <div id="attachment" hidden><img id="thumb" alt="Image preview"><button id="remove-photo">Remove image ×</button></div>
+  <input id="photo-file" type="file" hidden accept="image/png,image/jpeg,image/webp">
+  <div id="composer"><button id="pick" hidden title="Insert image" aria-label="Insert image"><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8"><rect x="2" y="3" width="20" height="18" rx="4"/><circle cx="8" cy="9" r="2"/><path d="m3 18 5-5 4 4 5-6 5 6"/></svg></button><button id="emoji" aria-label="Choose emoji">☺</button>
   <textarea id="message" aria-label="Message" rows="1" maxlength="500" placeholder="Write a message…"></textarea>
   <button class="primary" id="send" aria-label="Send" title="Send"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M21 3 3 10l8 3 3 8zM11 13 21 3"/></svg></button></div>
   <div class="row"><small id="scope"></small><small id="identity"></small></div></footer>
   </main></div>
   </section>
   <dialog aria-label="Official update"><small>MYDEMPIRE · OFFICIAL UPDATE</small><h3></h3><small id="date"></small><p></p>
-  <div class="row"><button id="more">All updates</button><button class="primary" id="got">Got it</button></div><small id="notice"></small></dialog>`;
+  <div class="row"><button id="more">All updates</button><button class="primary" id="got">Got it</button></div><small id="notice"></small></dialog><dialog id="lightbox" aria-label="Shared image"><button>Close ×</button><img id="large" alt="Chat image"></dialog>`;
   const $ = (s) => ui.querySelector(s);
   const feed = $("#feed"),
     panel = $("#panel"),
@@ -457,7 +477,10 @@
     const next = p || (page === "chat" ? room() : null);
     if (root?.id !== next?.id) input.value = "";
     root = next;
+    attach();
+    if (root && tab !== "chat") restoreDraft();
     status("");
+    photoObserver.disconnect();
     feed.replaceChildren();
     feed.scrollTop = 0;
     $("footer").hidden = true;
@@ -519,14 +542,158 @@
   const drafts = new Map();
   const board = $("#board"),
     topics = $("#topics");
+  const toggle = $("#fold"),
+    pref = "square-fold-" + user;
+  function fold(value) {
+    board.classList.toggle("folded", value);
+    toggle.setAttribute("aria-expanded", String(!value));
+    toggle.title = value ? "Expand topics" : "Collapse topics";
+    toggle.setAttribute("aria-label", toggle.title);
+    toggle.textContent = value ? "›" : "‹";
+  }
+  fold(false);
+  try {
+    fold(localStorage.getItem(pref) === "1");
+  } catch {}
+  toggle.onclick = () => {
+    fold(!board.classList.contains("folded"));
+    try {
+      localStorage.setItem(
+        pref,
+        board.classList.contains("folded") ? "1" : "0",
+      );
+    } catch {}
+  };
+  const file = $("#photo-file"),
+    pick = $("#pick"),
+    preview = $("#attachment");
+  let image,
+    processing = false,
+    job = 0;
+  function attach(result) {
+    job++;
+    processing = false;
+    image = result;
+    preview.hidden = !image;
+    if (image) $("#thumb").src = "data:image/jpeg;base64," + image;
+    else $("#thumb").removeAttribute("src");
+    $("#send").disabled = sending;
+  }
+  async function prepare(file) {
+    if (!file || sending || pick.hidden) return;
+    if (!/^image\/(png|jpeg|webp)$/.test(file.type) || file.size > 10485760)
+      return status("Choose a JPG, PNG or WebP up to 10 MB.");
+    const ticket = ++job;
+    processing = true;
+    $("#send").disabled = true;
+    let bitmap;
+    try {
+      bitmap = await createImageBitmap(file);
+      if (ticket !== job) return;
+      const canvas = document.createElement("canvas"),
+        ctx = canvas.getContext("2d");
+      for (const size of [1200, 960, 720, 540, 360]) {
+        const ratio = Math.min(1, size / Math.max(bitmap.width, bitmap.height));
+        canvas.width = Math.max(1, Math.round(bitmap.width * ratio));
+        canvas.height = Math.max(1, Math.round(bitmap.height * ratio));
+        ctx.fillStyle = "white";
+        ctx.fillRect(0, 0, canvas.width, canvas.height);
+        ctx.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
+        const jpeg = canvas
+          .toDataURL("image/jpeg", size > 540 ? 0.83 : 0.68)
+          .split(",")[1];
+        if (jpeg && jpeg.length <= 80000) {
+          attach(jpeg);
+          status("");
+          input.focus();
+          return;
+        }
+      }
+      throw Error();
+    } catch {
+      if (ticket === job) {
+        attach(image);
+        status("Could not prepare this image. Try a smaller file.");
+      }
+    } finally {
+      bitmap?.close();
+    }
+  }
+  pick.onclick = () => file.click();
+  file.onchange = () => {
+    prepare(file.files[0]);
+    file.value = "";
+  };
+  input.addEventListener("paste", (e) => {
+    const item = e.clipboardData?.files[0];
+    if (item && !pick.hidden) {
+      e.preventDefault();
+      prepare(item);
+    }
+  });
+  $("#remove-photo").onclick = () => {
+    if (!sending) attach();
+  };
+  const lightbox = $("#lightbox");
+  lightbox.onclick = () => lightbox.close();
+  lightbox.onclose = () => $("#large").removeAttribute("src");
+  const photoObserver = new IntersectionObserver(
+    (entries) => {
+      for (const entry of entries) {
+        if (!entry.isIntersecting) continue;
+        const btn = entry.target;
+        photoObserver.unobserve(btn);
+        if (!feed.contains(btn)) continue;
+        async function load() {
+          btn.disabled = true;
+          try {
+            const res = await fetch(
+              api + "/images/" + encodeURIComponent(btn.dataset.id) + ".jpg",
+              { signal: AbortSignal.timeout(15000) },
+            );
+            if (
+              !res.ok ||
+              !res.headers.get("content-type")?.startsWith("image/jpeg")
+            )
+              throw Error();
+            const blob = await res.blob();
+            if (!feed.contains(btn)) return;
+            const reader = new FileReader();
+            reader.onload = () => {
+              btn.replaceChildren();
+              const img = add(btn, "img", "");
+              img.alt = "Open shared image";
+              img.src = reader.result;
+              btn.onclick = () => {
+                $("#large").src = img.src;
+                lightbox.showModal();
+              };
+            };
+            reader.readAsDataURL(blob);
+          } catch {
+            btn.textContent = "Retry image";
+            btn.onclick = load;
+          } finally {
+            btn.disabled = false;
+          }
+        }
+        load();
+      }
+    },
+    { root: feed, rootMargin: "150px" },
+  );
+  const excerpt = (m) =>
+    m.body ? (m.image ? "Photo · " : "") + m.body : "Photo";
   function saveDraft() {
     if (!root) return;
     const id = root.id + ":" + selected;
-    if (input.value) drafts.set(id, { body: input.value, reply });
+    if (input.value || image)
+      drafts.set(id, { body: input.value, reply, image });
     else drafts.delete(id);
   }
   function restoreDraft() {
     const draft = drafts.get(root.id + ":" + selected);
+    attach(draft?.image);
     input.value = draft?.body || "";
     choose(draft?.reply || null, false);
     resizeMessage();
@@ -593,11 +760,13 @@
       const btn = add(topics, "button", "", () => selectTopic(t.id));
       btn.className = "topic";
       btn.setAttribute("aria-pressed", String(selected === t.id));
+      btn.title = "@" + t.m.author + " · " + excerpt(t.m).slice(0, 120);
+      btn.setAttribute("aria-label", btn.title);
       avatar(btn, t.m.author);
       const copy = add(btn, "span", "");
       copy.className = "topic-copy";
       byline(copy, t.m);
-      add(copy, "span", t.m.body).className = "preview";
+      add(copy, "span", excerpt(t.m)).className = "preview";
       const n = t.rows.length - 1;
       add(
         copy,
@@ -608,11 +777,16 @@
           (t.direct ? "  ·  Replied to you" : ""),
       ).className = "meta";
     }
-    if (threads.length > limit)
-      add(topics, "button", "Earlier conversations", () => {
+    if (threads.length > limit) {
+      const earlier = add(topics, "button", "", () => {
         limit += 30;
         drawList();
       });
+      earlier.id = "earlier";
+      earlier.title = "Earlier conversations";
+      earlier.setAttribute("aria-label", earlier.title);
+      add(earlier, "span", earlier.title);
+    }
     topics.scrollTop = prev;
   }
   function renderDiscussion(changed = false) {
@@ -621,6 +795,7 @@
     const split = tab === "chat";
     const t = threads.find((t) => t.id === selected);
     topic = split ? t?.m : null;
+    photoObserver.disconnect();
     feed.replaceChildren();
     if (split) {
       drawList();
@@ -668,14 +843,20 @@
           const quote = add(
             content,
             "div",
-            "@" + parent.author + "  " + parent.body,
+            "@" + parent.author + "  " + excerpt(parent),
           );
           quote.className = "quote";
           quote.title = parent.body;
         } else if (m.parent_key)
           add(content, "small", "Original message unavailable");
         byline(content, m);
-        textBody(content, m.body);
+        if (m.body) textBody(content, m.body);
+        if (m.image && m.local) {
+          const btn = add(content, "button", "Loading image…");
+          btn.className = "photo";
+          btn.dataset.id = m.permlink;
+          photoObserver.observe(btn);
+        }
         const actions = add(content, "div", "");
         actions.className = "actions";
         if (writable) add(actions, "button", "Reply", () => choose(m));
@@ -783,6 +964,7 @@
         data.muted ||
         data.closed ||
         Boolean(root.monday && root.monday !== state.week);
+      pick.hidden = !data.images;
       if (data.muted) status("Your chat access is muted.");
       if (data.closed) status("Archived discussion");
       if (input.value.trim() && publisher !== (data.publisher || null)) {
@@ -865,12 +1047,23 @@
   $("#send").onclick = () =>
     run(async () => {
       const body = input.value.trim();
-      if (sending || !body || !root || $("footer").hidden) return;
+      if (
+        sending ||
+        processing ||
+        (!body && !image) ||
+        !root ||
+        $("footer").hidden
+      )
+        return;
+      if (image && pick.hidden)
+        return status(
+          "Image uploads are unavailable. Remove the image or try later.",
+        );
       const parent = reply || topic ? messageKey(reply || topic) : null;
       const v = version,
         relay = destination();
       if (relay && !confirmRelay(relay)) return;
-      const fingerprint = JSON.stringify([root.id, parent, body, relay]);
+      const fingerprint = JSON.stringify([root.id, parent, body, relay, image]);
       if (lastAttempt?.fingerprint !== fingerprint)
         lastAttempt = { fingerprint, token: unique() };
       sending = true;
@@ -879,6 +1072,7 @@
       try {
         const result = await request("/thread/" + root.id, {
           body,
+          image,
           parent,
           relay,
           token: lastAttempt.token,
@@ -888,6 +1082,7 @@
         if (v === version) {
           status("");
           drafts.delete(root.id + ":" + selected);
+          attach();
           input.value = "";
           resizeMessage();
           choose(null);
