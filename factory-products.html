@@ -9,7 +9,60 @@
     <link rel="stylesheet" href="goods-ticket.css" />
     <link rel="icon" href="assets/favicon.png" />
     <script src="js/player-auth.js?v=20261209-shared-session"></script>
-</head>
+    <style>
+      .goods-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px 26px;
+        margin-bottom: 14px;
+        background: linear-gradient(110deg, #f7f4ff, #dfdfff 54%, #c6d9ff);
+        border: 1px solid #bcbcf1;
+        border-radius: 20px;
+        box-shadow: 0 8px 22px #38277912;
+      }
+      .goods-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 5px 12px;
+        border-radius: 30px;
+        background: #502897;
+        color: white;
+        font: 800 11px/1.3 system-ui, sans-serif;
+        letter-spacing: .12em;
+      }
+      .goods-banner h1 {
+        margin: 8px 0;
+        font-size: clamp(30px, 3.4vw, 44px);
+        letter-spacing: -.04em;
+        line-height: 1.1;
+        color: #191946;
+      }
+      .goods-banner h1 span { color: #6733c7; }
+      .goods-banner p { margin: 0; color: #364264; line-height: 1.5; }
+      .goods-banner a {
+        display: inline-flex;
+        align-items: center;
+        gap: 8px;
+        margin-top: 12px;
+        padding: 8px 12px;
+        border-radius: 10px;
+        border: 1px solid #c4b5fd;
+        background: #ffffffc9;
+        color: #502897;
+        font-size: 14px;
+        font-weight: 700;
+        text-decoration: none;
+      }
+      .goods-banner a:hover, .goods-banner a:focus-visible { background: white; text-decoration: underline; }
+      .goods-parcels { flex: none; width: min(33%, 320px); }
+      @media (max-width: 700px) {
+        .goods-banner { padding: 16px; }
+        .goods-parcels { display: none; }
+      }
+    </style>
+  </head>
 
   <body
     class="player-dashboard-page factory-goods-page"
@@ -18,34 +71,45 @@
     <div id="mde-navbar"></div>
 
     <div class="page goods-page-shell">
-      <section class="section goods-hero-section">
-        <div class="section-header">
-          <h2>📦 Factory Goods</h2>
-          <small> Collectible product layer for active factories. </small>
-        </div>
-        <div
-          style="display: flex; justify-content: flex-end; margin: 10px 0 14px"
-        >
-          <a
-            href="goods-guide.html"
-            style="
-              display: inline-flex;
-              align-items: center;
-              justify-content: center;
-              gap: 8px;
-              padding: 10px 14px;
-              border-radius: 14px;
-              background: linear-gradient(135deg, #16a34a 0%, #22c55e 100%);
-              color: #ffffff;
-              font-weight: 950;
-              text-decoration: none;
-              box-shadow: 0 10px 20px rgba(22, 163, 74, 0.18);
-            "
-          >
-            📘 How Goods Work?
+      <header class="goods-banner">
+        <div>
+          <span class="goods-brand">
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="#ffda77">
+              <path d="M2 6l5 4 5-8 5 8 5-4-3 11H5zM5 19h14v2H5z"/>
+            </svg>
+            MYDEMPIRE
+          </span>
+          <h1>Factory <span>Goods</span></h1>
+          <p>Collect goods from active factories and redeem them for EMP.</p>
+          <a href="goods-guide.html">
+            <svg aria-hidden="true" width="18" height="18" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2" fill="none" stroke-linejoin="round">
+              <path d="M12 6Q7 3 2 5v14q5-2 10 1 5-3 10-1V5q-5-2-10 1v14"/>
+            </svg>
+            How Goods Work
           </a>
         </div>
+        <svg class="goods-parcels" viewBox="0 0 320 170" aria-hidden="true">
+          <defs>
+            <g id="goods-parcel">
+              <path fill="currentColor" d="M0 24 52 0l52 24v58l-52 24L0 82Z"/>
+              <path fill="white" opacity=".32" d="M0 24 52 0l52 24-52 24Z"/>
+              <path fill="#191946" opacity=".35" d="M52 48l52-24v58l-52 24Z"/>
+              <path fill="#ffe496" d="M19 15l14-6 52 24-14 6Z"/>
+              <path fill="#ffbc48" d="M71 39l14-6v25l-7-2-7 8Z"/>
+              <path fill="white" opacity=".92" d="M8 50l24 11v16L8 66Z"/>
+              <path stroke="currentColor" stroke-width="2" d="M12 56l16 7m-16-2 9 4"/>
+            </g>
+          </defs>
+          <circle cx="160" cy="85" r="84" fill="white" opacity=".32"/>
+          <ellipse cx="160" cy="140" rx="130" ry="17" fill="#504199" opacity=".15"/>
+          <use href="#goods-parcel" x="45" y="53" color="#587ee2"/>
+          <use href="#goods-parcel" x="171" y="53" color="#8663d7"/>
+          <use href="#goods-parcel" x="108" y="4" color="#6338ba"/>
+          <path fill="#fff" d="M55 10l4 13 12 4-12 4-4 13-4-13-12-4 12-4Zm213 7 3 10 10 3-10 3-3 10-3-10-10-3 10-3Z"/>
+        </svg>
+      </header>
 
+      <section class="section goods-hero-section">
         <div class="summary-grid goods-summary-grid">
           <div class="summary-card goods-summary-card">
             <div class="summary-label">Effective EP/day</div>
