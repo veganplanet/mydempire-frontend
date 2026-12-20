@@ -60,6 +60,11 @@ with sync_playwright() as pw:
                 result=dict(ok=True)
             if url.endswith('/seen'):
                 post['seen']=True
+            if '/heart/' in url:
+                data=route.request.post_data_json
+                m=next(m for m in messages if m["author"]+"/"+m["permlink"]==data["target"])
+                m.update(likes=int(data["liked"]),liked=data["liked"])
+                result=dict(likes=m["likes"],liked=m["liked"])
             if '/square/images/' in url:
                 return route.fulfill(content_type='image/jpeg',body=photos[url.split('/')[-1]])
             if '/thread/' in url:
@@ -72,6 +77,9 @@ with sync_playwright() as pw:
                         photos[messages[-1]['permlink']+'.jpg']=base64.b64decode(data['image'])
                     result=dict(ok=True,permlink=messages[-1]['permlink'])
                 else:
+                    for m in messages:
+                        m.setdefault('likes',0)
+                        m.setdefault('liked',False)
                     result=dict(items=messages,images=True,muted=False,publisher=publisher)
             if url.endswith('/register'):
                 data=route.request.post_data_json
@@ -140,6 +148,13 @@ with sync_playwright() as pw:
             find('#back').click()
             find('#topics').get_by_text('Welcome',exact=True).click()
             find('#message').fill('Draft')
+            find('#feed .heart').first.click()
+            find('#feed .heart[aria-pressed=true]').wait_for()
+            assert find('#topics .topic[aria-pressed=true] .heart').text_content()=='1'
+            assert find('#message').input_value()=='Draft'
+            find('#feed .heart').first.click()
+            find('#feed .heart[aria-pressed=false]').wait_for()
+            assert find('#feed .heart').first.inner_text()=='0' 
             find('#back').click()
             find('#topics').get_by_text('Second message',exact=True).click()
             assert not find('#message').input_value()
@@ -161,6 +176,9 @@ with sync_playwright() as pw:
             find('#feed').get_by_text('Nested',exact=True).wait_for()
             assert messages[-1]['parent_key']=='bob/reply3'
             assert 'Hello' in find('#feed .quote').last.inner_text()
+            find('#feed .heart').last.click()
+            find('#feed .heart[aria-pressed=true]').wait_for()
+            assert messages[-1]['liked']
             find('#back').click()
             find('#new-topic').click()
             find('#message').fill('New topic')
