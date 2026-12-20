@@ -560,6 +560,74 @@
       #bonanza-link .gift-clock b{font-size:18px;color:#ffe29d;font-variant-numeric:tabular-nums}
       #bonanza-link .gift-button{background:#ffda89;color:#172e27;padding:9px 15px;border-radius:10px;font-weight:800;font-size:14px}
       @media(max-width:760px){#bonanza-link{flex-direction:column;text-align:center;padding:14px;gap:9px}}
+      /* Dashboard masthead */
+      .header.empire-banner {
+        position: relative;
+        isolation: isolate;
+        padding: 20px 26px;
+        gap: 16px;
+        border: 1px solid #bcbcf1;
+        border-radius: 20px;
+        background: linear-gradient(110deg,#f7f4ff,#dfdfff 53%,#c6d9ff);
+        box-shadow: 0 8px 20px #38277912;
+      }
+      .empire-banner .header-title { min-width: 0; gap: 7px; }
+      .empire-banner .era {
+        align-self: flex-start;
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        border-radius: 30px;
+        padding: 5px 12px;
+        background: #502897;
+        color: white;
+        font: 800 11px/1.3 system-ui,sans-serif;
+        letter-spacing: .12em;
+        text-transform: uppercase;
+      }
+      .empire-banner h1 {
+        margin: 0;
+        color: #191946;
+        font-size: clamp(26px,3.1vw,42px);
+        letter-spacing: -.04em;
+        line-height: 1.12;
+        font-weight: 850;
+      }
+      .empire-banner h1 span { font: inherit; color: #6733c7; }
+      .empire-banner .header-subline { color: #364264; overflow-wrap: anywhere; }
+      .empire-banner .header-subline strong,
+      .empire-banner #player-username-display { color: #502897; font-size: inherit; }
+      .empire-banner .header-right {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 12px 16px;
+        border: 1px solid #ffffffdc;
+        border-radius: 14px;
+        background: #ffffffbd;
+        color: #464677;
+        text-align: left;
+        flex-shrink: 0;
+      }
+      .empire-banner #last-updated { display: block; color: #232351; font-weight: 700; }
+      .empire-skyline {
+        position: absolute;
+        bottom: 0;
+        right: max(20%, 240px);
+        width: 37%;
+        max-height: 95%;
+        z-index: -1;
+        pointer-events: none;
+      }
+      @media (max-width: 1000px) {
+        .empire-skyline { display: none; }
+      }
+      @media (max-width: 800px) {
+        .header.empire-banner { padding: 16px; flex-direction: column; align-items: start; gap: 10px; }
+        .empire-banner .header-right { padding: 0; background: none; border: none; font-size: 12px; gap: 6px; }
+        .empire-banner .header-right svg { width: 16px; }
+        .empire-banner #last-updated { display: inline-block; }
+      }
     </style>
   </head>
   <body data-requires-login="true" class="player-dashboard-page empire-hub-wide">
@@ -567,24 +635,39 @@
 
     <div class="page empire-hub-page">
       <!-- ===== HEADER ===== -->
-      <header class="header">
+      <header class="header empire-banner">
+        <svg class="empire-skyline" viewBox="0 0 440 150" aria-hidden="true">
+          <circle cx="238" cy="88" r="67" fill="#fff" opacity=".42"/>
+          <circle cx="238" cy="88" r="80" stroke="#fff" fill="none" opacity=".6"/>
+          <path fill="#b3b8f2" d="M15 150v-23h40V96h28v19h26V79h34v71zm248 0V77h26v18h27V64h28v50h34v-13h24v31h28v18z"/>
+          <path fill="#8987d9" d="M78 150v-30h47l4-76h14l4 76h11l4-95h15l4 95h12v30z"/>
+          <path fill="#6352bc" d="M127 44h18v6h-18zm33-19h19v6h-19zM99 150v-36l49-21v21l49-21v21l49-21v57z"/>
+          <path fill="#7774ce" d="M257 150V88l12-12V56h12v20l12 12v62zm43 0v-37l34-18v18l34-18v55z"/>
+          <path stroke="#ffdf88" stroke-width="9" stroke-dasharray="12 9" d="M113 130h122m75 0h53"/>
+          <path stroke="#fff" stroke-width="5" d="M263 101h24m-24 12h24m-24 12h24"/>
+        </svg>
         <div class="header-title">
-          <span>Genesis Era</span>
-          <h1>Player Dashboard</h1>
+          <span class="era">
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="#ffda77">
+              <path d="M2 6l5 4 5-8 5 8 5-4-3 11H5zM5 19h14v2H5z"/>
+            </svg>
+            Genesis Era
+          </span>
+          <h1>Player <span>Dashboard</span></h1>
           <div class="header-subline">
             Welcome,
-            <strong>@<span id="player-username-display">player</span></strong
-            >. Your empire snapshot.
+            <strong>@<span id="player-username-display">player</span></strong>!
           </div>
           <div id="player-honors" class="player-honors" hidden aria-live="polite"></div>
         </div>
         <div class="header-right">
           
-          <div class="pill">Game Phase: GENESIS</div>
-          <div>API user: <span id="player-username-raw">loading…</span></div>
-          <div style="font-size: 12px">
-            Last updated: <span id="last-updated">--</span>
-          </div>
+          <span id="player-username-raw" hidden></span>
+          <svg aria-hidden="true" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="#6733c7" stroke-width="2" stroke-linecap="round">
+            <circle cx="12" cy="12" r="9"/>
+            <path d="M12 7v5l4 2"/>
+          </svg>
+          <div>Last updated <span id="last-updated">--</span></div>
         </div>
       </header>
 
