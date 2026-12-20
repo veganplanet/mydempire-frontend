@@ -68,7 +68,8 @@ with sync_playwright() as pw:
                 result=gift
             if url.endswith('/gifts/claim'):
                 claims.append(route.request.post_data_json)
-                gift.update(live=None,wins=1,winners=[dict(slot=2,winner=user,claimed="07:10")])
+                gift['winners'].append(dict(slot=claims[-1]['slot'],winner=user,claimed='07:10'))
+                gift.update(live=None,wins=len(claims))
                 result=dict(paid=2,gift=gift)
             if url.endswith('/unread'):
                 pending=[m for m in messages if m.get('unread')]
@@ -187,11 +188,20 @@ with sync_playwright() as pw:
         else:
             assert find('#manage').is_hidden()
             find('#claim-gift').get_by_text('Claim 2 AP',exact=False).wait_for()
-            assert '0/10 AP' in find('#gift-detail').inner_text()
+            assert '0/4 AP' in find('#gift-detail').inner_text()
             find('#claim-gift').click()
             find('#gift-title').get_by_text('You won 2 AP',exact=False).wait_for()
             assert claims==[dict(day=gift['day'],slot=2)]
             assert not find('#open .gift').count()
+            gift['live']=dict(slot=3,seconds=500)
+            page.evaluate('window.minuteCheck()')
+            find('#gift-detail').get_by_text('2/4 AP',exact=False).wait_for()
+            find('#claim-gift').click()
+            find('#gift-title').get_by_text('Daily limit reached',exact=False).wait_for()
+            gift['live']=dict(slot=4,seconds=500)
+            page.evaluate('window.minuteCheck()')
+            assert find('#claim-gift').is_hidden() and not find('#open .gift').count()
+            assert len(claims)==2
             find('#gift-dismiss').click()
             assert find('#gift').is_hidden()
             find('.for-you').wait_for()
