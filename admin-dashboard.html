@@ -421,24 +421,91 @@
       .admin-login-card button {
         width: 100%;
       }
-      .admin-tabbar {
-        display: flex;
-        gap: 10px;
-        flex-wrap: wrap;
-        margin: 14px 0 20px;
+      #admin-dashboard-shell { max-width: 1360px; }
+      .admin-layout {
+        display: grid;
+        grid-template-columns: 234px minmax(0, 1fr);
+        gap: 20px;
+        margin-top: 16px;
+        align-items: start;
+      }
+      .admin-navigation {
+        position: sticky;
+        top: 12px;
+        z-index: 5;
+        background: white;
         padding: 10px;
-        background: #ffffff;
-        border: 1px solid #e5e7eb;
+        border: 1px solid #dbe3ef;
         border-radius: 16px;
+        max-height: calc(100dvh - 24px);
+        box-sizing: border-box;
+        overflow: auto;
       }
-      .admin-tab-btn {
-        font-weight: 800;
-        background: #f9fafb;
+      #admin-find, #admin-jump {
+        box-sizing: border-box;
+        min-width: 0;
+        width: 100%;
+        padding: 10px;
+        border: 1px solid #cbd5e1;
+        background: #f8fafc;
+        color: #172554;
+        border-radius: 9px;
+        font-size: 14px;
       }
-      .admin-tab-btn.active {
-        background: #dbeafe;
-        border-color: #60a5fa;
-        color: #1d4ed8;
+      .admin-navigation h3 {
+        margin: 16px 10px 5px;
+        color: #526481;
+        text-transform: uppercase;
+        letter-spacing: .09em;
+        font-size: 11px;
+      }
+      .admin-navigation button {
+        display: block;
+        width: 100%;
+        text-align: left;
+        color: #334155;
+        font-weight: 600;
+        padding: 9px 10px;
+        border: 0;
+        border-radius: 8px;
+      }
+      .admin-navigation button:hover { background: #eff6ff; }
+      .admin-navigation button.active {
+        background: #e0edff;
+        color: #1749ad;
+        box-shadow: inset 3px 0 #2563eb;
+      }
+      #admin-results small { display: block; color: #526481; margin-top: 3px; }
+      #admin-results { font-size: 14px; line-height: 1.6; }
+      #admin-menu-toggle { display: none; }
+      .admin-context {
+        position: sticky;
+        top: 0;
+        z-index: 4;
+        display: flex;
+        flex-wrap: wrap;
+        align-items: center;
+        justify-content: space-between;
+        gap: 8px;
+        padding: 10px 12px;
+        background: #172e52;
+        color: white;
+        border-radius: 12px;
+        margin-bottom: 14px;
+      }
+      #admin-jump { width: min(100%, 360px); }
+      .admin-tab-panel > .section { overflow-x: auto; }
+      @media (max-width: 1040px) {
+        body { padding: 10px; }
+        .admin-layout { display: block; }
+        .admin-navigation { top: 0; padding: 5px; border-radius: 10px; }
+        #admin-menu-toggle { display: block; color: #1749ad; }
+        .admin-navigation:not(.expanded) #admin-directory { display: none; }
+        .admin-context { top: 50px; padding: 7px; }
+        #admin-current { display: none; }
+        #admin-jump { width: 100%; }
+        .admin-context:has(#admin-jump[hidden]) { display: none; }
+        .admin-tab-panel { overflow-x: auto; }
       }
       .admin-tab-panel {
         display: none !important;
@@ -481,7 +548,7 @@
 
     <div id="admin-dashboard-shell" class="page" style="display: none">
       <h1>MydEmpire — Admin Dashboard</h1>
-      <div class="sub">Economy control center for Genesis / Pre-Genesis</div>
+      <div class="sub">Manage players, the economy, factories and events.</div>
 
       <div class="top-row">
         <button id="connect-admin-btn" class="primary" style="display: none">
@@ -495,100 +562,40 @@
       </div>
       <div class="pill" id="phase-pill">Game Phase: --</div>
 
-      <div class="admin-tabbar">
-        <button
-          class="admin-tab-btn active"
-          data-admin-tab="overview"
-          onclick="switchAdminTab('overview')"
-        >
-          📊 Overview
-        </button>
-        <button
-          class="admin-tab-btn"
-          data-admin-tab="economy"
-          onclick="switchAdminTab('economy')"
-        >
-          💰 Economy & Rewards
-        </button>
-        <button
-          class="admin-tab-btn"
-          data-admin-tab="players"
-          onclick="switchAdminTab('players')"
-        >
-          👥 Players & Assets
-        </button>
-        <button
-          class="admin-tab-btn"
-          data-admin-tab="marketplace"
-          onclick="switchAdminTab('marketplace')"
-        >
-          🛒 Marketplace
-        </button>
-        <button
-          class="admin-tab-btn"
-          data-admin-tab="seasons"
-          onclick="switchAdminTab('seasons')"
-        >
-          🏆 Seasons & Referrals
-        </button>
-        <button
-          class="admin-tab-btn"
-          data-admin-tab="operations"
-          onclick="switchAdminTab('operations')"
-        >
-          ⚙️ Operations & Logs
-        </button>
-        <button
-          class="admin-tab-btn"
-          data-admin-tab="goods"
-          onclick="switchAdminTab('goods')"
-        >
-          📦 Goods Economy
-        </button>
-        <button
-          class="admin-tab-btn"
-          data-admin-tab="activity-wheel"
-          onclick="switchAdminTab('activity-wheel')"
-        >
-          🎡 Activity Wheel
-        </button>
-        <button
-          class="admin-tab-btn"
-          data-admin-tab="blueprint-overhaul"
-          onclick="switchAdminTab('blueprint-overhaul')"
-        >
-          ⚙️ Blueprint Overhaul
-        </button>
-        <button
-          class="admin-tab-btn"
-          data-admin-tab="trade-fair"
-          onclick="switchAdminTab('trade-fair')"
-        >
-          🏛 Trade Fair
-        </button>
-        <button
-          class="admin-tab-btn"
-          data-admin-tab="dao-settlement"
-          onclick="switchAdminTab('dao-settlement')"
-        >
-          🏛 DAO Settlement
-        </button>
-        <button
-          class="admin-tab-btn"
-          data-admin-tab="imperial-bank"
-          onclick="switchAdminTab('imperial-bank'); loadImperialBankAdmin()"
-        >
-          🏦 Imperial Bank
-        </button>
-        <button
-          class="admin-tab-btn"
-          data-admin-tab="system"
-          onclick="switchAdminTab('system')"
-        >
-          🛠 System Controls
-        </button>
-      </div>
-
+      <div class="admin-layout">
+        <nav class="admin-navigation" aria-label="Administration">
+          <button type="button" id="admin-menu-toggle" aria-expanded="false" aria-controls="admin-directory">☰ Menu</button>
+          <div id="admin-directory">
+            <input id="admin-find" type="search" placeholder="Search controls…" aria-label="Search all admin controls" autocomplete="off">
+            <div id="admin-results" aria-live="polite"></div>
+            <div class="admin-tabbar">
+              <h3>Administration</h3>
+              <button class="admin-tab-btn" type="button" data-admin-tab="overview">Overview</button>
+              <button class="admin-tab-btn" type="button" data-admin-tab="players">Players &amp; assets</button>
+              <button class="admin-tab-btn" type="button" data-admin-tab="system">System &amp; withdrawals</button>
+              <h3>Economy</h3>
+              <button class="admin-tab-btn" type="button" data-admin-tab="economy">EMP, packs &amp; rewards</button>
+              <button class="admin-tab-btn" type="button" data-admin-tab="marketplace">Marketplace</button>
+              <button class="admin-tab-btn" type="button" data-admin-tab="dao-settlement">DAO settlement</button>
+              <button class="admin-tab-btn" type="button" data-admin-tab="imperial-bank">Imperial Bank</button>
+              <h3>Industry</h3>
+              <button class="admin-tab-btn" type="button" data-admin-tab="operations">Factories &amp; operations</button>
+              <button class="admin-tab-btn" type="button" data-admin-tab="goods">Goods &amp; redemption</button>
+              <button class="admin-tab-btn" type="button" data-admin-tab="blueprint-overhaul">Blueprint overhaul</button>
+              <h3>Events &amp; activity</h3>
+              <button class="admin-tab-btn" type="button" data-admin-tab="activity-wheel">League &amp; activity wheel</button>
+              <button class="admin-tab-btn" type="button" data-admin-tab="seasons">Seasons &amp; referrals</button>
+              <button class="admin-tab-btn" type="button" data-admin-tab="trade-fair">Trade Fair</button>
+              <button type="button" data-event="christmas-2026">Christmas Bonanza</button>
+              <button type="button" data-event="diwali-controls">Diwali Festival</button>
+            </div>
+          </div>
+        </nav>
+        <main style="min-width:0">
+          <div class="admin-context">
+            <strong id="admin-current"></strong>
+            <select id="admin-jump" aria-label="Jump to a control in this section" hidden></select>
+          </div>
       <div class="admin-tab-panel active" data-admin-panel="overview">
         <div class="section">
           <h2>📊 Overview</h2>
@@ -637,7 +644,7 @@
       </div>
 
       <div class="admin-tab-panel" data-admin-panel="economy">
-        <section id="christmas-2026" data-place="admin" aria-label="Christmas Bonanza" hidden></section>
+        <section id="christmas-2026" data-control-title="Christmas Bonanza" data-place="admin" aria-label="Christmas Bonanza" hidden></section>
 <section class="section" id="activity-bonuses">
           <h2>EMP activity bonuses</h2>
           <p>Daily bonuses reset at midnight UTC. Maintenance payments accumulate from Monday 00:00 UTC, including bulk renewals. Paused activities earn no credit. Changes apply immediately after saving.</p>
@@ -3194,7 +3201,7 @@ forkyishere,529"
 
       <div class="admin-tab-panel" data-admin-panel="system">
         <section style="margin:24px;padding:18px;border:1px solid #888;border-radius:10px">
-<h3>🪔 Diwali Festival Controls</h3>
+<h3 id="diwali-controls" data-control-title="Diwali Festival Controls">🪔 Diwali Festival Controls</h3>
 <p>Daily minimum PV and one-time registration EMP fee. Changes apply to future registrations and baskets.</p>
 <label>Daily minimum PV <input id="diwali-admin-pv" type="number" min="1" value="500"></label>
 <label>Entry fee EMP <input id="diwali-admin-fee" type="number" min="0" value="100"></label>
@@ -3347,6 +3354,8 @@ forkyishere,529"
             </div>
           </div>
         </div>
+      </div>
+        </main>
       </div>
     </div>
     <script>
@@ -7621,30 +7630,6 @@ Players snapshotted: ${data.players_snapshotted}
       // =============================
 
       // =============================
-      // CLEAN ADMIN LOGIN GATE + TABS
-      // =============================
-      function switchAdminTab(tabName) {
-        document.querySelectorAll(".admin-tab-btn").forEach((btn) => {
-          btn.classList.toggle("active", btn.dataset.adminTab === tabName);
-        });
-
-        document.querySelectorAll(".admin-tab-panel").forEach((panel) => {
-          panel.classList.toggle(
-            "active",
-            panel.dataset.adminPanel === tabName,
-          );
-        });
-        if (tabName === "trade-fair") {
-          loadTradeFairAdminStatus();
-        }
-        if (tabName === "blueprint-overhaul") {
-          loadBlueprintOverhaulAdmin();
-        }
-        if (tabName === "activity-wheel") {
-          loadActivityLeagueAdmin();
-        }
-      }
-      // =====================================================
       // 🏛 IMPERIAL TRADE FAIR — ADMIN STATUS
       // =====================================================
 
@@ -8778,17 +8763,113 @@ Players snapshotted: ${data.players_snapshotted}
       // CLEAN ADMIN LOGIN GATE + TABS
       // =============================
 
-      function switchAdminTab(tabName) {
-        document.querySelectorAll(".admin-tab-btn").forEach((btn) => {
-          btn.classList.toggle("active", btn.dataset.adminTab === tabName);
-        });
+      const adminNavigation = document.querySelector(".admin-navigation");
+      const menuToggle = document.getElementById("admin-menu-toggle");
+      const tabbar = adminNavigation.querySelector(".admin-tabbar");
+      const search = document.getElementById("admin-find");
+      const results = document.getElementById("admin-results");
+      const jump = document.getElementById("admin-jump");
+      const contextBar = document.querySelector(".admin-context");
+      const sections = new Map();
 
-        document.querySelectorAll(".admin-tab-panel").forEach((panel) => {
-          panel.classList.toggle(
-            "active",
-            panel.dataset.adminPanel === tabName,
-          );
+      function toggleMenu(open) {
+        adminNavigation.classList.toggle("expanded", open);
+        menuToggle.setAttribute("aria-expanded", String(open));
+        if (open) search.focus();
+      }
+      menuToggle.onclick = () => toggleMenu(!adminNavigation.classList.contains("expanded"));
+
+      // Index static headings only, so player data never appears in navigation.
+      for (const button of tabbar.querySelectorAll("[data-admin-tab]")) {
+        const name = button.dataset.adminTab;
+        const panel = document.querySelector(`[data-admin-panel="${name}"]`);
+        const controls = Array.from(panel.querySelectorAll("h2, [data-control-title]"), target => {
+          const title = target.dataset.controlTitle ||
+            target.textContent.split("@")[0].trim().replace(/^[^a-z0-9]+/i, "").replace(/:$/, "");
+          const card = target.closest(".section, section") || target;
+          const keywords = Array.from(card.querySelectorAll("h3, button, strong"),
+            node => node.textContent.trim()).join(" ");
+          return { title, target, keywords };
         });
+        sections.set(name, { button, panel, controls });
+        button.onclick = () => openControl(name);
+      }
+
+      for (const shortcut of tabbar.querySelectorAll("[data-event]")) {
+        const target = document.getElementById(shortcut.dataset.event);
+        const name = target.closest("[data-admin-panel]").dataset.adminPanel;
+        shortcut.onclick = () => openControl(name, { target });
+      }
+
+      function openControl(name, control) {
+        const section = sections.get(name);
+        if (!control || !section.panel.classList.contains("active")) switchAdminTab(name);
+        search.value = "";
+        filterControls();
+        toggleMenu(false);
+        adminNavigation.scrollTop = 0;
+        const target = control?.target || contextBar.parentElement;
+        if (target.id === "christmas-2026" && target.hidden) {
+          target.hidden = false;
+          if (!target.childElementCount) target.textContent = "Loading Christmas Bonanza…";
+        }
+        target.tabIndex = -1;
+        target.focus({ preventScroll: true });
+        const mobileHeight = menuToggle.offsetHeight ? adminNavigation.offsetHeight : 0;
+        const offset = mobileHeight + (control ? contextBar.offsetHeight + 12 : 0);
+        window.scrollBy(0, target.getBoundingClientRect().top - offset);
+      }
+
+      function filterControls() {
+        const query = search.value.trim().toLowerCase();
+        results.replaceChildren();
+        tabbar.hidden = Boolean(query);
+        if (!query) return;
+        const words = query.split(/\s+/);
+        for (const [name, { button, controls }] of sections) {
+          for (const control of controls) {
+            const index = [control.title, control.keywords].join(" ").toLowerCase();
+            if (!words.every(word => index.includes(word))) continue;
+            const result = document.createElement("button");
+            result.textContent = control.title;
+            const group = document.createElement("small");
+            group.textContent = button.textContent;
+            result.append(group);
+            result.onclick = () => openControl(name, control);
+            if (control.title.toLowerCase().includes(query)) results.prepend(result);
+            else results.append(result);
+          }
+        }
+        if (!results.childElementCount) results.textContent = "No matching controls. Try a shorter search.";
+      }
+      search.oninput = filterControls;
+      search.onkeydown = event => {
+        if (event.key === "Enter") results.querySelector("button")?.click();
+        if (event.key === "Escape") {
+          search.value = "";
+          filterControls();
+        }
+      };
+
+      function switchAdminTab(tabName) {
+        const { button, controls } = sections.get(tabName);
+        for (const [name, section] of sections) {
+          const active = name === tabName;
+          section.button.classList.toggle("active", active);
+          section.button.setAttribute("aria-current", String(active));
+          section.panel.classList.toggle("active", active);
+        }
+        document.getElementById("admin-current").textContent = button.textContent;
+        menuToggle.textContent = "☰  " + button.textContent;
+        jump.hidden = controls.length < 2;
+        jump.replaceChildren(new Option("Jump to a control…", ""));
+        controls.forEach(({ title }, i) => jump.add(new Option(title, i)));
+        jump.onchange = () => {
+          if (jump.value !== "") openControl(tabName, controls[jump.value]);
+          jump.value = "";
+        };
+        if (tabName === "imperial-bank") loadImperialBankAdmin();
+        if (tabName === "trade-fair") loadTradeFairAdminStatus();
         if (tabName === "goods") {
           loadGoodsRedemptionAdmin();
         }
