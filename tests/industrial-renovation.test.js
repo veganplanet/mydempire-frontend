@@ -15,7 +15,7 @@ class Element {
   get elements(){return Object.fromEntries(this.all().filter(e=>e.name).map(e=>[e.name,e]));}
 }
 const flush=()=>new Promise(resolve=>setImmediate(resolve));
-async function panel(kind,active=true){
+async function panel(kind,active=true,days=[0,7,8]){
   const root=new Element("div");
   const calls=[];
   const admin=kind==="admin";
@@ -31,7 +31,7 @@ async function panel(kind,active=true){
     const result=admin?{settings:body?.settings||settings,revision:"2"}:
       body?{receipt:{factoryCount:2,payable:27.5,allowance:12.5,ap:5}}:
       {active,revision:"2",earlyDays:7,dailyAP:5,noticeDays:7,allowance:"12.500",
-        factories:[0,7,8].map((remaining,i)=>({remaining,blocked:!remaining,id:i+1,land:1,name:"Food",cost:20,canRenovate:remaining<=7}))};
+        factories:days.map((remaining,i)=>({remaining,blocked:!remaining,id:i+1,land:1,name:"Food",cost:20,canRenovate:remaining<=7}))};
     return {ok:true,json:async()=>({success:true,...result})};
   };
   vm.runInNewContext(code,{document,window:{},API_BASE:"",PLAYER_USERNAME:"alice",apiUrl:path=>path,
@@ -47,7 +47,7 @@ test("bulk selection excludes day eight and submits confirmed EMP limit",async()
   const {find,calls}=await panel("player");
   find("Select eligible").onclick();
   assert.ok(find("2 selected · 40 EMP cost · 12.5 allowance · Pay 27.5 EMP"));
-  await find("Renovate selected").onclick();
+  await find("Review payment · 27.5 EMP").onclick();
   assert.deepEqual(calls[1].body,{username:"alice",factoryIds:[1,2],revision:"2",maxMilli:27500,requestKey:"unique"});
   assert.ok(find("Renovated 2. Used 12.5 allowance, paid 27.5 EMP and earned 5 AP."));
 });
@@ -64,4 +64,13 @@ test("admin changes tier cost, preserves percentage, requires activation time",a
   assert.equal(calls[1].body.settings.rules[1].cost,27);
   assert.equal(calls[1].body.settings.allowanceRate,.75);
   assert.equal(calls[1].body.settings.activationAt,"2027-01-01T00:00:00.000Z");
+});
+
+test("payment stays visible but disabled before the seven-day window",async()=>{
+  for (const [days,label] of [[30,"23 active days"],[8,"1 active day"]]) {
+    const {find,calls}=await panel("player",true,[days]);
+    assert.ok(find("Payment opens in "+label));
+    assert.equal(find("Pay for renovation").disabled,true);
+    assert.equal(calls.length,1);
+  }
 });
