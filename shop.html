@@ -5,7 +5,20 @@
   <title>MydEmpire — Shop</title>
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <link rel="stylesheet" href="styles.css" />
-  <link rel="stylesheet" href="shop.css" />
+  <link rel="stylesheet" href="shop.css?v=20261220"
+        onerror="this.onerror = () => document.documentElement.classList.add('shop-css-failed'); this.href = 'shop.css?retry=' + Date.now();" />
+  <style>
+    /* Keep pack previews usable if both stylesheet requests fail. */
+    .shop-css-failed .pack-showcase-slide:not(.active) { display: none; }
+    .shop-css-failed .pack-showcase-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(min(150px, 100%), 1fr));
+      gap: 12px;
+    }
+    .shop-css-failed .pack-showcase-grid img { max-width: 100%; max-height: 150px; }
+    .shop-css-failed .shop-table th { background: #8e44ad; color: white; }
+    .shop-css-failed .shop-table { background: white; color: #172033; }
+  </style>
   <link rel="icon" href="assets/favicon.png">
   <script src="js/player-auth.js?v=20261209-shared-session"></script>
 
