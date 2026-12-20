@@ -60,6 +60,17 @@
   #topic-tools b{font-size:14px}
   #threadbar{border-bottom:1px solid var(--edge);padding-inline:22px;color:var(--muted);font-size:13px}
   #threadbar a{margin-left:auto}
+  #vote-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:3px 12px;background:#f5f8f3;border-bottom:1px solid var(--edge)}
+  #vote-bar button,.actions .hive-vote{font-size:12px;color:#106348;min-height:30px}
+  #vote-bar .hive-vote,.actions .hive-vote{background:#e2f2e8;border-radius:9px;padding:5px 9px}
+  #vote-dialog{width:min(405px,94vw)}
+  #vote-heading{margin:0}
+  #vote-description{font-size:14px}
+  #vote-percent{width:100%;accent-color:#106348}
+  #vote-value{display:block;text-align:center;font-size:24px;color:#106348;font-weight:700}
+  #presets{display:flex;flex-wrap:wrap;justify-content:space-between;margin:6px 0 18px}
+  #panel.compact #vote-bar{padding:0 6px}
+  #panel.compact #vote-bar button{font-size:11px;min-height:24px;padding:3px}
   #topics,#feed{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#bfd0c5 transparent}
   #topics{padding:0 10px 14px}
   .topic{display:flex;align-items:flex-start;gap:10px;background:white;border:1px solid #dce4da;border-radius:11px;
@@ -179,6 +190,7 @@
   <div id="board">
   <aside hidden><div id="topic-tools"><button id="fold" aria-controls="topics"></button><b id="topic-count">Topics</b><button id="new-topic" class="primary" title="New topic" aria-label="New topic">+<span> New topic</span></button></div><div id="topics"></div></aside>
   <main><div id="threadbar" hidden><button id="back">‹ Topics</button><button id="mobile-new">+ New topic</button><span id="thread-label"></span></div>
+  <div id="vote-bar" hidden><button id="vote-settings"></button></div>
   <div id="status" role="status"></div><div id="feed"></div>
   <footer hidden><button id="reply" hidden></button>
   <div id="faces" hidden></div>
@@ -191,7 +203,13 @@
   </main></div>
   </section>
   <dialog aria-label="Official update"><small>MYDEMPIRE · OFFICIAL UPDATE</small><h3></h3><small id="date"></small><p></p>
-  <div class="row"><button id="more">All updates</button><button class="primary" id="got">Got it</button></div><small id="notice"></small></dialog><dialog id="lightbox" aria-label="Shared image"><button>Close ×</button><img id="large" alt="Chat image"></dialog>`;
+  <div class="row"><button id="more">All updates</button><button class="primary" id="got">Got it</button></div><small id="notice"></small></dialog><dialog id="lightbox" aria-label="Shared image"><button>Close ×</button><img id="large" alt="Chat image"></dialog>
+  <dialog id="vote-dialog" aria-labelledby="vote-heading">
+    <h3 id="vote-heading"></h3><p id="vote-description"></p>
+    <output id="vote-value" for="vote-percent"></output>
+    <input type="range" min="1" max="100" step="1" id="vote-percent" aria-label="Hive vote percentage">
+    <div id="presets"></div><div class="row"><button id="vote-cancel">Cancel</button><button id="vote-submit" class="primary"></button></div>
+  </dialog>`;
   const $ = (s) => ui.querySelector(s);
   const feed = $("#feed"),
     panel = $("#panel"),
@@ -287,7 +305,11 @@
       if (changed) {
         await sync();
         if (ticket !== pollTicket) return;
-        if (!panel.hidden && tab === "chat" && root?.id !== room()?.id)
+        if (
+          !panel.hidden &&
+          tab === "chat" &&
+          (root?.id !== room()?.id || root?.local_only !== room()?.local_only)
+        )
           show("chat");
       }
       if (panel.hidden || tab !== "chat") counts = result;
@@ -466,6 +488,8 @@
     board.classList.remove("listing");
     $("aside").hidden = true;
     $("#threadbar").hidden = true;
+    $("#vote-bar").hidden = true;
+    if (voteDialog.open) voteDialog.close();
     $("#faces").hidden = true;
     const opening = panel.hidden;
     panel.hidden = false;
@@ -754,6 +778,149 @@
   }
   $("#mobile-new").onclick = $("#new-topic").onclick = () => selectTopic("new");
   $("#back").onclick = () => board.classList.add("listing");
+  const voteDialog = $("#vote-dialog"),
+    percent = $("#vote-percent"),
+    voteSubmit = $("#vote-submit");
+  const pendingVotes = new Set(),
+    confirmedVotes = new Map();
+  let voteTarget,
+    preferenceRevision = 0;
+  const hiveKey = (p) => (p.publisher || p.author) + "/" + p.permlink;
+  function hasVote(p, info) {
+    const key = hiveKey(p);
+    if (info?.voted) confirmedVotes.delete(key);
+    return info?.voted || Date.now() < (confirmedVotes.get(key) || 0);
+  }
+  function updateVotes() {
+    for (const el of ui.querySelectorAll(".hive-vote")) {
+      const { post, weekly, info } = el.voteData;
+      const pending = pendingVotes.has(hiveKey(post)),
+        voted = hasVote(post, info);
+      const weight = currentData?.commentPercent;
+      const author = post.publisher || post.author;
+      const count = info
+        ? " · " + (info.count + Number(voted && !info.voted)) + " ↑"
+        : "";
+      el.textContent =
+        (pending
+          ? "Waiting…"
+          : voted
+            ? "✓ Voted"
+            : weekly
+              ? "▲ Vote weekly post"
+              : "▲ Vote" + (weight ? " " + weight + "%" : "")) +
+        count +
+        " · @" +
+        author;
+      el.disabled = pending || voted || !writable;
+      el.title =
+        (weekly ? "Weekly post" : "Comment") + " on Hive by @" + author;
+    }
+    $("#vote-settings").textContent =
+      "Comment vote" +
+      (currentData?.commentPercent
+        ? " " + currentData.commentPercent + "%"
+        : "") +
+      " ▾";
+  }
+  function voteButton(container, post, weekly, info) {
+    const el = add(container, "button", "", () => {
+      if (weekly || !currentData.commentPercent) openVote(el.voteData);
+      else return cast(el.voteData, currentData.commentPercent);
+    });
+    el.className = "hive-vote";
+    el.voteData = { post, weekly, info, roomId: root.id };
+  }
+  async function cast(target, weight) {
+    const { post, roomId, info } = target;
+    const key = hiveKey(post);
+    if (pendingVotes.has(key) || hasVote(post, info)) return;
+    if (
+      !writable ||
+      root?.id !== roomId ||
+      !Number.isInteger(weight) ||
+      weight < 1 ||
+      weight > 100
+    )
+      throw Error("Reopen the conversation to vote.");
+    if (!window.hive_keychain?.requestVote)
+      throw Error("Open Hive Keychain to vote.");
+    pendingVotes.add(key);
+    updateVotes();
+    try {
+      await new Promise((resolve, reject) => {
+        window.hive_keychain.requestVote(
+          user,
+          post.permlink,
+          post.publisher || post.author,
+          weight * 100,
+          (result) => {
+            if (result?.success) resolve();
+            else
+              reject(Error("Vote not confirmed. Check Hive before retrying."));
+          },
+        );
+      });
+      confirmedVotes.set(key, Date.now() + 90000);
+      if (root?.id === roomId)
+        status("Hive vote confirmed at " + weight + "%.");
+    } finally {
+      pendingVotes.delete(key);
+      updateVotes();
+    }
+  }
+  function openVote(target) {
+    voteTarget = target;
+    const weekly = target?.weekly;
+    $("#vote-heading").textContent = weekly
+      ? "Upvote weekly post"
+      : "Comment vote weight";
+    $("#vote-description").textContent =
+      (target
+        ? "Vote as @" +
+          user +
+          " on " +
+          (weekly ? "the post" : "a comment") +
+          " by @" +
+          (target.post.publisher || target.post.author) +
+          ". "
+        : "") +
+      (weekly
+        ? "This choice applies only to this post."
+        : "Save this percentage for future comment votes. Relayed comments belong to the Hive publisher shown on the button.") +
+      " Hive votes use voting mana.";
+    percent.value = weekly ? 50 : currentData.commentPercent || 10;
+    percent.oninput();
+    voteSubmit.textContent = weekly
+      ? "Vote with Keychain"
+      : target
+        ? "Save & vote"
+        : "Save default";
+    voteDialog.showModal();
+  }
+  percent.oninput = () => ($("#vote-value").textContent = percent.value + "%");
+  $("#vote-settings").onclick = () => openVote(null);
+  $("#vote-cancel").onclick = () => voteDialog.close();
+  for (const n of [1, 5, 10, 25, 50, 75, 100])
+    add($("#presets"), "button", n + "%", () => {
+      percent.value = n;
+      percent.oninput();
+    });
+  voteSubmit.onclick = () =>
+    run(async () => {
+      const target = voteTarget,
+        weight = Number(percent.value);
+      voteDialog.close();
+      if (!target?.weekly) {
+        const saved = await request("/vote-settings", { percent: weight });
+        preferenceRevision++;
+        currentData.commentPercent = saved.percent;
+        signature = "";
+        updateVotes();
+        if (!target) status("Comment vote saved at " + weight + "%.");
+      }
+      if (target) await cast(target, weight);
+    });
   const reacting = new Set();
   let heartRevision = 0;
   function paintHeart(el, m) {
@@ -831,7 +998,8 @@
           (n === 1 ? " reply" : " replies") +
           (t.direct ? "  ·  Replied to you" : ""),
       ).className = "meta";
-      heart(copy.lastChild, t.m, false);
+      if (t.m.vote) add(copy.lastChild, "span", "▲ " + t.m.vote.count);
+      else if (t.m.local && !t.m.publisher) heart(copy.lastChild, t.m, false);
     }
     if (threads.length > limit) {
       const earlier = add(topics, "button", "", () => {
@@ -853,6 +1021,11 @@
     topic = split ? t?.m : null;
     photoObserver.disconnect();
     feed.replaceChildren();
+    const bar = $("#vote-bar");
+    bar.querySelector(".hive-vote")?.remove();
+    bar.hidden = !split || currentData.commentPercent === undefined;
+    if (split && !root.local_only)
+      voteButton(bar, root, true, currentData.weeklyVote);
     if (split) {
       drawList();
       $("#thread-label").textContent = topic
@@ -915,7 +1088,12 @@
         }
         const actions = add(content, "div", "");
         actions.className = "actions";
-        heart(actions, m, true);
+        if (m.local && !m.publisher) heart(actions, m, true);
+        else if (
+          (!m.local || m.sent) &&
+          currentData.commentPercent !== undefined
+        )
+          voteButton(actions, m, false, m.vote);
         if (writable) add(actions, "button", "Reply", () => choose(m));
         if (m.local && m.publisher && !m.sent)
           add(actions, "small", "Waiting for Hive");
@@ -929,6 +1107,7 @@
         }
       }
     }
+    updateVotes();
     if (!split && !threads.length) add(feed, "p", "No replies yet.");
     if (focus) {
       focus.scrollIntoView({ block: "nearest" });
@@ -1010,8 +1189,11 @@
     const v = version;
     polling = v;
     try {
-      const revision = heartRevision;
+      const revision = heartRevision,
+        preference = preferenceRevision;
       const data = await request("/thread/" + root.id);
+      if (preference !== preferenceRevision)
+        data.commentPercent = currentData.commentPercent;
       if (revision !== heartRevision && currentData) {
         const byId = new Map(currentData.items.map((m) => [messageKey(m), m]));
         for (const m of data.items) {
@@ -1305,7 +1487,11 @@
       show("chat");
       const v = version;
       await sync();
-      if (v === version && root?.id !== room()?.id) show("chat");
+      if (
+        v === version &&
+        (root?.id !== room()?.id || root?.local_only !== room()?.local_only)
+      )
+        show("chat");
     });
   function close() {
     saveDraft();
@@ -1343,7 +1529,9 @@
             if (
               !panel.hidden &&
               tab === "chat" &&
-              (previous !== state.week || (!root && room()))
+              (previous !== state.week ||
+                root?.id !== room()?.id ||
+                root?.local_only !== room()?.local_only)
             )
               show("chat");
           });
