@@ -27,6 +27,11 @@ with sync_playwright() as pw:
             window.signed={u,ops,key};done({success:true});
           }}""" % user)
         page.add_init_script("""const originalInterval=window.setInterval.bind(window);
+            const timeout=window.setTimeout.bind(window);
+            window.setTimeout=(fn,ms,...args)=>{
+              if(fn?.name==="checkGiftMinute"){window.minuteCheck=fn;window.delay=ms;return 0;}
+              return timeout(fn,ms,...args);
+            };
             window.setInterval=(fn,ms)=>{if(ms===6000)window.refreshChat=fn;if(ms===30000)window.pollSquare=fn;return originalInterval(fn,ms)}""")
         posts = [post,dict(room,local_only=True)]
         messages=[dict(reply,local=True),dict(reply,local=True,author="carol",permlink="second",body="Second message")]
@@ -39,7 +44,7 @@ with sync_playwright() as pw:
         receipts=[]
         photos={}
         setting={}
-        gift=dict(enabled=True,day="2026-12-20",wins=0,reward=2,winners=[],live=None if admin else dict(slot=2,seconds=570))
+        gift=dict(enabled=True,day="2026-12-20",wins=0,reward=2,winners=[],live=None)
         claims=[]
         def handler(route):
             url=route.request.url
@@ -116,6 +121,26 @@ with sync_playwright() as pw:
             find('#got').click()
             find('dialog[aria-label="Official update"]').wait_for(state='hidden')
             page.reload()
+        find('#open').wait_for()
+        page.wait_for_function("typeof minuteCheck === 'function'")
+        assert 0 < page.evaluate('window.delay') <= 60150
+        assert not find('#open .gift').count()
+        if admin:
+            gift['activeSlot']=2
+        else:
+            gift['live']=dict(slot=2,seconds=570)
+        page.evaluate('window.minuteCheck()')
+        find('#open .gift').wait_for()
+        assert find('#open .gift').bounding_box()['width']>=36
+        assert not claims
+        if admin:
+            find('#open .gift').click()
+            find('#gift').wait_for()
+            assert find('#claim-gift').is_hidden()
+            find('#close').click()
+            gift['activeSlot']=None
+            page.evaluate('window.refreshChat()')
+            find('#open .gift').wait_for(state='detached')
         if not admin:
             find('#open .gift').wait_for()
             find('#open .direct').wait_for()
