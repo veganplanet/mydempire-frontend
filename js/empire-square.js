@@ -290,12 +290,12 @@
     if (active) {
       $("#gift-title").textContent = "🎁 Imperial Gift Drop";
       $("#gift-detail").textContent =
-        "First claim wins · " + gift.wins + "/2 wins today";
+        "First claim wins · " + gift.wins * gift.reward + "/10 AP today";
       button.textContent = claiming
         ? "Claiming…"
         : "Claim " +
           gift.reward +
-          " EMP · " +
+          " AP · " +
           Math.floor(seconds / 60) +
           ":" +
           String(seconds % 60).padStart(2, "0");
@@ -310,9 +310,9 @@
       add(
         box,
         "p",
-        "4 random drops × " +
+        "5 random drops × " +
           gift.reward +
-          " EMP per UTC day · 10 minutes each · 2 wins per player",
+          " AP per UTC day · 10 minutes each · 10 AP maximum per player",
       );
       const toggle = add(
         box,
@@ -338,9 +338,9 @@
         gift.day +
           " UTC · " +
           gift.winners.length +
-          "/4 claimed · " +
+          "/5 claimed · " +
           gift.winners.length * gift.reward +
-          " EMP paid",
+          " AP awarded",
       );
       for (const win of gift.winners)
         add(
@@ -403,12 +403,12 @@
       applyGift(result);
       const winner = result.winners.find((w) => w.slot === slot);
       giftNotice = paid
-        ? "🎉 You won " + paid + " EMP! Credited to your balance."
+        ? "🎉 You won " + paid + " AP! Credited to your balance."
         : winner
           ? "🎁 Claimed by @" + winner.winner
           : "This drop is no longer available.";
     } catch {
-      giftNotice = "Claim unconfirmed. Check your EMP activity.";
+      giftNotice = "Claim unconfirmed. Check your AP activity.";
       status(giftNotice);
     } finally {
       claiming = false;
