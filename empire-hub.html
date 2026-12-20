@@ -13,6 +13,42 @@
       #league-pages button {width:auto;padding:7px 11px;border:1px solid #c7d5f5;border-radius:10px;background:#eef3ff;color:#234694;font:inherit;cursor:pointer}
       #league-pages button:enabled:hover {background:#dfe9ff}
       #league-pages button:disabled {opacity:.45;cursor:default}
+      .hub-banner {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 20px 26px;
+        margin-bottom: 14px;
+        background: linear-gradient(110deg, #f7f4ff, #dfdfff 54%, #c6d9ff);
+        border: 1px solid #bcbcf1;
+        border-radius: 20px;
+        box-shadow: 0 8px 22px #38277912;
+      }
+      .hub-brand {
+        display: inline-flex;
+        align-items: center;
+        gap: 7px;
+        padding: 5px 12px;
+        border-radius: 30px;
+        background: #502897;
+        color: white;
+        font: 800 11px/1.3 system-ui, sans-serif;
+        letter-spacing: .12em;
+      }
+      .hub-banner h1 {
+        margin: 8px 0;
+        font-size: clamp(30px, 3.4vw, 44px);
+        letter-spacing: -.04em;
+        line-height: 1.1;
+        color: #191946;
+      }
+      .hub-banner h1 span { color: #6733c7; }
+      .hub-banner p { margin: 0; color: #364264; line-height: 1.5; }
+      .hub-art { flex: none; width: min(32%, 310px); }
+      @media (max-width: 700px) {
+        .hub-banner { padding: 16px; }
+        .hub-art { display: none; }
+      }
     </style>
   </head>
 
@@ -20,11 +56,49 @@
     <div id="mde-navbar"></div>
 
    <div class="page empire-hub-page">
-      <section class="section">
-        <div class="section-header">
-          <h2>Empire Hub</h2>
-          <small> Industrial activity center of your empire </small>
+      <header class="hub-banner">
+        <div>
+          <span class="hub-brand">
+            <svg aria-hidden="true" width="17" height="17" viewBox="0 0 24 24" fill="#ffda77">
+              <path d="M2 6l5 4 5-8 5 8 5-4-3 11H5zM5 19h14v2H5z"/>
+            </svg>
+            MYDEMPIRE
+          </span>
+          <h1>Empire <span>Hub</span></h1>
+          <p>Run operations, fulfill factory orders and track your activity.</p>
         </div>
+        <svg class="hub-art" viewBox="0 0 310 128" aria-hidden="true">
+          <circle cx="155" cy="64" r="62" fill="#fff" opacity=".42"/>
+          <path d="M40 64H270" stroke="#8569ce" stroke-width="4" stroke-dasharray="7 5"/>
+          <circle cx="155" cy="64" r="53" fill="#f8f6ff" stroke="#bca9ff" stroke-width="2"/>
+          <g transform="translate(155 64)" fill="#6338ba">
+            <g>
+              <rect x="-7" y="-45" width="14" height="18" rx="3" transform="rotate(0)"/>
+              <rect x="-7" y="-45" width="14" height="18" rx="3" transform="rotate(45)"/>
+              <rect x="-7" y="-45" width="14" height="18" rx="3" transform="rotate(90)"/>
+              <rect x="-7" y="-45" width="14" height="18" rx="3" transform="rotate(135)"/>
+              <rect x="-7" y="-45" width="14" height="18" rx="3" transform="rotate(180)"/>
+              <rect x="-7" y="-45" width="14" height="18" rx="3" transform="rotate(225)"/>
+              <rect x="-7" y="-45" width="14" height="18" rx="3" transform="rotate(270)"/>
+              <rect x="-7" y="-45" width="14" height="18" rx="3" transform="rotate(315)"/>
+            </g>
+            <circle r="36"/>
+            <circle r="23" fill="#ffda77"/>
+            <circle r="14" fill="#502897"/>
+          </g>
+          <g fill="#fff" stroke="#ab9aea" stroke-width="2">
+            <circle cx="40" cy="64" r="34"/>
+            <circle cx="270" cy="64" r="34"/>
+          </g>
+          <path fill="#6152b9" d="M19 82V47h9l2 17 14-10v10l16-10v28Z"/>
+          <path d="M25 73h7m4 0h7m4 0h7" stroke="#ffda77" stroke-width="5"/>
+          <path fill="#6152b9" d="M247 57l23-14 23 14zm4 21h38v5h-38z"/>
+          <path d="M257 60v15m13-15v15m13-15v15" stroke="#6152b9" stroke-width="6"/>
+          <circle cx="270" cy="52" r="3" fill="#ffda77"/>
+        </svg>
+      </header>
+
+      <section class="section">
 
         <div class="subnav">
   <button
