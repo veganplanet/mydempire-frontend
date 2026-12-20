@@ -307,7 +307,7 @@
     } else if (active) {
       $("#gift-title").textContent = "🎁 Imperial Gift Drop";
       $("#gift-detail").textContent =
-        "First claim wins · " + gift.wins * gift.reward + "/10 AP today";
+        "First claim wins · " + gift.wins * gift.reward + "/4 AP today";
       button.textContent = claiming
         ? "Claiming…"
         : "Claim " +
@@ -329,7 +329,7 @@
         "p",
         "5 random drops × " +
           gift.reward +
-          " AP per UTC day · 10 minutes each · 10 AP maximum per player",
+          " AP per UTC day · 10 minutes each · 2 wins (4 AP) maximum per player",
       );
       const toggle = add(
         box,
@@ -373,7 +373,7 @@
     clearInterval(giftTimer);
     const previous = gift;
     const wasAvailable = giftAvailable();
-    gift = data;
+    gift = data.wins >= 2 ? { ...data, live: null } : data;
     if (gift.live || gift.day !== previous?.day) giftNotice = "";
     else if (previous?.live && !claiming) {
       const winner = gift.winners.find((w) => w.slot === previous.live.slot);
@@ -425,10 +425,17 @@
       applyGift(result);
       const winner = result.winners.find((w) => w.slot === slot);
       giftNotice = paid
-        ? "🎉 You won " + paid + " AP! Credited to your balance."
-        : winner
-          ? "🎁 Claimed by @" + winner.winner
-          : "This drop is no longer available.";
+        ? "🎉 You won " +
+          paid +
+          " AP! " +
+          (result.wins >= 2
+            ? "Daily limit reached · 4/4 AP"
+            : "Credited to your balance.")
+        : result.wins >= 2
+          ? "Daily gift limit reached · 2 wins (4 AP)"
+          : winner
+            ? "🎁 Claimed by @" + winner.winner
+            : "This drop is no longer available.";
     } catch {
       giftNotice = "Claim unconfirmed. Check your AP activity.";
       status(giftNotice);
