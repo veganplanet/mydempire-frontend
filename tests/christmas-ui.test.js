@@ -10,8 +10,8 @@ for (const place of ["admin","shop","archive","hidden"]) {
     const {window:w}=new JSDOM(`<div data-admin-panel class="active"><section id="christmas-2026" data-place="${place}" hidden></section></div><input id="pack-qty">`,{runScripts:"outside-only"});
     const root=w.document.querySelector("section");
     const state={phase:place==="archive"?"completed":"live",visible:place!=="hidden",mode:"enabled",
-      now:1797900000000,start:1797811200000,end:1799020800000,gifts:[4000,3500,3000,2500,2500],remaining:4,issued:4000,next:3500,
-      winners:[{username:"player-one",amount:4000,txid:"a".repeat(40),order_id:1}]};
+      now:1797900000000,start:1797811200000,end:1799020800000,gifts:[5000,4000,3500,3000,3000],remaining:4,issued:5000,next:4000,
+      winners:[{username:"player-one",amount:5000,txid:"a".repeat(40),order_id:1}]};
     try {
       w.API_BASE="https://example.com";w.shopApiUrl=x=>x;
       w.HTMLElement.prototype.scrollIntoView=()=>{};
@@ -27,7 +27,10 @@ for (const place of ["admin","shop","archive","hidden"]) {
         root.querySelector("button").click();
         assert.equal(w.document.querySelector("input").value,"50");
       }
+      assert.deepEqual(Array.from(root.querySelectorAll(".xmas-gifts b"),n=>n.textContent),
+        ["5,000 EMP","4,000 EMP","3,500 EMP","3,000 EMP","3,000 EMP"]);
       if(place==="admin"){
+        assert.ok(root.textContent.includes("5,000 / 18,500 EMP issued"));
         [...root.querySelectorAll("button")].find(b=>b.textContent==="Pause").click();
         await tick();assert.equal(root.querySelector(".xmas-badge").textContent,"PAUSED");
       }
@@ -42,7 +45,7 @@ test("scheduled Shop countdown waits for live confirmation and clears the purcha
   const notice=w.document.querySelector("#bonanza-early-warning");
   const start=Date.parse("2026-12-21T00:00:00Z");
   let now=start-101775000;
-  const state={phase:"scheduled",start,end:start+14*86400000,visible:true,gifts:[4000,3500,3000,2500,2500],winners:[],remaining:5,next:4000};
+  const state={phase:"scheduled",start,end:start+14*86400000,visible:true,gifts:[5000,4000,3500,3000,3000],winners:[],remaining:5,next:5000};
   const timers={};
   w.Date.now=()=>now;
   w.setInterval=(fn,ms)=>{timers[ms]=fn;return ms};

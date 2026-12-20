@@ -99,7 +99,7 @@
     if (s.phase==="paused") el(root,"p","Purchases during the pause do not qualify.");
     if (s.finalizing) el(root,"p","Entries closed. Final payments are being verified.");
     if (admin) {
-      el(root,"p",fmt(s.issued)+" / 15,500 EMP issued · "+(s.winners.length*50)+" qualifying packs · "+s.remaining+" unclaimed slots");
+      el(root,"p",fmt(s.issued)+" / "+fmt(s.gifts.reduce((sum,gift)=>sum+Number(gift),0))+" EMP issued · "+(s.winners.length*50)+" qualifying packs · "+s.remaining+" unclaimed slots");
       el(root,"p",s.checked?"Last Hive check "+new Date(s.checked).toUTCString():"No Hive check recorded yet.");
       if (s.waiting) el(root,"p","Settlement waiting for paid order #"+s.waiting+" to complete. Check this order before later gifts can be paid.");
       const group=el(root,"div","","xmas-actions");
