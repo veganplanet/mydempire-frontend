@@ -178,6 +178,8 @@
       summary.textContent=!selected.size ? "Select factories to see your EMP cost." : `${selected.size} selected · ${money(total/1000)} EMP cost · ${money((total-maxMilli)/1000)} allowance · Pay ${money(maxMilli/1000)} EMP`;
       all.textContent=selected.size===eligible.length?"Clear selection":"Select eligible";
       pay.disabled=!selected.size;
+      pay.textContent=!selected.size ? "Renovate selected" : maxMilli>0
+        ? "Review payment · "+money(maxMilli/1000)+" EMP" : "Review renovation · 0 EMP";
     }
     for (const f of data.factories) {
       const row=element("label",null,"ir-row");
@@ -200,8 +202,20 @@
     }
     schedule.append(list);
     body.append(schedule);
-    if (!eligible.length) return;
     const actions=element("div",null,"ir-line ir-actions");
+    if (!eligible.length) {
+      const wait=data.factories[0].remaining-data.earlyDays;
+      const info=element("div");
+      info.append(element("strong",wait>0
+        ? `Payment opens in ${wait} active day${wait===1?"":"s"}`
+        : "No factories are eligible for payment yet."));
+      info.append(element("div","Your allowance is applied first. You pay any balance in EMP."));
+      pay.disabled=true;
+      pay.textContent="Pay for renovation";
+      actions.append(info,pay);
+      body.append(actions);
+      return;
+    }
     actions.append(all,summary,pay);
     schedule.append(actions);
     update();
