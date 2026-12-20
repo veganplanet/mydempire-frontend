@@ -23819,3 +23819,26 @@ body.home-v2-page {
 @media (max-width: 640px) {
   .player-dashboard-page .dashboard-nav-menu { min-width: min(238px, calc(100vw - 32px)); }
 }
+
+/* Reserve the fixed app bar's height once, including on the nested home shell. */
+body:has(#mde-navbar) {
+  --mde-appbar-height: 72px;
+  padding-top: 0 !important;
+}
+body #mde-navbar {
+  height: var(--mde-appbar-height) !important;
+  flex-shrink: 0;
+}
+#mde-navbar .appbar {
+  height: var(--mde-appbar-height) !important;
+}
+
+/* Keep horizontal and bottom spacing intact on page shells. */
+#mde-navbar + :is(main, .page),
+#mde-navbar + main > :is(.page-inner, .codex-shell, .transparency-page) {
+  margin-top: 0 !important;
+  padding-top: 0 !important;
+}
+#mde-navbar + :is(main, .page) > :first-child {
+  margin-top: 0 !important;
+}
