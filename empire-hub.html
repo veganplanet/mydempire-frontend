@@ -1643,12 +1643,19 @@ function renderEmpireCultureHubList(data) {
     return;
   }
 
+  const showVoters = window.MDEAuth?.getUsername?.() === "mydempire";
+  const escapeText = (value) => String(value).replaceAll("&", "&amp;")
+    .replaceAll("<", "&lt;").replaceAll(">", "&gt;");
   listEl.innerHTML = empireCultureHubItems
     .map((item) => {
       const industry = getCultureHubIndustryLabel(item);
       const votes = Number(item.votes || 0);
       const owner = String(item.username || "unknown").replace("@", "");
       const factoryName = String(item.factory_name || "Unnamed Factory").trim();
+
+      const voters = showVoters && Array.isArray(item.voters)
+        ? item.voters.map(name => "@" + escapeText(name)).join(", ")
+        : "";
 
       let actionButton = "";
 
@@ -1734,7 +1741,7 @@ function renderEmpireCultureHubList(data) {
                 margin-bottom:4px;
               "
             >
-              “${factoryName}”
+              “${escapeText(factoryName)}”
             </div>
 
             <div
@@ -1744,8 +1751,11 @@ function renderEmpireCultureHubList(data) {
                 font-weight:800;
               "
             >
-              @${owner} • ${industry} Factory
+              @${escapeText(owner)} • ${escapeText(industry)} Factory
             </div>
+            ${voters ? `<div style="margin-top:6px;font-size:13px;color:#475569;overflow-wrap:anywhere;">
+              <strong>Voted by</strong> ${voters}
+            </div>` : ""}
           </div>
 
           <div
