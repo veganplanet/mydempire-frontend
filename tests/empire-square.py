@@ -39,7 +39,7 @@ with sync_playwright() as pw:
         receipts=[]
         photos={}
         setting={}
-        gift=dict(enabled=True,day="2026-12-20",wins=0,reward=50,winners=[],live=None if admin else dict(slot=2,seconds=570))
+        gift=dict(enabled=True,day="2026-12-20",wins=0,reward=2,winners=[],live=None if admin else dict(slot=2,seconds=570))
         claims=[]
         def handler(route):
             url=route.request.url
@@ -64,7 +64,7 @@ with sync_playwright() as pw:
             if url.endswith('/gifts/claim'):
                 claims.append(route.request.post_data_json)
                 gift.update(live=None,wins=1,winners=[dict(slot=2,winner=user,claimed="07:10")])
-                result=dict(paid=50,gift=gift)
+                result=dict(paid=2,gift=gift)
             if url.endswith('/unread'):
                 pending=[m for m in messages if m.get('unread')]
                 result=dict(gift=gift,count=len(pending),replies=sum(m.get('reply')==user for m in pending),
@@ -161,8 +161,10 @@ with sync_playwright() as pw:
             assert find('#vote-bar .hive-vote').is_disabled()
         else:
             assert find('#manage').is_hidden()
+            find('#claim-gift').get_by_text('Claim 2 AP',exact=False).wait_for()
+            assert '0/10 AP' in find('#gift-detail').inner_text()
             find('#claim-gift').click()
-            find('#gift-title').get_by_text('You won 50 EMP',exact=False).wait_for()
+            find('#gift-title').get_by_text('You won 2 AP',exact=False).wait_for()
             assert claims==[dict(day=gift['day'],slot=2)]
             assert not find('#open .gift').count()
             find('#gift-dismiss').click()
