@@ -31,6 +31,7 @@ with sync_playwright() as pw:
             posts.append(dict(post,id=4,popup=False,seen=False,title='Other news'))
             messages[0]=dict(reply,unread=True,parent_key='bob/my-post',reply='bob')
             messages[1]['unread']=True
+        publisher=None
         receipts=[]
         def handler(route):
             url=route.request.url
@@ -64,7 +65,7 @@ with sync_playwright() as pw:
                         parent_key=data['parent'],reply="alice" if data["parent"] else "",local=True,created='2026-12-18T10:01:00'))
                     result=dict(ok=True,permlink=messages[-1]['permlink'])
                 else:
-                    result=dict(items=messages,muted=False)
+                    result=dict(items=messages,muted=False,publisher=publisher)
             if url.endswith('/register'):
                 data=route.request.post_data_json
                 if data['permlink']==room['permlink']:
@@ -137,6 +138,42 @@ with sync_playwright() as pw:
             find('#archive').click()
             page.get_by_text('Open discussion').first.click()
             find('#feed article').first.wait_for()
+            # Public chat consent survives a fresh tab session. Cancellation
+            # must keep the draft and must not submit or record acceptance.
+            prompts=[]
+            def answer(dialog):
+                prompts.append(dialog.message)
+                if len(prompts)==1:
+                    dialog.dismiss()
+                else:
+                    dialog.accept()
+            page.on("dialog",answer)
+            def send_public(body):
+                find('#message').fill(body)
+                find('#send').click()
+                find('#feed').get_by_text(body,exact=True).wait_for()
+            publisher="mydempire-admin"
+            find('#chat').click()
+            page.get_by_text('Public & permanent on Hive via @mydempire-admin',exact=False).wait_for()
+            count=len(messages)
+            find('#message').fill('First public message')
+            find('#send').click()
+            assert len(messages)==count and len(prompts)==1
+            assert find('#message').input_value()=='First public message'
+            send_public('First public message')
+            send_public('Another message')
+            assert len(prompts)==2
+            page.evaluate("sessionStorage.clear()")
+            page.reload()
+            find('#open').click()
+            send_public('After reopening')
+            assert len(prompts)==2
+            assert 'permanent' in find('#scope').inner_text()
+            publisher="other-publisher"
+            find('#chat').click()
+            page.get_by_text('Public & permanent on Hive via @other-publisher',exact=False).wait_for()
+            send_public('New publisher')
+            assert len(prompts)==3 and '@other-publisher' in prompts[-1]
         assert find('#panel').evaluate('(p)=>p.scrollWidth<=p.clientWidth')
         # Test a fixed navbar above the old panel stacking level. Chromium
         # desktop zoom changes the CSS viewport by the inverse zoom factor.
