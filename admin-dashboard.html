@@ -4691,7 +4691,6 @@ async function loadDailyEmpireReportUsage() {
   <button id="view-assets-btn" class="primary">View Assets</button>
   <button id="give-emp-btn">Give EMP</button>
   <button id="give-pack-btn">Give Pack</button>
-  <button id="give-relic-btn">Give Relic</button>
   <button id="create-starter-empire-btn" class="primary">Create Starter Empire</button>
   <button id="open-dashboard-btn">Open Dashboard</button>
 </div>
@@ -4938,46 +4937,6 @@ async function loadDailyEmpireReportUsage() {
                 console.error(err);
                 document.getElementById("player-action-status").textContent =
                   "Error giving EMP.";
-              }
-            });
-          // GIVE RELIC
-          document
-            .getElementById("give-relic-btn")
-            ?.addEventListener("click", async () => {
-              const ok = confirm(
-                `Are you sure you want to give a RELIC to @${inspectedUsername}?`,
-              );
-
-              if (!ok) return;
-
-              try {
-                const res = await fetch(`${API_BASE}/admin/give-relic`, {
-                  method: "POST",
-                  headers: {
-                    "Content-Type": "application/json",
-                    "x-admin-key": ADMIN_KEY,
-                  },
-                  body: JSON.stringify({
-                    username: inspectedUsername,
-                  }),
-                });
-
-                const data = await res.json();
-
-                if (!res.ok || !data.success) {
-                  document.getElementById("player-action-status").textContent =
-                    data.error || "Failed to give Relic.";
-                  return;
-                }
-
-                document.getElementById("player-action-status").textContent =
-                  `Relic granted to @${inspectedUsername}.`;
-
-                loadPlayerOverview(inspectedUsername);
-              } catch (err) {
-                console.error(err);
-                document.getElementById("player-action-status").textContent =
-                  "Failed to give Relic.";
               }
             });
           // GIVE PACK

@@ -50,6 +50,33 @@
         .hub-art { display: none; }
       }
     </style>
+      <style>
+      .foundry-recipe-grid .foundry-recipe-card { padding: 18px; display: flex; flex-direction: column; }
+      .foundry-costs {
+        display: grid;
+        grid-template-columns: 1.4fr 1fr 1fr;
+        background: #f3f1ff;
+        border-radius: 12px;
+        padding: 12px 0;
+        margin: 0 0 14px;
+        text-align: center;
+        font-size: 12px;
+        color: #49406d;
+      }
+      .foundry-costs span + span { border-left: 1px solid #d5ceec; }
+      .foundry-costs strong { display: block; color: #442684; font-size: 20px; }
+      .foundry-recipe-grid .foundry-craft-btn { margin-top: auto; }
+      .foundry-recipe-grid button.foundry-craft-btn:disabled {
+        background: #e9eaf1 !important;
+        border-color: #d1d3df !important;
+        color: #52576c !important;
+        box-shadow: none !important;
+        cursor: not-allowed;
+        opacity: 1;
+      }
+      .foundry-recipe-grid button:disabled + .foundry-craft-status { color: #913b18; }
+      .foundry-recipe-grid .foundry-b3-card { border-top: 5px solid #8756de; background: linear-gradient(#f7f3ff, white); }
+    </style>
   </head>
 
   <body class="player-dashboard-page empire-hub-wide">
@@ -1155,7 +1182,7 @@
 
   <p class="foundry-hero-text">
     Combine Imperial Fragments, Salvaged Machinery Parts and EMP to forge
-    rare empire assets.
+    B3, B4 or B5 blueprints. The tier is guaranteed. The industry is random.
   </p>
 </div>
   <div class="foundry-balance-grid">
@@ -1230,58 +1257,30 @@
   </div>
 </div>
  <div class="foundry-recipe-grid">
- <div class="card foundry-recipe-card foundry-b4-card">
-  <div class="foundry-recipe-title">🔴 Random B4 Blueprint</div>
-
-  <p class="foundry-recipe-text">
-    Cost: <strong>6 Fragments + 10 SMP + 250 EMP</strong>
-  </p>
-
-  <p class="foundry-recipe-text">
-    Result: 1 random B4 Blueprint
-  </p>
-
-  <button
-    id="craft-b4-btn"
-    class="primary-button foundry-craft-btn"
-    type="button"
-    onclick="craftFoundryB4()"
-  >
-    Craft Random B4 Blueprint
-  </button>
-
-  <div id="craft-b4-status" class="status-text foundry-craft-status">
-    Foundry B4 crafting is ready.
+  <div class="card foundry-recipe-card foundry-b3-card">
+    <div class="foundry-recipe-title">🟣 Random B3 Blueprint</div>
+    <div class="foundry-costs" id="recipe-B3" aria-label="Crafting cost">Loading…</div>
+    <p class="foundry-recipe-text">Result: 1 B3 Blueprint from a random industry</p>
+    <button id="craft-b3-btn" class="primary-button foundry-craft-btn visitor-lock-action"
+      type="button" onclick="craftFoundryBlueprint('B3')" disabled>Craft Random B3 Blueprint</button>
+    <div id="craft-b3-status" class="status-text foundry-craft-status" role="status">Loading Foundry balances…</div>
   </div>
-</div>
+  <div class="card foundry-recipe-card foundry-b4-card">
+    <div class="foundry-recipe-title">🔴 Random B4 Blueprint</div>
+    <div class="foundry-costs" id="recipe-B4" aria-label="Crafting cost">Loading…</div>
+    <p class="foundry-recipe-text">Result: 1 B4 Blueprint from a random industry</p>
+    <button id="craft-b4-btn" class="primary-button foundry-craft-btn visitor-lock-action"
+      type="button" onclick="craftFoundryBlueprint('B4')" disabled>Craft Random B4 Blueprint</button>
+    <div id="craft-b4-status" class="status-text foundry-craft-status" role="status">Loading Foundry balances…</div>
+  </div>
   <div class="card foundry-recipe-card foundry-b5-card">
-  <div class="foundry-recipe-title">🟡 Random B5 Blueprint</div>
-
-  <p class="foundry-recipe-text">
-    Cost: <strong>12 Fragments + 20 SMP + 300 EMP</strong>
-  </p>
-
-  <p class="foundry-recipe-text">
-    Result: 1 random B5 Blueprint
-  </p>
-
-  <button id="craft-b5-btn" class="primary-button foundry-craft-btn visitor-lock-action" type="button" onclick="craftFoundryB5()" disabled>Craft Random B5 Blueprint</button>
-  <div id="craft-b5-status" class="status-text foundry-craft-status">Loading Foundry balances...</div>
-</div>
-
-  <div class="card foundry-recipe-card foundry-relic-card">
-  <div class="foundry-recipe-title">💎 Imperial Relic</div>
-
-  <p class="foundry-recipe-text">
-    Cost: <strong>20 Fragments + 25 SMP + 800 EMP</strong>
-  </p>
-
-  <p class="foundry-recipe-text">
-    Result: 1 Imperial Relic
-  </p>
-
-  <strong class="foundry-coming-soon">Coming Soon</strong>
-</div>
+    <div class="foundry-recipe-title">🟡 Random B5 Blueprint</div>
+    <div class="foundry-costs" id="recipe-B5" aria-label="Crafting cost">Loading…</div>
+    <p class="foundry-recipe-text">Result: 1 B5 Blueprint from a random industry</p>
+    <button id="craft-b5-btn" class="primary-button foundry-craft-btn visitor-lock-action"
+      type="button" onclick="craftFoundryBlueprint('B5')" disabled>Craft Random B5 Blueprint</button>
+    <div id="craft-b5-status" class="status-text foundry-craft-status" role="status">Loading Foundry balances…</div>
+  </div>
 </div>
 <!-- ========================================= -->
 <!-- 🏛 IMPERIAL MINTWORKS                    -->
@@ -5175,59 +5174,7 @@ const data = await res.json();
     const fragmentValue = Number(data.imperialFragments || 0).toLocaleString();
 const smpValue = Number(data.smpBalance || 0).toLocaleString();
 const empValue = Number(data.empBalance || 0).toLocaleString();
-const craftB4Btn = document.getElementById("craft-b4-btn");
-const craftB4Status = document.getElementById("craft-b4-status");
-
-const rawFragments = Number(data.imperialFragments || 0);
-const rawSmp = Number(data.smpBalance || 0);
-const rawEmp = Number(data.empBalance || 0);
-
-const canCraftB4 =
-  rawFragments >= 6 &&
-  rawSmp >= 10 &&
-  rawEmp >= 250;
-
-if (craftB4Btn) {
-  craftB4Btn.disabled = !canCraftB4;
-}
-
-if (craftB4Status) {
-  if (canCraftB4) {
-    craftB4Status.textContent = "✅ Foundry B4 crafting is ready.";
-  } else {
-    const missing = [];
-
-    if (rawFragments < 6) {
-      missing.push(`${6 - rawFragments} Fragment${6 - rawFragments === 1 ? "" : "s"}`);
-    }
-
-    if (rawSmp < 10) {
-      missing.push(`${10 - rawSmp} SMP`);
-    }
-
-    if (rawEmp < 250) {
-      missing.push(`${250 - rawEmp} EMP`);
-    }
-
-    craftB4Status.textContent =
-      `❌ Missing: ${missing.join(" + ")}`;
-  }
-}
-
-const craftB5Btn = document.getElementById("craft-b5-btn");
-const craftB5Status = document.getElementById("craft-b5-status");
-const canCraftB5 = rawFragments >= 12 && rawSmp >= 20 && rawEmp >= 300;
-const isB5Visitor = username !== String(getLoggedInUser() || "").replace("@", "").trim().toLowerCase();
-if (craftB5Btn) craftB5Btn.disabled = !canCraftB5 || isB5Visitor;
-if (craftB5Status) {
-  const missing = [];
-  if (rawFragments < 12) missing.push(`${12 - rawFragments} Fragments`);
-  if (rawSmp < 20) missing.push(`${20 - rawSmp} SMP`);
-  if (rawEmp < 300) missing.push(`${300 - rawEmp} EMP`);
-  craftB5Status.textContent = isB5Visitor
-    ? "Visitor mode: crafting is disabled."
-    : canCraftB5 ? "✅ Foundry B5 crafting is ready." : `❌ Missing: ${missing.join(" + ")}`;
-}
+    renderFoundryRecipes(data, username);
 
 fragmentEl.textContent = fragmentValue;
 smpEl.textContent = smpValue;
@@ -5248,6 +5195,7 @@ console.log("🔥 FOUNDRY VALUES APPLIED:", {
     await loadBlueprintOverhaulOptions();
     } catch (err) {
     console.error("Foundry balance load error:", err);
+    renderFoundryRecipes(null, username);
 
     fragmentEl.textContent = "0";
     smpEl.textContent = "0";
@@ -6112,106 +6060,84 @@ async function attemptBlueprintOverhaul() {
 window.loadBlueprintOverhaulOptions = loadBlueprintOverhaulOptions;
 window.updateBlueprintOverhaulPreview = updateBlueprintOverhaulPreview;
 window.attemptBlueprintOverhaul = attemptBlueprintOverhaul;
-async function craftFoundryB4() {
-  const btn = document.getElementById("craft-b4-btn");
-  const status = document.getElementById("craft-b4-status");
+let foundryQuotes = {};
+let foundryBusy = false;
 
-  const username = getLoggedInUser();
-
-  if (!username) {
-    status.textContent = "Please connect wallet first.";
-    return;
-  }
-
-  const confirmed = confirm(
-    "Craft Random B4 Blueprint?\n\nCost:\n6 Imperial Fragments\n10 SMP\n250 EMP\n\nResult: 1 random B4 Blueprint"
-  );
-
-  if (!confirmed) return;
-
-  try {
+function renderFoundryRecipes(data, username) {
+  foundryQuotes = {};
+  const owner = String(getLoggedInUser() || "").replace("@", "").trim().toLowerCase();
+  for (const tier of ["B3", "B4", "B5"]) {
+    const id = "craft-" + tier.toLowerCase();
+    const btn = document.getElementById(id + "-btn");
+    const status = document.getElementById(id + "-status");
+    const price = document.getElementById("recipe-" + tier);
     btn.disabled = true;
-    status.textContent = "Crafting B4 blueprint...";
-
-    const res = await fetch(
-      `${API_BASE}/player/${encodeURIComponent(username)}/foundry/craft-b4`,
-      {
-        method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-mde-actor": username,
-        },
-      }
-    );
-
-    const data = await res.json();
-
-    if (!res.ok || data.success === false) {
-      throw new Error(data.error || "Crafting failed.");
+    const quote = data?.recipes?.[tier];
+    if (!quote || ![quote.fragments, quote.smp, quote.emp].every(n => Number.isInteger(n) && n > 0)) {
+      price.textContent = "Unavailable";
+      status.textContent = "Refresh to check the current recipe.";
+      continue;
     }
-
-    status.textContent = `✅ Crafted successfully: ${data.blueprint?.tier || "Random B4 Blueprint"}`;
-
-    foundryPreviewLoaded = false;
-    await loadFoundryPreview();
-  } catch (err) {
-    console.error("Foundry B4 craft error:", err);
-    status.textContent = `❌ ${err.message || "Crafting failed."}`;
-  } finally {
-    btn.disabled = false;
+    price.innerHTML = `<span><strong>${quote.fragments}</strong> Fragments</span>
+      <span><strong>${quote.smp}</strong> SMP</span>
+      <span><strong>${quote.emp}</strong> EMP</span>`;
+    if (!owner || owner !== username) {
+      status.textContent = "Visitor mode: crafting is disabled.";
+      continue;
+    }
+    const missing = [];
+    for (const [cost, balance, unit] of [
+      [quote.fragments, data.imperialFragments, "Fragments"],
+      [quote.smp, data.smpBalance, "SMP"],
+      [quote.emp, data.empBalance, "EMP"],
+    ]) {
+      const gap = Math.ceil((cost - Number(balance || 0)) * 1000) / 1000;
+      if (gap > 0) missing.push(gap + " " + (gap === 1 && unit === "Fragments" ? "Fragment" : unit));
+    }
+    if (missing.length) {
+      status.textContent = "Missing: " + missing.join(" + ");
+      continue;
+    }
+    foundryQuotes[tier] = { quote, username };
+    btn.disabled = foundryBusy;
+    status.textContent = "✅ Ready to craft " + tier + ".";
   }
 }
-window.craftFoundryB4 = craftFoundryB4;
-async function craftFoundryB5() {
-  const btn = document.getElementById("craft-b5-btn");
-  const status = document.getElementById("craft-b5-status");
 
-  const username = getLoggedInUser();
-
-  if (!username) {
-    status.textContent = "Please connect wallet first.";
-    return;
-  }
-
-  const confirmed = confirm(
-    "Craft Random B5 Blueprint?\n\nCost:\n12 Imperial Fragments\n20 SMP\n300 EMP\n\nResult: 1 random B5 Blueprint"
-  );
-
-  if (!confirmed) return;
-
+async function craftFoundryBlueprint(tier) {
+  const offer = foundryQuotes[tier];
+  if (!offer || foundryBusy) return;
+  const id = "craft-" + tier.toLowerCase();
+  const status = document.getElementById(id + "-status");
+  const { fragments, smp, emp } = offer.quote;
+  const price = `${fragments} Fragments + ${smp} SMP + ${emp} EMP`;
+  if (!confirm(`Spend ${price} for one ${tier} blueprint? The industry is random.`)) return;
+  foundryBusy = true;
+  document.querySelectorAll(".foundry-recipe-grid button").forEach(btn => btn.disabled = true);
+  status.textContent = "Crafting…";
+  let result;
   try {
-    btn.disabled = true;
-    status.textContent = "Crafting B5 blueprint...";
-
     const res = await fetch(
-      `${API_BASE}/player/${encodeURIComponent(username)}/foundry/craft-b5`,
+      `${API_BASE}/player/${encodeURIComponent(offer.username)}/foundry/${id}`,
       {
         method: "POST",
-        headers: {
-          "Content-Type": "application/json",
-          "x-mde-actor": username,
-        },
+        headers: { "Content-Type": "application/json", "x-mde-actor": offer.username },
+        body: JSON.stringify({ quote: offer.quote }),
       }
     );
-
     const data = await res.json();
-
-    if (!res.ok || data.success === false) {
-      throw new Error(data.error || "Crafting failed.");
-    }
-
-    status.textContent = `✅ Crafted successfully: ${data.blueprint?.tier || "Random B5 Blueprint"}`;
+    if (!res.ok || !data.success) throw new Error(data.error || "Crafting failed.");
+    result = "✅ Crafted " + (data.blueprint?.tier || tier) + ".";
   } catch (err) {
-    console.error("Foundry B5 craft error:", err);
-    status.textContent = `❌ ${err.message || "Crafting failed."}`;
+    result = "❌ " + err.message;
   } finally {
-    const resultMessage = status.textContent;
-    foundryPreviewLoaded = false;
+    foundryQuotes = {};
+    foundryBusy = false;
     await loadFoundryPreview();
-    status.textContent = resultMessage;
+    status.textContent = result + " " + status.textContent;
   }
 }
-window.craftFoundryB5 = craftFoundryB5;
+window.craftFoundryBlueprint = craftFoundryBlueprint;
 document.addEventListener("DOMContentLoaded", () => {
   const params = new URLSearchParams(window.location.search);
 
