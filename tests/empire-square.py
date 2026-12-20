@@ -3,6 +3,7 @@ from playwright.sync_api import sync_playwright
 from pathlib import Path
 import shutil
 import os
+import base64
 
 base = Path(__file__).resolve().parents[1]
 room = dict(parent_author='', parent_permlink='hive-194283',id=1, author='mydempire', permlink='empire-square-2026-12-14', monday='2026-12-14',
@@ -33,6 +34,7 @@ with sync_playwright() as pw:
             messages[1]['unread']=True
         publisher=None
         receipts=[]
+        photos={}
         def handler(route):
             url=route.request.url
             if url.endswith('.html'):
@@ -58,14 +60,19 @@ with sync_playwright() as pw:
                 result=dict(ok=True)
             if url.endswith('/seen'):
                 post['seen']=True
+            if '/square/images/' in url:
+                return route.fulfill(content_type='image/jpeg',body=photos[url.split('/')[-1]])
             if '/thread/' in url:
                 if route.request.method=="POST":
                     data=route.request.post_data_json
                     messages.append(dict(author=user,permlink='reply'+str(len(messages)),body=data['body'],
                         parent_key=data['parent'],reply="alice" if data["parent"] else "",local=True,publisher=data['relay'],sent=True,created='2026-12-18T10:01:00'))
+                    if data.get('image'):
+                        messages[-1]['image']=True
+                        photos[messages[-1]['permlink']+'.jpg']=base64.b64decode(data['image'])
                     result=dict(ok=True,permlink=messages[-1]['permlink'])
                 else:
-                    result=dict(items=messages,muted=False,publisher=publisher)
+                    result=dict(items=messages,images=True,muted=False,publisher=publisher)
             if url.endswith('/register'):
                 data=route.request.post_data_json
                 if data['permlink']==room['permlink']:
@@ -78,9 +85,9 @@ with sync_playwright() as pw:
         find=page.locator
         if not admin:
             find('dialog[open]').wait_for()
-            assert not find('dialog img').count()
+            assert not find('dialog[open] img').count()
             find('#got').click()
-            find('dialog').wait_for(state='hidden')
+            find('dialog[aria-label="Official update"]').wait_for(state='hidden')
             page.reload()
         if not admin:
             find('#open .direct').wait_for()
@@ -92,6 +99,16 @@ with sync_playwright() as pw:
         assert not find('dialog[open]').count()
         if admin:
             page.on('dialog',lambda dialog:dialog.accept())
+            find('#fold').click()
+            assert find('aside').bounding_box()['width']<80
+            assert find('.topic-copy').first.is_hidden() and find('.topic .avatar').first.is_visible()
+            find('.topic').last.click()
+            page.reload()
+            find('#open').click()
+            find('.topic').first.wait_for()
+            assert find('.topic-copy').first.is_hidden()
+            find('#fold').click()
+            assert find('.topic-copy').first.is_visible()
             find('#manage').click()
             page.get_by_text('Publish via @mydempire').click()
             find('#feed').get_by_text('Welcome',exact=True).wait_for()
@@ -151,6 +168,30 @@ with sync_playwright() as pw:
             find('#feed').get_by_text('New topic',exact=True).wait_for()
             assert messages[-1]['parent_key'] is None
             assert page.evaluate("typeof window.signed")=="undefined"
+            png=page.evaluate("document.createElement('canvas').toDataURL().split(',')[1]")
+            payload=dict(name="test.png",mimeType="image/png",buffer=base64.b64decode(png))
+            find('#photo-file').set_input_files(payload)
+            find('#remove-photo').click()
+            assert find('#attachment').is_hidden()
+            find('#photo-file').set_input_files(payload)
+            find('#thumb').wait_for()
+            find('#send').click()
+            find('.photo img').last.click()
+            find('#lightbox[open]').wait_for()
+            assert messages[-1]['body']=='' and messages[-1]['image']
+            find('#lightbox button').click()
+            find('#message').evaluate("""el=>{
+              const d=new DataTransfer();
+              document.createElement('canvas').toBlob(blob=>{
+                d.items.add(new File([blob],'shot.png',{type:'image/png'}));
+                el.dispatchEvent(new ClipboardEvent('paste',{clipboardData:d}));
+              });
+            }""")
+            find('#thumb').wait_for()
+            find('#message').fill('Caption')
+            find('#send').click()
+            find('#feed').get_by_text('Caption',exact=True).wait_for()
+            assert messages[-1]['image'] and len(photos)==2
             find('#archive').click()
             page.get_by_text('Open discussion').first.click()
             find('#feed article').first.wait_for()
