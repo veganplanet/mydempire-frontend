@@ -44,17 +44,22 @@ with sync_playwright() as browser:
         expect(page.locator('#gift-winners li')).to_have_count(5)
         expect(page.locator('#gift-winners')).to_contain_text('20:05 – 20:15')
         gift.update(day='2026-12-21',dailyDrops=5,winners=[])
+        def utc(minutes): return f'{minutes//60:02}:{minutes%60:02}'
+        preview=[dict(slot=i+1,starts=utc(i*144+5),ends=utc(i*144+15),state='Upcoming') for i in range(10)]
+        gift['tomorrow']=dict(day='2026-12-22',dailyDrops=10,schedule=preview)
         page.evaluate('refreshVisibleGifts()')
         expect(page.locator('#gift-totals')).to_contain_text('2026-12-21 UTC · 0/5')
+        expect(page.locator('#gift-tomorrow-date')).to_contain_text('2026-12-22 UTC · 10 scheduled drops')
+        expect(page.locator('#gift-tomorrow li')).to_have_count(10)
+        expect(page.locator('#gift-tomorrow')).to_contain_text('Drop 10')
         expect(page.locator('#gift-winners')).not_to_contain_text('@alice')
-        def utc(minutes): return f'{minutes//60:02}:{minutes%60:02}'
-        gift.update(day='2026-12-22',dailyDrops=10,schedule=[
-            dict(slot=i+1,starts=utc(i*144+5),ends=utc(i*144+15),state='Upcoming')
-            for i in range(10)])
+        gift.update(day='2026-12-22',dailyDrops=10,schedule=preview,tomorrow=dict(day='2026-12-23',dailyDrops=10,schedule=preview))
         page.evaluate('refreshVisibleGifts()')
         expect(page.locator('#gift-totals')).to_contain_text('2026-12-22 UTC · 0/10')
         expect(page.locator('#gift-winners li')).to_have_count(10)
         expect(page.locator('#gift-winners')).to_contain_text('Drop 10')
+        expect(page.locator('#gift-tomorrow-date')).to_contain_text('2026-12-23 UTC')
+        assert page.locator('.gift-schedules').evaluate('el=>el.scrollWidth<=el.clientWidth')
         page.click('#gift-switch')
         expect(page.locator('#gift-state')).to_have_text('Paused')
         page.click('#gift-switch')
