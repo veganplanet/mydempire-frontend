@@ -46,12 +46,14 @@ with sync_playwright() as browser:
         gift.update(day='2026-12-21',dailyDrops=5,winners=[])
         def utc(minutes): return f'{minutes//60:02}:{minutes%60:02}'
         preview=[dict(slot=i+1,starts=utc(i*144+5),ends=utc(i*144+15),state='Upcoming') for i in range(10)]
+        preview[0]['reward']=dict(type='EMP',amount=50,label='50 EMP')
         gift['tomorrow']=dict(day='2026-12-22',dailyDrops=10,schedule=preview)
         page.evaluate('refreshVisibleGifts()')
         expect(page.locator('#gift-totals')).to_contain_text('2026-12-21 UTC · 0/5')
         expect(page.locator('#gift-tomorrow-date')).to_contain_text('2026-12-22 UTC · 10 scheduled drops')
         expect(page.locator('#gift-tomorrow li')).to_have_count(10)
         expect(page.locator('#gift-tomorrow')).to_contain_text('Drop 10')
+        expect(page.locator('#gift-tomorrow')).to_contain_text('50 EMP')
         expect(page.locator('#gift-winners')).not_to_contain_text('@alice')
         gift.update(day='2026-12-22',dailyDrops=10,schedule=preview,tomorrow=dict(day='2026-12-23',dailyDrops=10,schedule=preview))
         page.evaluate('refreshVisibleGifts()')
