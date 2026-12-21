@@ -548,6 +548,18 @@
       }
       #hive-top .personal-reward td { background:#fff5da; color:#47330e; border-top:2px solid #ce9d39; font-weight:700; }
       #hive-top td:last-child, #hive-rate { font-weight:700; }
+      #renovation-board [hidden] { display:none !important; }
+      #renovation-board .renovation-board-stats {display:grid;grid-template-columns:repeat(auto-fit,minmax(135px,1fr));gap:10px;margin:12px 0;}
+      #renovation-board .renovation-board-stats > div {display:flex;flex-direction:column;gap:6px;padding:12px;border:1px solid #c4d0e7;border-radius:12px;background:#eef3ff;color:#243b67;}
+      #renovation-board .renovation-board-stats strong {font-size:21px;font-variant-numeric:tabular-nums;overflow-wrap:anywhere;}
+      #renovation-board .card-leaderboard {padding:12px;min-width:0;}
+      #renovation-board .renovation-table-wrap {overflow-x:auto;width:100%;}
+      #renovation-board table {border-collapse:collapse;width:100%;min-width:490px;color:inherit;font-variant-numeric:tabular-nums;}
+      #renovation-board :is(th,td) {padding:9px 8px;border-bottom:1px solid #aab9d455;text-align:right;font-size:13px;white-space:nowrap;}
+      #renovation-board :is(th,td):nth-child(-n+2) {text-align:left;}
+      #renovation-board .personal-reward td {background:#fff5da;color:#47330e;font-weight:700;}
+      #renovation-pages {display:flex;justify-content:center;align-items:center;gap:10px;flex-wrap:wrap;margin-top:12px;}
+      #renovation-pages button:disabled {opacity:.45;cursor:default;}
     </style>
       <style>
       #bonanza-link[hidden]{display:none}
@@ -2073,13 +2085,17 @@ font-weight:900;
             data-lb-tab="hive" onclick="setLeaderboardTab('hive')">
             Daily Rewards
           </button>
+          <button type="button" class="leaderboard-subnav-btn"
+            data-lb-tab="renovation" onclick="setLeaderboardTab('renovation')">
+            Renovation
+          </button>
           <button
             type="button"
             class="leaderboard-subnav-btn leaderboard-season-btn"
             data-lb-tab="season"
             onclick="setLeaderboardTab('season')"
           >
-            Season <span class="season-new-badge">NEW</span>
+            Season
           </button>
           <button
   type="button"
@@ -2161,6 +2177,32 @@ Empire Surge
       </div>
       <small>Crates and operations count only when profitable. Each contributes its profit after cost.</small>
     </section>
+  </div>
+</div>
+<div class="leaderboard-tab-panel" data-lb-panel="renovation" id="renovation-board">
+  <div class="section-header">
+    <h2>Renovation Allowance Leaderboard</h2>
+    <small>Ranked by lifetime allowance earned. Available allowance excludes expired credits.</small>
+  </div>
+  <div class="renovation-board-stats" id="renovation-board-stats" hidden>
+    <div><small>Allowance earned (EMP)</small><strong data-stat="earned"></strong></div>
+    <div><small>Allowance utilised (EMP)</small><strong data-stat="used"></strong></div>
+    <div><small>Factory renovations</small><strong data-stat="renovated"></strong></div>
+    <div><small>Participating players</small><strong data-stat="participants"></strong></div>
+  </div>
+  <div class="summary-card card-leaderboard">
+    <p id="renovation-board-status" role="status">Select Renovation to load rankings.</p>
+    <div class="renovation-table-wrap">
+      <table id="renovation-ranking" aria-label="Renovation allowance rankings" hidden>
+        <thead><tr><th scope="col">#</th><th scope="col">Player</th><th scope="col">Earned (EMP)</th><th scope="col">Utilised (EMP)</th><th scope="col">Available (EMP)</th></tr></thead>
+        <tbody></tbody>
+      </table>
+    </div>
+    <div id="renovation-pages" hidden>
+      <button class="leaderboard-subnav-btn" type="button" id="renovation-prev">Previous</button>
+      <span id="renovation-page-label"></span>
+      <button class="leaderboard-subnav-btn" type="button" id="renovation-next">Next</button>
+    </div>
   </div>
 </div>
 <div class="leaderboard-tab-panel" data-lb-panel="surge" style="padding:20px 0;">
@@ -3343,6 +3385,7 @@ if (
         }
       function setLeaderboardTab(tabName) {
         if (tabName === "hive") loadHiveTop();
+        if (tabName === "renovation") window.loadRenovationLeaderboard?.(1);
         console.log("Empire Surge loader called");
         console.log("Leaderboard tab clicked:", tabName);
         const buttons = document.querySelectorAll(".leaderboard-subnav-btn");
@@ -11399,6 +11442,7 @@ function closeWithdrawalHistoryModal() {
 
     <script src="js/empire-statistics.js?v=20261212-mint-blueprints"></script>
 <script src="js/industrial-renovation.js?v=20261220-budget"></script>
+<script src="js/renovation-leaderboard.js?v=20261221"></script>
 <script src="js/dashboard-bonanza.js?v=20261219"></script>
 </body>
 </html>
