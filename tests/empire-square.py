@@ -44,7 +44,7 @@ with sync_playwright() as pw:
         receipts=[]
         photos={}
         setting={}
-        gift=dict(enabled=True,day="2026-12-20",wins=0,reward=2,winners=[],live=None)
+        gift=dict(enabled=True,day="2026-12-22",dailyDrops=10,wins=0,reward=2,winners=[],live=None)
         claims=[]
         submitted_updates=[]
         def handler(route):
@@ -181,6 +181,7 @@ with sync_playwright() as pw:
             find('#fold').click()
             assert find('.topic-copy').first.is_visible()
             find('#manage').click()
+            assert '/10 claimed' in find('#gift-admin').inner_text()
             find('#gift-admin').get_by_text('Pause gifts').click()
             find('#gift-admin').get_by_text('Resume gifts').click()
             find('#gift-admin').get_by_text('Pause gifts').wait_for()
