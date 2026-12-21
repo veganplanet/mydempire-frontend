@@ -50,7 +50,7 @@ with sync_playwright() as pw:
         def handler(route):
             url=route.request.url
             if url.endswith('.html'):
-                return route.fulfill(content_type='text/html',body='<meta charset="utf-8"><link rel="stylesheet" href="styles.css"><style>body{min-height:200vh}</style><div id="mde-navbar"></div><script src="js/navbar.js"></script>')
+                return route.fulfill(content_type='text/html',body='<meta charset="utf-8"><link rel="stylesheet" href="styles.css"><style>body{min-height:200vh}</style><div id="mde-navbar"></div><div class="subnav"><button id="empireSquareLink" hidden style="display:none">Empire Square</button></div><script src="js/navbar.js"></script>')
             if url.endswith('/styles.css'):
                 return route.fulfill(content_type='text/css',body=(base/'styles.css').read_text())
             if '/js/' in url:
@@ -429,8 +429,8 @@ with sync_playwright() as pw:
         page.set_viewport_size(dict(width=1280 if admin else 360,height=680))
         page.evaluate('window.scrollTo(0,180)')
         scroll_before=page.evaluate('window.scrollY')
-        if not find('#empireSquareLink').is_visible():
-            find('#mobileMenuBtn').click()
+        assert not find('#mobileNavMenu #empireSquareLink').count()
+        assert find('#empireSquareLink').is_visible()
         find('#empireSquareLink').click()
         find('#panel').wait_for()
         assert find('#panel').evaluate('p=>p.matches(":modal")')
