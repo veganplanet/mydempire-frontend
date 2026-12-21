@@ -45,6 +45,14 @@
     padding:0;border:0;border-radius:0;box-shadow:none;
     display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:contain}
   #panel:not([open]){display:none}
+  :host([data-embedded]){display:block;width:100%;min-width:0}
+  #panel[data-inline]{position:relative;inset:auto;width:100%;height:clamp(480px,76dvh,880px);margin:0;
+    border:1px solid #d6ded3;border-radius:14px;box-shadow:0 2px 12px #00191112}
+  #panel[data-inline] #close,#panel:not([data-inline]) #expand{display:none}
+  #expand{margin-left:auto;white-space:nowrap;border:1px solid var(--edge);border-radius:8px;padding:8px 12px}
+  @media(max-width:740px){#panel[data-inline]{height:clamp(440px,76dvh,680px)}
+    #expand{padding:6px 8px;font-size:12px}}
+
   #panel::backdrop{background:#fffefa}
   #panel header{padding-top:calc(12px + env(safe-area-inset-top));min-height:64px}
   #panel[data-page=chat] main{background:#fffefa}
@@ -215,7 +223,7 @@
   <dialog hidden id="panel" aria-label="Empire Square">
   <header><b>Empire Square</b>
   <nav><button id="chat">Chat</button><button id="updates">Updates</button><button id="archive">Archives</button><button id="manage" hidden>Manage</button></nav>
-  <button id="close" aria-label="Close Empire Square" title="Return to game" autofocus>×</button></header>
+  <button id="expand" type="button" aria-label="Open full screen">⛶ Full screen</button><button id="close" aria-label="Close Empire Square" title="Return to game" autofocus>×</button></header>
   <div id="pin" hidden></div>
   <div id="gift" hidden><div><b id="gift-title" role="status"></b><small id="gift-detail"></small></div><button id="claim-gift"></button><button id="gift-dismiss" aria-label="Dismiss gift result">×</button></div>
   <div id="board">
@@ -563,7 +571,7 @@
   }
   async function sync() {
     state = await request();
-    open.hidden = !panel.hidden;
+    open.hidden = !panel.hidden && !inline;
     badges();
   }
   async function seen(p) {
@@ -675,7 +683,30 @@
   }
   // A native modal lives above the site's sticky navbar and blocks
   // interaction with the game while retaining the underlying page and scroll.
-  let returnFocus, previousOverflow, requestedLauncher;
+  let returnFocus, previousOverflow, requestedLauncher, inline = false, returnInline = false;
+  const embeddedMount = () => document.getElementById("square-embedded");
+  const embeddedActive = () => embeddedMount()?.closest(".tab-panel")?.classList.contains("tab-panel-active");
+  function mountPanel(asInline) {
+    if (panel.open) panel.close();
+    if (inline && !asInline) host.removeAttribute("data-embedded");
+    inline = asInline;
+    panel.toggleAttribute("data-inline", inline);
+    if (inline) {
+      host.setAttribute("data-embedded", "");
+      embeddedMount().append(host);
+    } else {
+      host.removeAttribute("data-embedded");
+      document.body.append(host);
+      previousOverflow = document.documentElement.style.overflow;
+      document.documentElement.style.overflow = "hidden";
+    }
+    panel.hidden = false;
+    if (inline) panel.show();
+    else panel.showModal();
+    setExpanded(true);
+    open.hidden = !inline;
+    fitPanel();
+  }
   function fitPanel() {
     if (panel.hidden) return;
     const view = window.visualViewport;
@@ -685,17 +716,17 @@
     panel.style.setProperty("--viewport-width", width + "px");
     panel.style.setProperty("--viewport-top", (view?.offsetTop || 0) + "px");
     panel.style.setProperty("--viewport-left", (view?.offsetLeft || 0) + "px");
-    panel.classList.toggle("compact", height < 440);
+    panel.classList.toggle("compact", (inline ? panel.clientHeight : height) < 440);
   }
   for (const target of [window, window.visualViewport]) {
     target?.addEventListener("resize", fitPanel);
     target?.addEventListener("scroll", fitPanel, { passive: true });
   }
   function setExpanded(value) {
-    open.setAttribute("aria-expanded", String(value));
-    document.getElementById("empireSquareLink")?.setAttribute("aria-expanded", String(value));
+    open.setAttribute("aria-expanded", String(value && !inline));
+    document.getElementById("empireSquareLink")?.setAttribute("aria-expanded", String(value && (inline || returnInline)));
   }
-  function show(page, p) {
+  function show(page, p, asInline = false) {
     saveDraft();
     topic = null;
     selected = null;
@@ -708,17 +739,13 @@
     const opening = panel.hidden;
     if (opening) {
       returnFocus ||= document.activeElement === host ? open : document.activeElement;
-      previousOverflow = document.documentElement.style.overflow;
-      document.documentElement.style.overflow = "hidden";
-      panel.hidden = false;
-      panel.showModal();
-      setExpanded(true);
+      mountPanel(asInline);
     }
     panel.dataset.page = page;
     fitPanel();
     panel.scrollTop = 0;
-    if (opening) $("#close").focus({ preventScroll: true });
-    open.hidden = true;
+    if (opening && !inline) $("#close").focus({ preventScroll: true });
+    open.hidden = !inline;
     highlights.clear();
     tab = page;
     drawGift();
@@ -1806,15 +1833,25 @@
   }
   for (const page of ["chat", "updates", "archive", "manage"])
     $("#" + page).onclick = () => show(page);
-  function enter(launcher = open) {
+  function enter(launcher = open, asInline = false) {
+    if (asInline && !embeddedActive()) return;
     if (!host.isConnected) {
-      requestedLauncher = launcher;
+      requestedLauncher = {launcher, asInline};
       return;
     }
-    if (!panel.hidden) return;
+    if (!panel.hidden) {
+      if (inline && !asInline) {
+        returnFocus = launcher;
+        returnInline = true;
+        mountPanel(false);
+        $("#close").focus({ preventScroll: true });
+      }
+      return;
+    }
+    returnInline = false;
     returnFocus = launcher;
     run(async () => {
-      show("chat");
+      show("chat", null, asInline);
       const v = version;
       await sync();
       if (
@@ -1825,22 +1862,43 @@
     });
   }
   window.MDEOpenSquare = enter;
+  window.MDEEmbedSquare = launcher => enter(launcher, true);
   open.onclick = () => enter(open);
-  function close() {
+  $("#expand").onclick = () => enter($("#expand"));
+  function close(leaving = false) {
     if (panel.hidden) return;
     saveDraft();
+    if (!inline) document.documentElement.style.overflow = previousOverflow || "";
+    if (returnInline && embeddedActive() && !leaving) {
+      returnInline = false;
+      mountPanel(true);
+      const target = returnFocus?.isConnected && returnFocus.getClientRects().length ? returnFocus : open;
+      target.focus({ preventScroll: true });
+      returnFocus = null;
+      return;
+    }
     panel.close();
     panel.hidden = true;
-    document.documentElement.style.overflow = previousOverflow || "";
+    inline = returnInline = false;
+    panel.removeAttribute("data-inline");
+    host.removeAttribute("data-embedded");
+    document.body.append(host);
     setExpanded(false);
     open.hidden = false;
     version++;
-    const target = returnFocus?.isConnected && returnFocus.getClientRects().length ? returnFocus : open;
-    target.focus({ preventScroll: true });
+    if (!leaving) {
+      const target = returnFocus?.isConnected && returnFocus.getClientRects().length ? returnFocus : open;
+      target.focus({ preventScroll: true });
+    }
     returnFocus = null;
     void checkCounts();
   }
-  $("#close").onclick = close;
+  window.MDELeaveSquare = () => {
+    if (requestedLauncher?.asInline) requestedLauncher = null;
+    if (inline) close(true);
+    else returnInline = false;
+  };
+  $("#close").onclick = () => close();
   panel.addEventListener("cancel", (event) => {
     event.preventDefault();
     close();
@@ -1865,9 +1923,9 @@
       await sync();
       document.body.append(host);
       if (requestedLauncher) {
-        const launcher = requestedLauncher;
+        const {launcher, asInline} = requestedLauncher;
         requestedLauncher = null;
-        enter(launcher);
+        enter(launcher, asInline);
       }
       void loadGift();
       scheduleGiftCheck();

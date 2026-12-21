@@ -7,7 +7,7 @@
   let squareScript;
   if (user) {
     squareScript = document.createElement("script");
-    squareScript.src = "js/empire-square.js?v=20261221-fullscreen";
+    squareScript.src = "js/empire-square.js?v=20261221-inline-square";
     document.head.appendChild(squareScript);
   }
   const params = new URLSearchParams(window.location.search);
@@ -165,8 +165,9 @@ ${
     squareLink.hidden = false;
     squareLink.style.removeProperty("display");
     squareLink.addEventListener("click", () => {
-      if (window.MDEOpenSquare) window.MDEOpenSquare(squareLink);
-      else squareScript?.addEventListener("load", () => window.MDEOpenSquare?.(squareLink), { once:true });
+      window.setActiveTab?.("square");
+      if (window.MDEEmbedSquare) window.MDEEmbedSquare(squareLink);
+      else squareScript?.addEventListener("load", () => window.MDEEmbedSquare?.(squareLink), { once:true });
     });
   }
   const homeDropdown = document.querySelector(
