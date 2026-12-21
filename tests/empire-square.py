@@ -227,6 +227,8 @@ with sync_playwright() as pw:
             assert find('#manage').is_hidden()
             find('#claim-gift').get_by_text('Open gift',exact=False).wait_for()
             assert '0/2 wins' in find('#gift-detail').inner_text()
+            assert 'AP, EMP, SMP or a Fragment' in find('#gift-detail').inner_text()
+            assert '25 EMP' not in find('#gift-detail').inner_text()
             find('#claim-gift').click()
             find('#gift-title').get_by_text('You won 25 EMP',exact=False).wait_for()
             assert claims==[dict(day=gift['day'],slot=2)]
