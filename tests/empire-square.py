@@ -106,7 +106,9 @@ with sync_playwright() as pw:
                     for m in messages:
                         m.setdefault('likes',0)
                         m.setdefault('liked',False)
-                    result=dict(items=messages,commentPercent=setting.get("percent"),images=True,muted=False,publisher=publisher)
+                        if m.get('publisher') and m.get('sent'):
+                            m.setdefault('vote',dict(count=0,voted=False))
+                    result=dict(items=messages,commentPercent=setting.get("percent"),images=True,muted=False,publisher=publisher,weeklyVote=dict(count=2,voted=False))
             if url.endswith('/update'):
                 data=route.request.post_data_json
                 submitted_updates.append(data)
@@ -211,6 +213,8 @@ with sync_playwright() as pw:
             assert page.evaluate('votes')==[dict(u=user,permlink=room['permlink'],author=room['author'],weight=7500)]
             assert not setting
             assert find('#vote-bar .hive-vote').is_disabled()
+            assert find('#vote-bar .hive-vote').get_attribute('aria-pressed')=='true'
+            assert find('#vote-bar .hive-vote').inner_text()=='3'
         else:
             assert find('#manage').is_hidden()
             find('#claim-gift').get_by_text('Claim 2 AP',exact=False).wait_for()
@@ -349,18 +353,27 @@ with sync_playwright() as pw:
             assert not find('#vote-bar .hive-vote').count()
             assert page.evaluate("votes")==[]
             vote=find('#feed .hive-vote').first
-            assert '@mydempire-admin' in vote.inner_text()
+            assert '@mydempire-admin' in vote.get_attribute('title')
+            assert vote.inner_text()=='0'
             vote.click()
             find('#presets').get_by_text('25%',exact=True).click()
             find('#vote-submit').click()
             page.wait_for_function("votes.length===1")
             assert page.evaluate('votes[0]')==dict(u=user,permlink=messages[-1]['permlink'],author=publisher,weight=2500)
             assert setting['percent']==25
+            assert vote.get_attribute('aria-pressed')=='true'
+            assert vote.inner_text()=='1'
+            assert vote.is_disabled()
             page.evaluate("sessionStorage.clear()")
             page.reload()
             find('#open').click()
+            find('#back').click()
+            find('#topics').get_by_text('Another message',exact=True).click()
+            assert vote.get_attribute('aria-pressed')=='true'
+            assert vote.inner_text()=='1' and vote.is_disabled()
+            assert page.evaluate('votes.length')==0
             send_public('After reopening')
-            assert '25%' in vote.inner_text()
+            assert vote.inner_text()=='0' and '%' not in vote.inner_text()
             page.evaluate('window.rejectVote=true')
             vote.click()
             find('#status').get_by_text('Vote not confirmed',exact=False).wait_for()
@@ -372,7 +385,15 @@ with sync_playwright() as pw:
             find('#vote-settings').click()
             find('#presets').get_by_text('5%',exact=True).click()
             find('#vote-submit').click()
-            find('#vote-settings').get_by_text('5%',exact=False).wait_for()
+            find('#status').get_by_text('Default vote saved for future votes only.',exact=True).wait_for()
+            assert setting['percent']==5
+            assert vote.get_attribute('aria-pressed')=='true'
+            assert vote.inner_text()=='1' and vote.is_disabled()
+            assert page.evaluate('votes.length')==2
+            find('#back').click()
+            find('#topics').get_by_text('Another message',exact=True).click()
+            assert vote.get_attribute('aria-pressed')=='true'
+            assert vote.inner_text()=='1' and vote.is_disabled()
             assert page.evaluate('votes.length')==2
             assert len(prompts)==2
             assert 'permanent' in find('#scope').inner_text()
@@ -384,15 +405,21 @@ with sync_playwright() as pw:
             send_public('New publisher')
             assert len(prompts)==3 and '@other-publisher' in prompts[-1]
             messages.append(dict(reply,permlink='native',body='From Hive',vote=dict(count=3,voted=False)))
+            messages.append(dict(reply,permlink='unknown-vote',body='Vote status unknown'))
             messages.append(dict(reply,local=True,publisher=publisher,sent=False,permlink='pending',body='Sending'))
             page.evaluate('window.refreshChat()')
             find('#back').click()
             find('#topics').get_by_text('Sending',exact=True).click()
             assert not find('#feed .hive-vote').count()
             find('#back').click()
+            find('#topics').get_by_text('Vote status unknown',exact=True).click()
+            assert vote.is_disabled() and vote.inner_text()=='—'
+            find('#back').click()
             find('#topics').get_by_text('From Hive',exact=True).click()
+            assert vote.inner_text()=='3'
             vote.click()
             assert page.evaluate('votes.at(-1)')==dict(u=user,permlink='native',author='alice',weight=500)
+            assert vote.get_attribute('aria-pressed')=='true' and vote.inner_text()=='4'
         assert find('#panel').evaluate('(p)=>p.scrollWidth<=p.clientWidth')
         find("#chat").click()
         find("#threadbar").wait_for()
