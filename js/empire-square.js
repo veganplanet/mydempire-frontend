@@ -98,7 +98,10 @@
   #threadbar a{margin-left:auto}
   #vote-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:3px 12px;background:#f5f8f3;border-bottom:1px solid var(--edge)}
   #vote-bar button,.actions .hive-vote{font-size:12px;color:#106348;min-height:30px}
-  #vote-bar .hive-vote,.actions .hive-vote{background:#e2f2e8;border-radius:9px;padding:5px 9px}
+  #vote-bar .hive-vote,.actions .hive-vote{background:transparent;border-radius:7px;padding:4px 8px;display:inline-flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}
+  #panel .hive-vote[aria-pressed=true]{color:#c12850;opacity:1}
+  #panel .hive-vote[aria-pressed=true] svg{fill:currentColor}
+  #panel button.hive-vote:not(:disabled):hover{background:#fff0f2;color:#c12850}
   #vote-dialog{width:min(405px,94vw)}
   #vote-heading{margin:0}
   #vote-description{font-size:14px}
@@ -1117,60 +1120,87 @@
   const voteDialog = $("#vote-dialog"),
     percent = $("#vote-percent"),
     voteSubmit = $("#vote-submit");
-  const pendingVotes = new Set(),
-    confirmedVotes = new Map();
-  let voteTarget,
-    preferenceRevision = 0;
-  const hiveKey = (p) => (p.publisher || p.author) + "/" + p.permlink;
-  function hasVote(p, info) {
+  const pendingVotes = new Set(), confirmedVotes = new Map();
+  const receiptKey = "mde:square:hive-votes:v1:" + user;
+  const grace = 5 * 60 * 1000, retention = 30 * 24 * 60 * 60 * 1000;
+  const heartIcon = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><path d="M12 21 3.6 12.5C-2 6.5 6-1 12 5.5 18-1 26 6.5 20.4 12.5Z"/></svg><span></span>';
+  try {
+    for (const [key, value] of JSON.parse(localStorage.getItem(receiptKey) || "[]")) {
+      if (typeof key === "string" && Number.isFinite(value?.at) &&
+          Date.now() - value.at < retention &&
+          (value.count === null || Number.isInteger(value.count)))
+        confirmedVotes.set(key, value);
+    }
+  } catch { /* Storage is optional. Hive remains authoritative. */ }
+  function persistVotes() {
+    const now = Date.now();
+    for (const [key, value] of confirmedVotes)
+      if (now - value.at >= retention) confirmedVotes.delete(key);
+    while (confirmedVotes.size > 1000) confirmedVotes.delete(confirmedVotes.keys().next().value);
+    try { localStorage.setItem(receiptKey, JSON.stringify([...confirmedVotes])); } catch {}
+  }
+  function rememberVote(key, value) {
+    confirmedVotes.delete(key);
+    confirmedVotes.set(key, value);
+    persistVotes();
+  }
+  let voteTarget, preferenceRevision = 0;
+  const hiveKey = p => (p.publisher || p.author) + "/" + p.permlink;
+  function voteState(p, info) {
     const key = hiveKey(p);
-    if (info?.voted) confirmedVotes.delete(key);
-    return info?.voted || Date.now() < (confirmedVotes.get(key) || 0);
+    const previous = confirmedVotes.get(key);
+    const known = Number.isInteger(info?.count) && info.count >= 0 && typeof info.voted === "boolean";
+    if (known && info.voted) {
+      if (!previous || previous.pending || previous.count !== info.count)
+        rememberVote(key, {at:Date.now(), count:info.count, pending:false});
+      return {voted:true, count:info.count, known:true};
+    }
+    // A stale or unavailable RPC snapshot must not turn a confirmed heart
+    // back into an actionable vote. A later authoritative negative can
+    // reflect a vote removed elsewhere (after the propagation grace period).
+    if (previous && (!known || Date.now() - previous.at < grace))
+      return {voted:true, count:known ? Math.max(info.count+1,previous.count ?? 0) : previous.count, known};
+    if (previous) {
+      confirmedVotes.delete(key);
+      persistVotes();
+    }
+    return {voted:false, count:known ? info.count : null, known};
   }
   function updateVotes() {
     for (const el of ui.querySelectorAll(".hive-vote")) {
-      const { post, weekly, info } = el.voteData;
-      const pending = pendingVotes.has(hiveKey(post)),
-        voted = hasVote(post, info);
-      const weight = currentData?.commentPercent;
+      const {post, weekly, info} = el.voteData;
+      const pending = pendingVotes.has(hiveKey(post));
+      const state = voteState(post, info);
       const author = post.publisher || post.author;
-      const count = info
-        ? " · " + (info.count + Number(voted && !info.voted)) + " ↑"
-        : "";
-      el.textContent =
-        (pending
-          ? "Waiting…"
-          : voted
-            ? "✓ Voted"
-            : weekly
-              ? "▲ Vote weekly post"
-              : "▲ Vote" + (weight ? " " + weight + "%" : "")) +
-        count +
-        " · @" +
-        author;
-      el.disabled = pending || voted || !writable;
-      el.title =
-        (weekly ? "Weekly post" : "Comment") + " on Hive by @" + author;
+      const count = state.count === null ? "—" : String(state.count);
+      el.lastChild.textContent = pending ? "…" : count;
+      el.setAttribute("aria-pressed", String(state.voted));
+      const action = pending ? "Waiting for Hive confirmation" : state.voted
+        ? "Voted" : !state.known ? "Vote status not available yet" : "Vote";
+      el.title = action+" · "+(weekly?"Weekly post":"Comment")+" on Hive by @"+author+" · "+count;
+      el.setAttribute("aria-label",el.title);
+      if (el.tagName === "BUTTON")
+        el.disabled = pending || state.voted || !state.known || !writable;
     }
-    $("#vote-settings").textContent =
-      "Comment vote" +
-      (currentData?.commentPercent
-        ? " " + currentData.commentPercent + "%"
-        : "") +
-      " ▾";
+    $("#vote-settings").textContent = "Vote settings ▾";
   }
-  function voteButton(container, post, weekly, info) {
-    const el = add(container, "button", "", () => {
-      if (weekly || !currentData.commentPercent) openVote(el.voteData);
+  function voteButton(container, post, weekly, info, interactive = true) {
+    const el = interactive ? add(container, "button", "", () => {
+      const status = voteState(post, info);
+      if (status.voted || !status.known || pendingVotes.has(hiveKey(post))) return;
+      if (weekly) openVote(el.voteData);
+      else if (!currentData.commentPercent) openVote(null);
       else return cast(el.voteData, currentData.commentPercent);
-    });
-    el.className = "hive-vote";
-    el.voteData = { post, weekly, info, roomId: root.id };
+    }) : add(container, "span", "");
+    el.className = "heart hive-vote";
+    el.innerHTML = heartIcon;
+    el.voteData = { post, weekly, info, roomId:root.id };
   }
   async function cast(target, weight) {
     const { post, roomId, info } = target;
     const key = hiveKey(post);
-    if (pendingVotes.has(key) || hasVote(post, info)) return;
+    const actual = voteState(post, info);
+    if (pendingVotes.has(key) || actual.voted || !actual.known) return;
     if (
       !writable ||
       root?.id !== roomId ||
@@ -1197,41 +1227,38 @@
           },
         );
       });
-      confirmedVotes.set(key, Date.now() + 90000);
-      if (root?.id === roomId)
-        status("Hive vote confirmed at " + weight + "%.");
+      rememberVote(key, {at:Date.now(), count:actual.count+1, pending:true});
+      if (root?.id === roomId) status("Hive vote confirmed.");
     } finally {
       pendingVotes.delete(key);
       updateVotes();
     }
   }
   function openVote(target) {
-    voteTarget = target;
-    const weekly = target?.weekly;
+    // Comment settings never contain a post target. Only the explicit
+    // weekly-post confirmation is allowed to cast a vote from this dialog.
+    voteTarget = target?.weekly ? target : null;
+    const weekly = Boolean(voteTarget);
     $("#vote-heading").textContent = weekly
       ? "Upvote weekly post"
       : "Comment vote weight";
     $("#vote-description").textContent =
-      (target
+      (weekly
         ? "Vote as @" +
           user +
           " on " +
-          (weekly ? "the post" : "a comment") +
+          "the post" +
           " by @" +
           (target.post.publisher || target.post.author) +
           ". "
         : "") +
       (weekly
         ? "This choice applies only to this post."
-        : "Save this percentage for future comment votes. Relayed comments belong to the Hive publisher shown on the button.") +
+        : "Save your default percentage. No vote is cast when you save. To vote, click the heart on an individual comment. Changing this setting never changes existing votes.") +
       " Hive votes use voting mana.";
     percent.value = weekly ? 50 : currentData.commentPercent || 10;
     percent.oninput();
-    voteSubmit.textContent = weekly
-      ? "Vote with Keychain"
-      : target
-        ? "Save & vote"
-        : "Save default";
+    voteSubmit.textContent = weekly ? "Vote with Keychain" : "Save default";
     voteDialog.showModal();
   }
   percent.oninput = () => ($("#vote-value").textContent = percent.value + "%");
@@ -1247,15 +1274,18 @@
       const target = voteTarget,
         weight = Number(percent.value);
       voteDialog.close();
-      if (!target?.weekly) {
-        const saved = await request("/vote-settings", { percent: weight });
-        preferenceRevision++;
-        currentData.commentPercent = saved.percent;
-        signature = "";
-        updateVotes();
-        if (!target) status("Comment vote saved at " + weight + "%.");
+      voteTarget = null;
+      if (target?.weekly) {
+        await cast(target, weight);
+        return;
       }
-      if (target) await cast(target, weight);
+      // Preferences only: no signing or broadcasting in this branch.
+      const saved = await request("/vote-settings", { percent: weight });
+      preferenceRevision++;
+      if (currentData) currentData.commentPercent = saved.percent;
+      signature = "";
+      updateVotes();
+      status("Default vote saved for future votes only. Click a comment heart to vote.");
     });
   const reacting = new Set();
   let heartRevision = 0;
@@ -1334,8 +1364,9 @@
           (n === 1 ? " reply" : " replies") +
           (t.direct ? "  ·  Replied to you" : ""),
       ).className = "meta";
-      if (t.m.vote) add(copy.lastChild, "span", "▲ " + t.m.vote.count);
-      else if (t.m.local && !t.m.publisher) heart(copy.lastChild, t.m, false);
+      if (t.m.local && !t.m.publisher) heart(copy.lastChild, t.m, false);
+      else if ((!t.m.local || t.m.sent) && currentData.commentPercent !== undefined)
+        voteButton(copy.lastChild, t.m, false, t.m.vote, false);
     }
     if (threads.length > limit) {
       const earlier = add(topics, "button", "", () => {
@@ -1348,6 +1379,7 @@
       add(earlier, "span", earlier.title);
     }
     topics.scrollTop = prev;
+    updateVotes();
   }
   function renderDiscussion(changed = false) {
     const scroll = feed.scrollTop,
