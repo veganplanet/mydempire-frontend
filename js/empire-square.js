@@ -102,7 +102,10 @@
   #panel .hive-vote[aria-pressed=true]{color:#c12850;opacity:1}
   #panel .hive-vote[aria-pressed=true] svg{fill:currentColor}
   #panel button.hive-vote:not(:disabled):hover{background:#fff0f2;color:#c12850}
-  #vote-dialog{width:min(405px,94vw)}
+  #vote-dialog,#edit-dialog{width:min(405px,94vw)}
+  #edit-body{width:100%;min-height:110px;resize:vertical;border:1px solid var(--edge);border-radius:8px;padding:10px}
+  #edit-result{display:block;min-height:1.5em;color:var(--muted);margin:6px 0}
+  a.hive-link{display:inline-flex;align-items:center;justify-content:center;min-width:24px;min-height:24px;text-decoration:none}
   #vote-heading{margin:0}
   #vote-description{font-size:14px}
   #vote-percent{width:100%;accent-color:#106348}
@@ -288,6 +291,12 @@
     <output id="vote-value" for="vote-percent"></output>
     <input type="range" min="1" max="100" step="1" id="vote-percent" aria-label="Hive vote percentage">
     <div id="presets"></div><div class="row"><button id="vote-cancel">Cancel</button><button id="vote-submit" class="primary"></button></div>
+  </dialog>
+  <dialog id="edit-dialog" aria-labelledby="edit-heading">
+    <h3 id="edit-heading">Edit message</h3>
+    <textarea id="edit-body" maxlength="500" aria-label="Edit message text"></textarea>
+    <small id="edit-result" role="status"></small>
+    <div class="row"><button id="edit-cancel">Cancel</button><button id="edit-save" class="primary">Save changes</button></div>
   </dialog>`;
   const $ = (s) => ui.querySelector(s);
   const feed = $("#feed"),
@@ -312,7 +321,11 @@
   };
   function link(parent, p) {
     if (p.local_only || (p.local && !p.sent)) return;
-    const a = add(parent, "a", "View on Hive");
+    const a = add(parent, "a", "");
+    a.className = "hive-link";
+    a.title = "View on Hive";
+    a.setAttribute("aria-label", a.title);
+    a.innerHTML = '<svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M10 13a5 5 0 0 0 7 .5l4-4a5 5 0 0 0-7-7l-2 2M14 11a5 5 0 0 0-7-.5l-4 4a5 5 0 0 0 7 7l2-2"/></svg>';
     a.href =
       "https://peakd.com/@" +
       encodeURIComponent(p.publisher || p.author) +
@@ -775,6 +788,7 @@
     $("#threadbar").hidden = true;
     $("#vote-bar").hidden = true;
     if (voteDialog.open) voteDialog.close();
+    if (editDialog.open) editDialog.close();
     $("#faces").hidden = true;
     const opening = panel.hidden;
     if (opening) {
@@ -1117,6 +1131,42 @@
   }
   $("#mobile-new").onclick = $("#new-topic").onclick = () => selectTopic("new");
   $("#back").onclick = () => board.classList.add("listing");
+  const editDialog = $("#edit-dialog"), editBody = $("#edit-body"), editSave = $("#edit-save");
+  let editTarget, editRevision = 0;
+  function openEdit(m) {
+    if (editSave.disabled || !m.can_edit || !root) return;
+    editTarget = { root: root.id, key: messageKey(m), permlink: m.permlink, body: m.body, image: m.image };
+    editBody.value = m.body;
+    $("#edit-result").textContent = "";
+    editDialog.showModal();
+    editBody.focus();
+  }
+  $("#edit-cancel").onclick = () => editDialog.close();
+  editSave.onclick = async () => {
+    const target = editTarget;
+    const body = editBody.value.trim();
+    if (!target || body === target.body || (!body && !target.image)) {
+      $("#edit-result").textContent = "Enter changed text.";
+      return;
+    }
+    editSave.disabled = true;
+    try {
+      const result = await request("/edit/" + target.root, { permlink: target.permlink, body });
+      if (!result.ok) throw Error(result.error || "Unable to edit this message.");
+      if (root?.id === target.root && currentData) {
+        const m = currentData.items.find(item => messageKey(item) === target.key);
+        if (m) Object.assign(m, { body: result.body, edited_at: result.edited_at, edit_pending: result.edit_pending, can_edit: !result.edit_pending });
+        editRevision++;
+        signature = "";
+        renderDiscussion();
+      }
+      editDialog.close();
+      status(result.edit_pending ? "Edit saved · Hive sync pending." : "Edit saved.");
+      void run(refresh);
+    } catch (error) {
+      $("#edit-result").textContent = error.message;
+    } finally { editSave.disabled = false; }
+  };
   const voteDialog = $("#vote-dialog"),
     percent = $("#vote-percent"),
     voteSubmit = $("#vote-submit");
@@ -1463,6 +1513,9 @@
         )
           voteButton(actions, m, false, m.vote);
         if (writable) add(actions, "button", "Reply", () => choose(m));
+        if (writable && m.can_edit) add(actions, "button", "Edit", () => openEdit(m));
+        if (m.edit_pending) add(actions, "small", "Edit syncing to Hive");
+        else if (m.edited_at) add(actions, "small", "Edited");
         if (m.local && m.publisher && !m.sent)
           add(actions, "small", "Waiting for Hive");
         link(actions, m);
@@ -1558,7 +1611,7 @@
     polling = v;
     try {
       const revision = heartRevision,
-        preference = preferenceRevision;
+        preference = preferenceRevision, edit = editRevision;
       const data = await request("/thread/" + root.id);
       if (preference !== preferenceRevision)
         data.commentPercent = currentData.commentPercent;
@@ -1573,6 +1626,14 @@
         }
       }
       if (v !== version || document.hidden) return;
+      if (edit !== editRevision && currentData) {
+        const previous = new Map(currentData.items.map(m => [messageKey(m), m]));
+        for (const m of data.items) {
+          const p = previous.get(messageKey(m));
+          if (p?.edited_at && (!m.edited_at || new Date(p.edited_at) > new Date(m.edited_at)))
+            Object.assign(m, { body: p.body, edited_at: p.edited_at, edit_pending: p.edit_pending, can_edit: p.can_edit });
+        }
+      }
       if (
         $("#status").textContent.startsWith("Loading") ||
         $("#status").textContent.includes("unavailable")

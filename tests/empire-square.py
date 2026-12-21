@@ -93,6 +93,11 @@ with sync_playwright() as pw:
                 result=dict(likes=m["likes"],liked=m["liked"])
             if '/square/images/' in url:
                 return route.fulfill(content_type='image/jpeg',body=photos[url.split('/')[-1]])
+            if '/edit/' in url:
+                data=route.request.post_data_json
+                m=next(m for m in messages if m['permlink']==data['permlink'] and m['author']==user)
+                m.update(body=data['body'],edited_at='2026-12-21T10:00:00Z',edit_pending=False)
+                result=dict(ok=True,body=m['body'],edited_at=m['edited_at'],edit_pending=False)
             if '/thread/' in url:
                 if route.request.method=="POST":
                     data=route.request.post_data_json
@@ -104,6 +109,7 @@ with sync_playwright() as pw:
                     result=dict(ok=True,permlink=messages[-1]['permlink'])
                 else:
                     for m in messages:
+                        m['can_edit']=bool(m.get('local') and m['author']==user and not m.get('edit_pending') and (not m.get('publisher') or m.get('sent')))
                         m.setdefault('likes',0)
                         m.setdefault('liked',False)
                         if m.get('publisher') and m.get('sent'):
@@ -385,6 +391,16 @@ with sync_playwright() as pw:
             assert vote.inner_text()=='1' and vote.is_disabled()
             assert page.evaluate('votes.length')==0
             send_public('After reopening')
+            edit_link=find('#feed a.hive-link').first
+            assert edit_link.get_attribute('aria-label')=='View on Hive' and edit_link.inner_text()==''
+            assert edit_link.locator('svg').count()==1
+            old_permlink=messages[-1]['permlink']
+            find('#feed').get_by_role('button',name='Edit',exact=True).click()
+            find('#edit-body').fill('Corrected after reopening')
+            find('#edit-save').click()
+            find('#feed').get_by_text('Corrected after reopening',exact=True).wait_for()
+            assert messages[-1]['permlink']==old_permlink and messages[-1]['body']=='Corrected after reopening'
+            find('#feed').get_by_text('Edited',exact=True).wait_for()
             assert vote.inner_text()=='0' and '%' not in vote.inner_text()
             page.evaluate('window.rejectVote=true')
             vote.click()
