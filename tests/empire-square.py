@@ -432,6 +432,10 @@ with sync_playwright() as pw:
         find('#empireSquareLink').click()
         find('#square-embedded mde-square').wait_for()
         assert find('#panel').evaluate('p=>p.open&&!p.matches(":modal")&&p.hasAttribute("data-inline")')
+        assert find('#panel').bounding_box()['height'] >= (600 if admin else 580)
+        assert find('#panel header').evaluate('el=>el.getBoundingClientRect().height') <= (54 if admin else 80)
+        find('.topic').first.wait_for(state='attached')
+        assert find('.topic').first.evaluate('el=>parseFloat(getComputedStyle(el).paddingTop)')<=8
         assert find('#empireSquareLink').get_attribute('aria-expanded')=='true'
         assert find('#open').is_visible()
         assert page.evaluate('document.documentElement.style.overflow')!='hidden'
