@@ -7,7 +7,7 @@
   let squareScript;
   if (user) {
     squareScript = document.createElement("script");
-    squareScript.src = "js/empire-square.js?v=20261221-vote-hearts";
+    squareScript.src = "js/empire-square.js?v=20261222-ten-drops";
     document.head.appendChild(squareScript);
   }
   const params = new URLSearchParams(window.location.search);
