@@ -4,10 +4,11 @@
   document.head.appendChild(avatarScript);
   // A saved username is not authentication. Only a verified server session counts.
   const user = window.MDEAuth ? window.MDEAuth.getUsername() : "";
+  let squareScript;
   if (user) {
-    const square = document.createElement("script");
-    square.src = "js/empire-square.js?v=20261221-update-destination";
-    document.head.appendChild(square);
+    squareScript = document.createElement("script");
+    squareScript.src = "js/empire-square.js?v=20261221-fullscreen";
+    document.head.appendChild(squareScript);
   }
   const params = new URLSearchParams(window.location.search);
   const viewedUser = params.get("user") || params.get("view") || user;
@@ -31,6 +32,7 @@
     <a href="${empireHubLink}" class="appbar-link">
       Empire Hub
     </a>
+    <button id="empireSquareLink" type="button" class="appbar-link" aria-haspopup="dialog" aria-expanded="false" style="cursor:pointer">Empire Square</button>
     <a href="factory-products.html" class="appbar-link">
       Goods
     </a>
@@ -38,6 +40,17 @@
     : ""
 
   const navbar = `
+    <style>
+      @media (min-width:1101px) and (max-width:1480px) {
+        #mobileNavMenu:has(#empireSquareLink) { gap:clamp(5px,.65vw,10px) !important; }
+        #mobileNavMenu:has(#empireSquareLink) .appbar-link {
+          font-size:clamp(12px,1.12vw,16px) !important;
+        }
+        #mde-navbar:has(#empireSquareLink) .appbar-account-btn {
+          max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+        }
+      }
+    </style>
     <header class="appbar">
       <div class="appbar-inner">
 
@@ -157,6 +170,15 @@ ${
   if (mobileMenuBtn && mobileNavMenu) {
     mobileMenuBtn.addEventListener("click", function () {
       mobileNavMenu.classList.toggle("mobile-open");
+    });
+  }
+  const squareLink = document.getElementById("empireSquareLink");
+  if (squareLink) {
+    squareLink.addEventListener("click", () => {
+      mobileNavMenu?.classList.remove("mobile-open");
+      const launcher = squareLink.getClientRects().length ? squareLink : mobileMenuBtn;
+      if (window.MDEOpenSquare) window.MDEOpenSquare(launcher);
+      else squareScript?.addEventListener("load", () => window.MDEOpenSquare?.(launcher), { once:true });
     });
   }
   const homeDropdown = document.querySelector(
