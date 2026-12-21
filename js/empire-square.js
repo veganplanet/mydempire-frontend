@@ -418,7 +418,7 @@
         gift.day +
           " UTC · " +
           gift.winners.length +
-          "/5 claimed · " +
+          "/" + (gift.dailyDrops ?? 5) + " claimed · " +
           gift.winners.length * gift.reward +
           " AP awarded",
       );
