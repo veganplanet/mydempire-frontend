@@ -46,6 +46,7 @@ with sync_playwright() as pw:
         setting={}
         gift=dict(enabled=True,day="2026-12-20",wins=0,reward=2,winners=[],live=None)
         claims=[]
+        submitted_updates=[]
         def handler(route):
             url=route.request.url
             if url.endswith('.html'):
@@ -59,7 +60,7 @@ with sync_playwright() as pw:
                 return route.abort()
             if '/square' not in url:
                 return route.abort()
-            result=dict(community='hive-194283',admin=admin,week=room['monday'],posts=posts,draft=room)
+            result=dict(community='hive-194283',admin=admin,updatePublisher="mydempire-admin" if admin else None,week=room['monday'],posts=posts,draft=room)
             if url.endswith('/gifts'):
                 result=gift
             if url.endswith('/gifts/control'):
@@ -106,6 +107,11 @@ with sync_playwright() as pw:
                         m.setdefault('likes',0)
                         m.setdefault('liked',False)
                     result=dict(items=messages,commentPercent=setting.get("percent"),images=True,muted=False,publisher=publisher)
+            if url.endswith('/update'):
+                data=route.request.post_data_json
+                submitted_updates.append(data)
+                posts.insert(0,dict(post,id=10+len(submitted_updates),author=user if data['mode']=='local' else 'mydempire-admin',title=data['title'],body=data['body'],local_only=True,publish_requested=data['mode']=='hive',permlink='square-update-'+data['token'],popup=data['popup']))
+                result=dict(ok=True,id=posts[0]['id'])
             if url.endswith('/register'):
                 data=route.request.post_data_json
                 if data['permlink']==room['permlink']:
@@ -179,13 +185,24 @@ with sync_playwright() as pw:
             find('#feed').get_by_text('Welcome',exact=True).wait_for()
             assert page.evaluate('signed.ops[0][1].parent_permlink')=='hive-194283'
             find('#manage').click()
+            page.evaluate("window.signed=undefined")
             page.get_by_placeholder('Headline').fill('New update')
             page.get_by_placeholder('Update for players').fill('Hello')
-            page.get_by_text('Preview & publish via Keychain').click()
+            assert find('#update-mode').input_value()=='local'
+            page.get_by_text('Publish in MydEmpire',exact=True).click()
             find('#pin').get_by_text('New update').wait_for()
-            assert page.evaluate('signed.ops[0][1].parent_author')==''
-            assert page.evaluate('signed.ops[0][1].parent_permlink')=='hive-194283'
-            assert page.evaluate('signed.u')=='mydempire'
+            find('#feed').get_by_text('MydEmpire only',exact=False).wait_for()
+            assert submitted_updates[-1]['mode']=='local'
+            assert page.evaluate("typeof signed")=='undefined'
+            find('#manage').click()
+            page.get_by_placeholder('Headline').fill('Hive announcement')
+            page.get_by_placeholder('Update for players').fill('Public news')
+            find('#update-mode').select_option('hive')
+            page.get_by_text('Publish via @mydempire-admin',exact=True).click()
+            find('#pin').get_by_text('Hive announcement').wait_for()
+            find('#feed').get_by_text('Hive publication pending',exact=False).wait_for()
+            assert submitted_updates[-1]['mode']=='hive'
+            assert page.evaluate("typeof signed")=='undefined'
             find('#chat').click()
             find('#vote-bar .hive-vote').click()
             find('#presets').get_by_text('75%',exact=True).click()
