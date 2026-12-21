@@ -10,6 +10,7 @@ with sync_playwright() as browser:
         page = chromium.new_page(viewport=dict(width=width,height=750))
         page.set_default_timeout(3000)
         gift=dict(enabled=True,day='2026-12-20',reward=2,winners=[dict(winner='alice',slot=1,claimed='01:10')])
+        gift['schedule']=[dict(slot=i+1,starts=f'{i*5:02}:05',ends=f'{i*5:02}:15',state=status) for i,status in enumerate(['Claimed','Expired','Open','Upcoming','Upcoming'])]
         def mock(route):
             req=route.request
             if req.url.endswith('admin-dashboard.html'):
@@ -40,6 +41,12 @@ with sync_playwright() as browser:
         page.keyboard.press('Enter')
         expect(page.locator('#gift-winners')).to_contain_text('@alice')
         expect(page.locator('#gift-totals')).to_contain_text('2 AP awarded')
+        expect(page.locator('#gift-winners li')).to_have_count(5)
+        expect(page.locator('#gift-winners')).to_contain_text('20:05 – 20:15')
+        gift.update(day='2026-12-21',winners=[])
+        page.evaluate('refreshVisibleGifts()')
+        expect(page.locator('#gift-totals')).to_contain_text('2026-12-21 UTC · 0/5')
+        expect(page.locator('#gift-winners')).not_to_contain_text('@alice')
         page.click('#gift-switch')
         expect(page.locator('#gift-state')).to_have_text('Paused')
         page.click('#gift-switch')
