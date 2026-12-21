@@ -634,7 +634,17 @@
       (p.monday ? "WEEKLY CHAT" : "OFFICIAL UPDATE") + " · " + date(p),
     );
     add(card, "h3", p.title);
-    if (!p.monday) textBody(card, p.body);
+    if (!p.monday) {
+      if (p.local_only)
+        add(
+          card,
+          "small",
+          p.publish_requested
+            ? " · Hive publication pending"
+            : " · MydEmpire only",
+        );
+      textBody(card, p.body);
+    }
     link(card, p);
     return card;
   }
@@ -732,7 +742,9 @@
           add(card, "button", "Withdraw", async () => {
             if (
               !confirm(
-                "Hide this update in MydEmpire? The Hive post will remain public.",
+                post.local_only && !post.publish_requested
+                  ? "Hide this update in MydEmpire?"
+                  : "Hide this update in MydEmpire? Any published Hive post will remain public.",
               )
             )
               return;
@@ -1684,7 +1696,7 @@
     add(
       feed,
       "small",
-      "Newest update stays pinned until replaced or withdrawn. All posts are public on Hive.",
+      "Newest update stays pinned until replaced or withdrawn.",
     );
     const title = add(feed, "input", ""),
       body = add(feed, "textarea", "");
@@ -1693,30 +1705,80 @@
     body.placeholder = "Update for players";
     body.rows = 6;
     body.maxLength = 4000;
+    const modeLabel = add(feed, "label", "Publish to ");
+    const mode = add(modeLabel, "select", "");
+    mode.id = "update-mode";
+    mode.style.cssText =
+      "display:block;width:100%;padding:9px;border:1px solid #b7c9bf;border-radius:9px;background:white;color:#22372f;margin:5px 0";
+    const local = add(mode, "option", "MydEmpire only (database)");
+    local.value = "local";
+    const hive = add(
+      mode,
+      "option",
+      state.updatePublisher
+        ? "Hive via @" + state.updatePublisher
+        : "Hive publishing unavailable",
+    );
+    hive.value = "hive";
+    hive.disabled = !state.updatePublisher;
+    const hint = add(
+      feed,
+      "small",
+      "Only signed-in players can view this update. Replies stay in MydEmpire.",
+    );
     const label = add(feed, "label", ""),
       flag = add(label, "input", "");
     flag.type = "checkbox";
     label.append(" Show once per player");
     add(feed, "p", "");
-    add(feed, "button", "Preview & publish via Keychain", () => {
+    let attempt;
+    const submit = add(feed, "button", "Publish in MydEmpire", async () => {
+      if (publishing) return;
       if (!title.value.trim() || !body.value.trim())
         return status("Enter a headline and message.");
-      return publish(
-        {
-          author: user,
-          parent_author: "",
-          parent_permlink: community,
-          permlink: "empire-update-" + unique(),
-          title: title.value.trim(),
-          body: body.value.trim(),
-          json_metadata: JSON.stringify({
-            app: "mydempire/1.0",
-            tags: ["mydempire", "hivegaming"],
-          }),
-        },
-        flag.checked,
-      );
-    }).className = "primary";
+      const payload = {
+        title: title.value.trim(),
+        body: body.value.trim(),
+        popup: flag.checked,
+        mode: mode.value,
+      };
+      const fingerprint = JSON.stringify(payload);
+      if (attempt?.fingerprint !== fingerprint)
+        attempt = { fingerprint, token: unique() };
+      if (
+        payload.mode === "hive" &&
+        !confirm(
+          "Publish publicly on Hive using @" + state.updatePublisher + "?",
+        )
+      )
+        return;
+      publishing = true;
+      submit.disabled = true;
+      try {
+        await request("/update", { ...payload, token: attempt.token });
+        await sync();
+        if (!panel.hidden) show("updates");
+        status(
+          payload.mode === "hive"
+            ? "Update saved. Hive publication queued."
+            : "Update saved in MydEmpire.",
+        );
+      } finally {
+        publishing = false;
+        submit.disabled = false;
+      }
+    });
+    submit.className = "primary";
+    mode.onchange = () => {
+      submit.textContent =
+        mode.value === "hive"
+          ? "Publish via @" + state.updatePublisher
+          : "Publish in MydEmpire";
+      hint.textContent =
+        mode.value === "hive"
+          ? "Public and permanent on Hive. The admin account publishes automatically."
+          : "Only signed-in players can view this update. Replies stay in MydEmpire.";
+    };
     add(feed, "button", "Sync an existing update", () => {
       const permlink = prompt(
         "Paste the empire-update-… permlink from @mydempire. The checkbox above controls its popup.",
