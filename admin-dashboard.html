@@ -515,7 +515,11 @@
         border:0;border-radius:8px;white-space:normal;font-weight:650;margin:0; }
       #admin-results button:hover,#admin-results button:focus { background:#eaf2ff; }
       .gift-buttons {display:flex;gap:10px;flex-wrap:wrap;margin:15px 0;}
-      #gift-winners {list-style:none;margin:0;padding:0;font-variant-numeric:tabular-nums}
+      .gift-schedules {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,365px),1fr));gap:18px;align-items:start}
+      .gift-schedules section {min-width:0;border:1px solid #e2e8f0;border-radius:12px;padding:12px}
+      .gift-schedules h3 {margin:0 0 8px}
+      #gift-winners,#gift-tomorrow {list-style:none;margin:0;padding:0;font-variant-numeric:tabular-nums}
+      #gift-tomorrow li {display:grid;grid-template-columns:78px 1fr;gap:10px;padding:12px 8px;border-bottom:1px solid #e2e8f0;align-items:center}
       #gift-winners li {display:grid;grid-template-columns:62px 120px 1fr;align-items:center;gap:10px;padding:12px 8px;border-bottom:1px solid #e2e8f0}
       #gift-winners li[data-state="Open"] {background:#e0f7eb;color:#075d43;border-radius:8px}
       #gift-winners li[data-state="Expired"] {color:#64748b}
@@ -2412,10 +2416,19 @@ forkyishere,529"
             <button id="gift-switch" type="button" disabled>Pause gifts</button>
             <button id="gift-refresh" type="button">Refresh</button>
           </div>
-          <h3>Today's drop schedule · UTC</h3>
-          <div class="small">Only admins can see future times. The schedule resets at 00:00 UTC.</div>
-          <p id="gift-totals"></p>
-          <ul id="gift-winners"></ul>
+          <div class="small" style="margin-bottom:12px">Private admin schedule · All times UTC. Tomorrow's times are saved in advance and become today's schedule at 00:00 UTC.</div>
+          <div class="gift-schedules">
+            <section>
+              <h3>Today's drop schedule</h3>
+              <p id="gift-totals"></p>
+              <ul id="gift-winners"></ul>
+            </section>
+            <section>
+              <h3>Tomorrow's drop schedule</h3>
+              <p id="gift-tomorrow-date" class="small"></p>
+              <ul id="gift-tomorrow"></ul>
+            </section>
+          </div>
         </section>
       </div>
       <div class="admin-tab-panel" data-admin-panel="activity-wheel">
@@ -9057,6 +9070,8 @@ Players snapshotted: ${data.players_snapshotted}
         const message = document.getElementById("gift-state");
         const totals = document.getElementById("gift-totals");
         const list = document.getElementById("gift-winners");
+        const tomorrowList = document.getElementById("gift-tomorrow");
+        const tomorrowDate = document.getElementById("gift-tomorrow-date");
         message.textContent = "Loading gift status…";
         try {
           const response = await fetch(API_BASE + "/admin/imperial-gifts", enabled === undefined ? {} : {
@@ -9094,10 +9109,26 @@ Players snapshotted: ${data.players_snapshotted}
             row.textContent = "Drop #" + win.slot + " · @" + win.winner + " · " + win.claimed + " UTC · +" + data.reward + " AP";
             list.append(row);
           }
+          tomorrowList.replaceChildren();
+          const next = data.tomorrow;
+          tomorrowDate.textContent = next?.schedule?.length
+            ? next.day + " UTC · " + next.dailyDrops + " scheduled drops"
+            : "Next-day schedule unavailable. Try Refresh.";
+          for (const drop of next?.schedule || []) {
+            const row = document.createElement("li");
+            const number = document.createElement("b");
+            number.textContent = "Drop " + drop.slot;
+            const time = document.createElement("span");
+            time.textContent = drop.starts + " – " + drop.ends;
+            row.append(number, time);
+            tomorrowList.append(row);
+          }
         } catch (error) {
           message.textContent = error.message;
           totals.textContent = "";
           list.replaceChildren();
+          tomorrowList.replaceChildren();
+          tomorrowDate.textContent = "Next-day schedule unavailable.";
         } finally { giftRefresh.disabled = giftBusy = false; }
       }
 
