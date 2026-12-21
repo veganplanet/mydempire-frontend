@@ -107,6 +107,8 @@
   #topics:empty{padding:18px}
   article{padding:16px 0;border-bottom:1px solid var(--edge)}
   .entry{display:flex;gap:12px}
+  .message-link{color:#075f9f;text-decoration:underline;overflow-wrap:anywhere;word-break:break-word;padding:0;font:inherit;display:inline}
+  .message-link:hover{color:#064b7d;background:#e5f1ff}
   .entry p{line-height:1.55;margin:4px 0 6px}
   .entry .mention{color:#1666a3;font-weight:650}
   .quote{background:#eff4ed;border-left:3px solid #91b69c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:5px 9px;
@@ -572,7 +574,7 @@
     activeNotice = p;
     $("dialog h3").textContent = p.title;
     $("#date").textContent = date(p);
-    $("dialog p").textContent = p.body;
+    renderBody($("dialog p"), p.body);
     $("#notice").textContent = "";
     popup.showModal();
   }
@@ -632,7 +634,17 @@
       (p.monday ? "WEEKLY CHAT" : "OFFICIAL UPDATE") + " · " + date(p),
     );
     add(card, "h3", p.title);
-    if (!p.monday) add(card, "p", p.body);
+    if (!p.monday) {
+      if (p.local_only)
+        add(
+          card,
+          "small",
+          p.publish_requested
+            ? " · Hive publication pending"
+            : " · MydEmpire only",
+        );
+      textBody(card, p.body);
+    }
     link(card, p);
     return card;
   }
@@ -730,7 +742,9 @@
           add(card, "button", "Withdraw", async () => {
             if (
               !confirm(
-                "Hide this update in MydEmpire? The Hive post will remain public.",
+                post.local_only && !post.publish_requested
+                  ? "Hide this update in MydEmpire?"
+                  : "Hide this update in MydEmpire? Any published Hive post will remain public.",
               )
             )
               return;
@@ -955,12 +969,58 @@
     time.dateTime = m.created;
     time.title = date(m);
   }
-  function textBody(parent, body) {
-    const p = add(parent, "p", "");
-    for (const part of body.split(/(@[a-z][a-z0-9.-]{2,15})/gi)) {
-      if (/^@[a-z]/i.test(part)) add(p, "span", part).className = "mention";
-      else p.append(part);
+  function renderBody(p, body) {
+    p.replaceChildren();
+    // Render only HTTP(S) links and mentions. All labels remain plain text.
+    const tokens =
+      /\[([^\]\r\n]+)\]\((https?:\/\/[^\s<>"']+?)\)|<?(https?:\/\/[^\s<>"']+)>?|(@[a-z][a-z0-9.-]{2,15})/gi;
+    let end = 0;
+    for (const match of String(body || "").matchAll(tokens)) {
+      p.append(String(body).slice(end, match.index));
+      end = match.index + match[0].length;
+      if (match[4]) {
+        add(p, "span", match[4]).className = "mention";
+        continue;
+      }
+      let href = match[2] || match[3];
+      let suffix = "";
+      if (!match[2]) {
+        while (
+          /[.,!?;:]$/.test(href) ||
+          (href.endsWith(")") &&
+            (href.match(/\)/g) || []).length >
+              (href.match(/\(/g) || []).length) ||
+          (href.endsWith("]") &&
+            (href.match(/\]/g) || []).length > (href.match(/\[/g) || []).length)
+        ) {
+          suffix = href.slice(-1) + suffix;
+          href = href.slice(0, -1);
+        }
+      }
+      let url;
+      try {
+        url = new URL(href);
+      } catch {}
+      if (
+        !url ||
+        !["http:", "https:"].includes(url.protocol) ||
+        url.username ||
+        url.password
+      ) {
+        p.append(match[0]);
+        continue;
+      }
+      const a = add(p, "a", match[1] || href);
+      a.className = "message-link";
+      a.href = url.href;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      p.append(suffix);
     }
+    p.append(String(body || "").slice(end));
+  }
+  function textBody(parent, body) {
+    renderBody(add(parent, "p", ""), body);
   }
   function selectTopic(id) {
     if (sending) return;
@@ -1636,7 +1696,7 @@
     add(
       feed,
       "small",
-      "Newest update stays pinned until replaced or withdrawn. All posts are public on Hive.",
+      "Newest update stays pinned until replaced or withdrawn.",
     );
     const title = add(feed, "input", ""),
       body = add(feed, "textarea", "");
@@ -1645,30 +1705,80 @@
     body.placeholder = "Update for players";
     body.rows = 6;
     body.maxLength = 4000;
+    const modeLabel = add(feed, "label", "Publish to ");
+    const mode = add(modeLabel, "select", "");
+    mode.id = "update-mode";
+    mode.style.cssText =
+      "display:block;width:100%;padding:9px;border:1px solid #b7c9bf;border-radius:9px;background:white;color:#22372f;margin:5px 0";
+    const local = add(mode, "option", "MydEmpire only (database)");
+    local.value = "local";
+    const hive = add(
+      mode,
+      "option",
+      state.updatePublisher
+        ? "Hive via @" + state.updatePublisher
+        : "Hive publishing unavailable",
+    );
+    hive.value = "hive";
+    hive.disabled = !state.updatePublisher;
+    const hint = add(
+      feed,
+      "small",
+      "Only signed-in players can view this update. Replies stay in MydEmpire.",
+    );
     const label = add(feed, "label", ""),
       flag = add(label, "input", "");
     flag.type = "checkbox";
     label.append(" Show once per player");
     add(feed, "p", "");
-    add(feed, "button", "Preview & publish via Keychain", () => {
+    let attempt;
+    const submit = add(feed, "button", "Publish in MydEmpire", async () => {
+      if (publishing) return;
       if (!title.value.trim() || !body.value.trim())
         return status("Enter a headline and message.");
-      return publish(
-        {
-          author: user,
-          parent_author: "",
-          parent_permlink: community,
-          permlink: "empire-update-" + unique(),
-          title: title.value.trim(),
-          body: body.value.trim(),
-          json_metadata: JSON.stringify({
-            app: "mydempire/1.0",
-            tags: ["mydempire", "hivegaming"],
-          }),
-        },
-        flag.checked,
-      );
-    }).className = "primary";
+      const payload = {
+        title: title.value.trim(),
+        body: body.value.trim(),
+        popup: flag.checked,
+        mode: mode.value,
+      };
+      const fingerprint = JSON.stringify(payload);
+      if (attempt?.fingerprint !== fingerprint)
+        attempt = { fingerprint, token: unique() };
+      if (
+        payload.mode === "hive" &&
+        !confirm(
+          "Publish publicly on Hive using @" + state.updatePublisher + "?",
+        )
+      )
+        return;
+      publishing = true;
+      submit.disabled = true;
+      try {
+        await request("/update", { ...payload, token: attempt.token });
+        await sync();
+        if (!panel.hidden) show("updates");
+        status(
+          payload.mode === "hive"
+            ? "Update saved. Hive publication queued."
+            : "Update saved in MydEmpire.",
+        );
+      } finally {
+        publishing = false;
+        submit.disabled = false;
+      }
+    });
+    submit.className = "primary";
+    mode.onchange = () => {
+      submit.textContent =
+        mode.value === "hive"
+          ? "Publish via @" + state.updatePublisher
+          : "Publish in MydEmpire";
+      hint.textContent =
+        mode.value === "hive"
+          ? "Public and permanent on Hive. The admin account publishes automatically."
+          : "Only signed-in players can view this update. Replies stay in MydEmpire.";
+    };
     add(feed, "button", "Sync an existing update", () => {
       const permlink = prompt(
         "Paste the empire-update-… permlink from @mydempire. The checkbox above controls its popup.",

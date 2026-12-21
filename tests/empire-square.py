@@ -9,7 +9,7 @@ base = Path(__file__).resolve().parents[1]
 room = dict(parent_author='', parent_permlink='hive-194283',id=1, author='mydempire', permlink='empire-square-2026-12-14', monday='2026-12-14',
             title='Weekly room', published='2026-12-14T00:00:00Z')
 post = dict(id=2, author='mydempire', permlink='empire-update-abc123', title='Renovation',
-            body='<img src=x onerror=alert(1)>', published='2026-12-19T00:00:00Z', popup=True, seen=False)
+            body='<img src=x onerror=alert(1)> [Join Discord](https://discord.com/invite/u7gJnR2uCd) https://mydempire.com. [Unsafe](javascript:alert(1))', published='2026-12-19T00:00:00Z', popup=True, seen=False)
 reply = dict(author='alice',permlink='hello',body='Welcome',created='2026-12-18T10:00:00')
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM") or shutil.which("chromium"),args=["--no-sandbox"])
@@ -46,6 +46,7 @@ with sync_playwright() as pw:
         setting={}
         gift=dict(enabled=True,day="2026-12-20",wins=0,reward=2,winners=[],live=None)
         claims=[]
+        submitted_updates=[]
         def handler(route):
             url=route.request.url
             if url.endswith('.html'):
@@ -59,7 +60,7 @@ with sync_playwright() as pw:
                 return route.abort()
             if '/square' not in url:
                 return route.abort()
-            result=dict(community='hive-194283',admin=admin,week=room['monday'],posts=posts,draft=room)
+            result=dict(community='hive-194283',admin=admin,updatePublisher="mydempire-admin" if admin else None,week=room['monday'],posts=posts,draft=room)
             if url.endswith('/gifts'):
                 result=gift
             if url.endswith('/gifts/control'):
@@ -106,6 +107,11 @@ with sync_playwright() as pw:
                         m.setdefault('likes',0)
                         m.setdefault('liked',False)
                     result=dict(items=messages,commentPercent=setting.get("percent"),images=True,muted=False,publisher=publisher)
+            if url.endswith('/update'):
+                data=route.request.post_data_json
+                submitted_updates.append(data)
+                posts.insert(0,dict(post,id=10+len(submitted_updates),author=user if data['mode']=='local' else 'mydempire-admin',title=data['title'],body=data['body'],local_only=True,publish_requested=data['mode']=='hive',permlink='square-update-'+data['token'],popup=data['popup']))
+                result=dict(ok=True,id=posts[0]['id'])
             if url.endswith('/register'):
                 data=route.request.post_data_json
                 if data['permlink']==room['permlink']:
@@ -119,6 +125,14 @@ with sync_playwright() as pw:
         if not admin:
             find('dialog[open]').wait_for()
             assert not find('dialog[open] img').count()
+            links=find('dialog[open] a.message-link')
+            assert links.count()==2
+            assert links.first.inner_text()=='Join Discord'
+            assert links.first.get_attribute('href')=='https://discord.com/invite/u7gJnR2uCd'
+            assert links.first.get_attribute('target')=='_blank'
+            assert links.first.get_attribute('rel')=='noopener noreferrer'
+            assert links.last.get_attribute('href')=='https://mydempire.com/'
+            assert '[Unsafe](javascript:alert(1))' in find('dialog[open] p').inner_text()
             find('#got').click()
             find('dialog[aria-label="Official update"]').wait_for(state='hidden')
             page.reload()
@@ -171,13 +185,24 @@ with sync_playwright() as pw:
             find('#feed').get_by_text('Welcome',exact=True).wait_for()
             assert page.evaluate('signed.ops[0][1].parent_permlink')=='hive-194283'
             find('#manage').click()
+            page.evaluate("window.signed=undefined")
             page.get_by_placeholder('Headline').fill('New update')
             page.get_by_placeholder('Update for players').fill('Hello')
-            page.get_by_text('Preview & publish via Keychain').click()
+            assert find('#update-mode').input_value()=='local'
+            page.get_by_text('Publish in MydEmpire',exact=True).click()
             find('#pin').get_by_text('New update').wait_for()
-            assert page.evaluate('signed.ops[0][1].parent_author')==''
-            assert page.evaluate('signed.ops[0][1].parent_permlink')=='hive-194283'
-            assert page.evaluate('signed.u')=='mydempire'
+            find('#feed').get_by_text('MydEmpire only',exact=False).wait_for()
+            assert submitted_updates[-1]['mode']=='local'
+            assert page.evaluate("typeof signed")=='undefined'
+            find('#manage').click()
+            page.get_by_placeholder('Headline').fill('Hive announcement')
+            page.get_by_placeholder('Update for players').fill('Public news')
+            find('#update-mode').select_option('hive')
+            page.get_by_text('Publish via @mydempire-admin',exact=True).click()
+            find('#pin').get_by_text('Hive announcement').wait_for()
+            find('#feed').get_by_text('Hive publication pending',exact=False).wait_for()
+            assert submitted_updates[-1]['mode']=='hive'
+            assert page.evaluate("typeof signed")=='undefined'
             find('#chat').click()
             find('#vote-bar .hive-vote').click()
             find('#presets').get_by_text('75%',exact=True).click()
@@ -279,10 +304,15 @@ with sync_playwright() as pw:
               });
             }""")
             find('#thumb').wait_for()
-            find('#message').fill('Caption')
+            find('#message').fill('Caption https://discord.com/invite/u7gJnR2uCd. @alice')
             find('#send').click()
-            find('#feed').get_by_text('Caption',exact=True).wait_for()
+            find('#feed').get_by_role('link',name='https://discord.com/invite/u7gJnR2uCd',exact=True).wait_for()
+            assert find('#feed a.message-link').last.get_attribute('href')=='https://discord.com/invite/u7gJnR2uCd'
+            find('#feed p .mention').filter(has_text='@alice').wait_for()
             assert messages[-1]['image'] and len(photos)==2
+            find('#updates').click()
+            find('#feed').get_by_role('link',name='Join Discord',exact=True).first.wait_for()
+            assert find('#feed a.message-link').first.get_attribute('href')=='https://discord.com/invite/u7gJnR2uCd'
             find('#archive').click()
             page.get_by_text('Open discussion').first.click()
             find('#feed article').first.wait_for()
