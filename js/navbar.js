@@ -32,7 +32,6 @@
     <a href="${empireHubLink}" class="appbar-link">
       Empire Hub
     </a>
-    <button id="empireSquareLink" type="button" class="appbar-link" aria-haspopup="dialog" aria-expanded="false" style="cursor:pointer">Empire Square</button>
     <a href="factory-products.html" class="appbar-link">
       Goods
     </a>
@@ -40,17 +39,6 @@
     : ""
 
   const navbar = `
-    <style>
-      @media (min-width:1101px) and (max-width:1480px) {
-        #mobileNavMenu:has(#empireSquareLink) { gap:clamp(5px,.65vw,10px) !important; }
-        #mobileNavMenu:has(#empireSquareLink) .appbar-link {
-          font-size:clamp(12px,1.12vw,16px) !important;
-        }
-        #mde-navbar:has(#empireSquareLink) .appbar-account-btn {
-          max-width:160px; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
-        }
-      }
-    </style>
     <header class="appbar">
       <div class="appbar-inner">
 
@@ -173,12 +161,12 @@ ${
     });
   }
   const squareLink = document.getElementById("empireSquareLink");
-  if (squareLink) {
+  if (user && squareLink) {
+    squareLink.hidden = false;
+    squareLink.style.removeProperty("display");
     squareLink.addEventListener("click", () => {
-      mobileNavMenu?.classList.remove("mobile-open");
-      const launcher = squareLink.getClientRects().length ? squareLink : mobileMenuBtn;
-      if (window.MDEOpenSquare) window.MDEOpenSquare(launcher);
-      else squareScript?.addEventListener("load", () => window.MDEOpenSquare?.(launcher), { once:true });
+      if (window.MDEOpenSquare) window.MDEOpenSquare(squareLink);
+      else squareScript?.addEventListener("load", () => window.MDEOpenSquare?.(squareLink), { once:true });
     });
   }
   const homeDropdown = document.querySelector(
