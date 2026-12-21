@@ -2406,7 +2406,7 @@ forkyishere,529"
       <div class="admin-tab-panel" data-admin-panel="gifts">
         <section class="section" style="border-top:5px solid #078164">
           <h2 data-search="empire square chat gifts drops ap activity points winner rewards giveaway pause resume">🎁 Imperial Gift Drop</h2>
-          <div class="small">Empire Square · Five random drops per UTC day. The first player to claim each gift within 10 minutes earns 2 AP. Each player can win twice per UTC day for a maximum of 4 AP.</div>
+          <div class="small">Empire Square · Five drops through 21 Dec 2026; ten random drops per UTC day from 22 Dec 2026. The first player to claim each gift within 10 minutes earns 2 AP. Each player can win twice per UTC day for a maximum of 4 AP.</div>
           <p id="gift-state" role="status"></p>
           <div class="gift-buttons">
             <button id="gift-switch" type="button" disabled>Pause gifts</button>
@@ -9068,7 +9068,7 @@ Players snapshotted: ${data.players_snapshotted}
           giftSwitch.textContent = data.enabled ? "Pause gifts" : "Resume gifts";
           giftSwitch.onclick = () => loadGiftDashboard(!data.enabled);
           giftSwitch.disabled = false;
-          totals.textContent = data.day + " UTC · " + data.winners.length + "/5 claimed · " + data.winners.length * data.reward + " AP awarded";
+          totals.textContent = data.day + " UTC · " + data.winners.length + "/" + (data.dailyDrops ?? data.schedule?.length ?? 5) + " claimed · " + data.winners.length * data.reward + " AP awarded";
           list.replaceChildren();
           if (data.schedule?.length) {
             for (const drop of data.schedule) {
