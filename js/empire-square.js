@@ -107,6 +107,8 @@
   #topics:empty{padding:18px}
   article{padding:16px 0;border-bottom:1px solid var(--edge)}
   .entry{display:flex;gap:12px}
+  .message-link{color:#075f9f;text-decoration:underline;overflow-wrap:anywhere;word-break:break-word;padding:0;font:inherit;display:inline}
+  .message-link:hover{color:#064b7d;background:#e5f1ff}
   .entry p{line-height:1.55;margin:4px 0 6px}
   .entry .mention{color:#1666a3;font-weight:650}
   .quote{background:#eff4ed;border-left:3px solid #91b69c;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:5px 9px;
@@ -572,7 +574,7 @@
     activeNotice = p;
     $("dialog h3").textContent = p.title;
     $("#date").textContent = date(p);
-    $("dialog p").textContent = p.body;
+    renderBody($("dialog p"), p.body);
     $("#notice").textContent = "";
     popup.showModal();
   }
@@ -632,7 +634,7 @@
       (p.monday ? "WEEKLY CHAT" : "OFFICIAL UPDATE") + " · " + date(p),
     );
     add(card, "h3", p.title);
-    if (!p.monday) add(card, "p", p.body);
+    if (!p.monday) textBody(card, p.body);
     link(card, p);
     return card;
   }
@@ -955,12 +957,58 @@
     time.dateTime = m.created;
     time.title = date(m);
   }
-  function textBody(parent, body) {
-    const p = add(parent, "p", "");
-    for (const part of body.split(/(@[a-z][a-z0-9.-]{2,15})/gi)) {
-      if (/^@[a-z]/i.test(part)) add(p, "span", part).className = "mention";
-      else p.append(part);
+  function renderBody(p, body) {
+    p.replaceChildren();
+    // Render only HTTP(S) links and mentions. All labels remain plain text.
+    const tokens =
+      /\[([^\]\r\n]+)\]\((https?:\/\/[^\s<>"']+?)\)|<?(https?:\/\/[^\s<>"']+)>?|(@[a-z][a-z0-9.-]{2,15})/gi;
+    let end = 0;
+    for (const match of String(body || "").matchAll(tokens)) {
+      p.append(String(body).slice(end, match.index));
+      end = match.index + match[0].length;
+      if (match[4]) {
+        add(p, "span", match[4]).className = "mention";
+        continue;
+      }
+      let href = match[2] || match[3];
+      let suffix = "";
+      if (!match[2]) {
+        while (
+          /[.,!?;:]$/.test(href) ||
+          (href.endsWith(")") &&
+            (href.match(/\)/g) || []).length >
+              (href.match(/\(/g) || []).length) ||
+          (href.endsWith("]") &&
+            (href.match(/\]/g) || []).length > (href.match(/\[/g) || []).length)
+        ) {
+          suffix = href.slice(-1) + suffix;
+          href = href.slice(0, -1);
+        }
+      }
+      let url;
+      try {
+        url = new URL(href);
+      } catch {}
+      if (
+        !url ||
+        !["http:", "https:"].includes(url.protocol) ||
+        url.username ||
+        url.password
+      ) {
+        p.append(match[0]);
+        continue;
+      }
+      const a = add(p, "a", match[1] || href);
+      a.className = "message-link";
+      a.href = url.href;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      p.append(suffix);
     }
+    p.append(String(body || "").slice(end));
+  }
+  function textBody(parent, body) {
+    renderBody(add(parent, "p", ""), body);
   }
   function selectTopic(id) {
     if (sending) return;
