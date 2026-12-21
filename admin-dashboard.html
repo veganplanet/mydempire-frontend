@@ -2410,13 +2410,13 @@ forkyishere,529"
       <div class="admin-tab-panel" data-admin-panel="gifts">
         <section class="section" style="border-top:5px solid #078164">
           <h2 data-search="empire square chat gifts drops ap activity points winner rewards giveaway pause resume">🎁 Imperial Gift Drop</h2>
-          <div class="small">Empire Square · Five drops through 21 Dec 2026; ten random drops per UTC day from 22 Dec 2026. The first player to claim each gift within 10 minutes earns 2 AP. Each player can win twice per UTC day for a maximum of 4 AP.</div>
+          <div class="small">Empire Square · 10 daily drops from 22 Dec 2026. First eligible claim within 10 minutes wins the predetermined mystery reward. Maximum 2 wins per player per UTC day. Rewards are private until claimed.</div>
           <p id="gift-state" role="status"></p>
           <div class="gift-buttons">
             <button id="gift-switch" type="button" disabled>Pause gifts</button>
             <button id="gift-refresh" type="button">Refresh</button>
           </div>
-          <div class="small" style="margin-bottom:12px">Private admin schedule · All times UTC. Tomorrow's times are saved in advance and become today's schedule at 00:00 UTC.</div>
+          <div class="small" style="margin-bottom:12px">Private admin schedule · All times UTC. Tomorrow's times and rewards are saved in advance and become today's schedule at 00:00 UTC.</div>
           <div class="gift-schedules">
             <section>
               <h3>Today's drop schedule</h3>
@@ -9083,7 +9083,14 @@ Players snapshotted: ${data.players_snapshotted}
           giftSwitch.textContent = data.enabled ? "Pause gifts" : "Resume gifts";
           giftSwitch.onclick = () => loadGiftDashboard(!data.enabled);
           giftSwitch.disabled = false;
-          totals.textContent = data.day + " UTC · " + data.winners.length + "/" + (data.dailyDrops ?? data.schedule?.length ?? 5) + " claimed · " + data.winners.length * data.reward + " AP awarded";
+          const prizeLabel = item => item?.reward?.label || (data.reward ?? 2) + " AP";
+          const awarded = {};
+          for (const win of data.winners) {
+            const type = win.reward?.type || "AP";
+            awarded[type] = (awarded[type] || 0) + (win.reward?.amount ?? data.reward ?? 2);
+          }
+          const summary = Object.entries(awarded).map(([type,amount]) => amount + " " + type).join(" · ");
+          totals.textContent = data.day + " UTC · " + data.winners.length + "/" + (data.dailyDrops ?? data.schedule?.length ?? 5) + " claimed" + (summary ? " · " + summary + " awarded" : "");
           list.replaceChildren();
           if (data.schedule?.length) {
             for (const drop of data.schedule) {
@@ -9095,10 +9102,10 @@ Players snapshotted: ${data.players_snapshotted}
               const time = document.createElement("span");
               time.textContent = drop.starts + " – " + drop.ends;
               const detail = document.createElement("span");
-              detail.textContent = drop.state;
+              detail.textContent = prizeLabel(drop) + " · " + drop.state;
               if (win) {
                 const label = document.createElement("small");
-                label.textContent = "@" + win.winner + " · " + win.claimed + " UTC · +" + data.reward + " AP";
+                label.textContent = "@" + win.winner + " · " + win.claimed + " UTC · +" + prizeLabel(win);
                 detail.append(label);
               }
               row.append(number, time, detail);
@@ -9106,7 +9113,7 @@ Players snapshotted: ${data.players_snapshotted}
             }
           } else for (const win of data.winners) {
             const row = document.createElement("li");
-            row.textContent = "Drop #" + win.slot + " · @" + win.winner + " · " + win.claimed + " UTC · +" + data.reward + " AP";
+            row.textContent = "Drop #" + win.slot + " · @" + win.winner + " · " + win.claimed + " UTC · +" + prizeLabel(win);
             list.append(row);
           }
           tomorrowList.replaceChildren();
@@ -9120,6 +9127,9 @@ Players snapshotted: ${data.players_snapshotted}
             number.textContent = "Drop " + drop.slot;
             const time = document.createElement("span");
             time.textContent = drop.starts + " – " + drop.ends;
+            const prize = document.createElement("small");
+            prize.textContent = prizeLabel(drop);
+            time.append(prize);
             row.append(number, time);
             tomorrowList.append(row);
           }

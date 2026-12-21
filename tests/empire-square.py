@@ -44,7 +44,7 @@ with sync_playwright() as pw:
         receipts=[]
         photos={}
         setting={}
-        gift=dict(enabled=True,day="2026-12-22",dailyDrops=10,wins=0,reward=2,winners=[],live=None)
+        gift=dict(enabled=True,day="2026-12-22",dailyDrops=10,wins=0,reward=2,mystery=True,winners=[],live=None)
         claims=[]
         submitted_updates=[]
         def handler(route):
@@ -69,9 +69,10 @@ with sync_playwright() as pw:
                 result=gift
             if url.endswith('/gifts/claim'):
                 claims.append(route.request.post_data_json)
-                gift['winners'].append(dict(slot=claims[-1]['slot'],winner=user,claimed='07:10'))
+                prize=dict(type='EMP',amount=25,label='25 EMP')
+                gift['winners'].append(dict(slot=claims[-1]['slot'],winner=user,claimed='07:10',reward=prize))
                 gift.update(live=None,wins=len(claims))
-                result=dict(paid=2,gift=gift)
+                result=dict(paid=25,reward=prize,gift=gift)
             if url.endswith('/unread'):
                 pending=[m for m in messages if m.get('unread')]
                 result=dict(gift=gift,count=len(pending),replies=sum(m.get('reply')==user for m in pending),
@@ -224,15 +225,17 @@ with sync_playwright() as pw:
             assert find('#vote-bar .hive-vote').inner_text()=='3'
         else:
             assert find('#manage').is_hidden()
-            find('#claim-gift').get_by_text('Claim 2 AP',exact=False).wait_for()
-            assert '0/4 AP' in find('#gift-detail').inner_text()
+            find('#claim-gift').get_by_text('Open gift',exact=False).wait_for()
+            assert '0/2 wins' in find('#gift-detail').inner_text()
+            assert 'AP, EMP, SMP or a Fragment' in find('#gift-detail').inner_text()
+            assert '25 EMP' not in find('#gift-detail').inner_text()
             find('#claim-gift').click()
-            find('#gift-title').get_by_text('You won 2 AP',exact=False).wait_for()
+            find('#gift-title').get_by_text('You won 25 EMP',exact=False).wait_for()
             assert claims==[dict(day=gift['day'],slot=2)]
             assert not find('#open .gift').count()
             gift['live']=dict(slot=3,seconds=500)
             page.evaluate('window.minuteCheck()')
-            find('#gift-detail').get_by_text('2/4 AP',exact=False).wait_for()
+            find('#gift-detail').get_by_text('1/2 wins',exact=False).wait_for()
             find('#claim-gift').click()
             find('#gift-title').get_by_text('Daily limit reached',exact=False).wait_for()
             gift['live']=dict(slot=4,seconds=500)
