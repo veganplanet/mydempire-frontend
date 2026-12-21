@@ -384,6 +384,7 @@
     } else if (active) {
       $("#gift-title").textContent = gift.mystery ? "🎁 Imperial Mystery Gift" : "🎁 Imperial Gift Drop";
       $("#gift-detail").textContent =
+        (gift.mystery ? "May contain AP, EMP, SMP or a Fragment! · " : "") +
         "First claim wins · " + gift.wins + "/2 wins today";
       button.textContent = claiming
         ? "Claiming…"
@@ -403,7 +404,7 @@
         box,
         "p",
         (gift.dailyDrops ?? 5) + " random drops per UTC day · " +
-          (gift.mystery ? "Mystery rewards" : gift.reward + " AP per drop") +
+          (gift.mystery ? "May contain AP, EMP, SMP or a Fragment" : gift.reward + " AP per drop") +
           " · 10 minutes each · 2 wins maximum per player",
       );
       const toggle = add(
@@ -546,7 +547,7 @@
         parts.push(
           state.admin
             ? "Imperial Gift Drop open for players"
-            : "Imperial Gift Drop available",
+            : gift?.mystery ? "Imperial Mystery Gift available · AP, EMP, SMP or Fragment" : "Imperial Gift Drop available",
         );
       }
       if (chat) {
