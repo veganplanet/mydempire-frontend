@@ -357,13 +357,24 @@ with sync_playwright() as pw:
             assert vote.inner_text()=='0'
             vote.click()
             find('#presets').get_by_text('25%',exact=True).click()
+            assert find('#vote-submit').inner_text()=='Save default'
             find('#vote-submit').click()
+            find('#status').get_by_text('Default vote saved for future votes only.',exact=False).wait_for()
+            assert setting['percent']==25 and page.evaluate('votes.length')==0
+            assert vote.inner_text()=='0' and vote.is_enabled()
+            page.evaluate('window.refreshChat()')
+            assert page.evaluate('votes.length')==0
+            vote.click()
             page.wait_for_function("votes.length===1")
             assert page.evaluate('votes[0]')==dict(u=user,permlink=messages[-1]['permlink'],author=publisher,weight=2500)
             assert setting['percent']==25
             assert vote.get_attribute('aria-pressed')=='true'
             assert vote.inner_text()=='1'
             assert vote.is_disabled()
+            find('#back').click()
+            find('#topics').get_by_text('First public message',exact=True).click()
+            assert vote.inner_text()=='0' and vote.is_enabled()
+            assert page.evaluate('votes.length')==1
             page.evaluate("sessionStorage.clear()")
             page.reload()
             find('#open').click()
@@ -385,7 +396,7 @@ with sync_playwright() as pw:
             find('#vote-settings').click()
             find('#presets').get_by_text('5%',exact=True).click()
             find('#vote-submit').click()
-            find('#status').get_by_text('Default vote saved for future votes only.',exact=True).wait_for()
+            find('#status').get_by_text('Default vote saved for future votes only.',exact=False).wait_for()
             assert setting['percent']==5
             assert vote.get_attribute('aria-pressed')=='true'
             assert vote.inner_text()=='1' and vote.is_disabled()
