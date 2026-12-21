@@ -4,10 +4,11 @@
   document.head.appendChild(avatarScript);
   // A saved username is not authentication. Only a verified server session counts.
   const user = window.MDEAuth ? window.MDEAuth.getUsername() : "";
+  let squareScript;
   if (user) {
-    const square = document.createElement("script");
-    square.src = "js/empire-square.js?v=20261221-update-destination";
-    document.head.appendChild(square);
+    squareScript = document.createElement("script");
+    squareScript.src = "js/empire-square.js?v=20261221-fullscreen";
+    document.head.appendChild(squareScript);
   }
   const params = new URLSearchParams(window.location.search);
   const viewedUser = params.get("user") || params.get("view") || user;
@@ -157,6 +158,15 @@ ${
   if (mobileMenuBtn && mobileNavMenu) {
     mobileMenuBtn.addEventListener("click", function () {
       mobileNavMenu.classList.toggle("mobile-open");
+    });
+  }
+  const squareLink = document.getElementById("empireSquareLink");
+  if (user && squareLink) {
+    squareLink.hidden = false;
+    squareLink.style.removeProperty("display");
+    squareLink.addEventListener("click", () => {
+      if (window.MDEOpenSquare) window.MDEOpenSquare(squareLink);
+      else squareScript?.addEventListener("load", () => window.MDEOpenSquare?.(squareLink), { once:true });
     });
   }
   const homeDropdown = document.querySelector(

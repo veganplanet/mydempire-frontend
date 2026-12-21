@@ -40,9 +40,22 @@
   #open{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));right:16px;z-index:950;box-shadow:0 4px 18px #060e2066}
   #panel,dialog{background:#fffefa;color:#22372f;border:1px solid #d6ded3;border-radius:18px;
     width:min(430px,calc(100vw - 20px));box-shadow:0 14px 60px #00191140;overflow-wrap:anywhere;color-scheme:light}
-  #panel{position:fixed;bottom:var(--bottom,10px);left:50%;transform:translateX(-50%);z-index:9900;
-    width:min(1150px,calc(100vw - 24px));height:min(740px,var(--available,calc(100dvh - 90px)));
+  #panel{position:fixed;inset:auto;top:var(--viewport-top,0px);left:var(--viewport-left,0px);margin:0;
+    width:var(--viewport-width,100vw);height:var(--viewport-height,100dvh);max-width:none;max-height:none;
+    padding:0;border:0;border-radius:0;box-shadow:none;
     display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:contain}
+  #panel:not([open]){display:none}
+  #panel::backdrop{background:#fffefa}
+  #panel header{padding-top:calc(12px + env(safe-area-inset-top));min-height:64px}
+  #panel[data-page=chat] main{background:#fffefa}
+  #panel:not([data-page=chat]) #feed{width:100%;max-width:1050px;align-self:center}
+  @media(min-width:741px){#panel aside{flex-basis:clamp(300px,29%,420px)}
+    #panel .folded aside{flex-basis:72px}
+    #feed{padding-inline:clamp(22px,3vw,56px)}
+    #threadbar{padding-inline:clamp(22px,3vw,56px)}
+    #panel footer{padding-inline:clamp(18px,3vw,56px)}
+    #feed article{max-width:1100px;margin-inline:auto}
+  }
   dialog{padding:22px;max-height:88dvh}dialog::backdrop{background:#040c1ab8}
   header,nav,.row,#topic-tools,#composer,.byline,.actions,#threadbar{display:flex;align-items:center;gap:8px}
   header{flex:none;gap:22px;padding:8px 16px 8px 22px;border-bottom:1px solid var(--edge);background:#fafbf6}
@@ -165,7 +178,7 @@
   #back,#mobile-new{display:none}
   #feed>.empty{text-align:center;color:var(--muted);margin:12% auto;max-width:340px;padding:20px}
   @media(max-width:740px){
-    #panel{width:calc(100vw - 16px);border-radius:13px}
+    #panel header{min-height:auto;padding:calc(5px + env(safe-area-inset-top)) 8px 5px 12px}
     header{flex-wrap:wrap;gap:0;padding:1px 8px 5px 12px}
     header b{font-size:21px}
     nav{order:3;width:100%;gap:1px}
@@ -184,7 +197,7 @@
     #identity{display:none}
     #scope{font-size:10px}
   }
-  #panel.compact header{padding:0 8px;flex-wrap:nowrap;gap:4px}
+  #panel.compact header{padding:0 8px;min-height:36px;flex-wrap:nowrap;gap:4px}
   #panel.compact header b,#panel.compact #pin,#panel.compact #identity{display:none}
   #panel.compact #close{order:5;height:36px}
   #panel.compact nav{flex-wrap:nowrap;overflow:auto}
@@ -198,11 +211,11 @@
   .direct{background:#067449}.official{background:#f3c773;color:#142032}
   @media(max-width:540px){#open{font-size:12px;padding:8px 10px;bottom:calc(10px + env(safe-area-inset-bottom))}}
   </style>
-  <button id="open" hidden>💬 Empire Square</button>
-  <section hidden id="panel" aria-label="Empire Square">
+  <button id="open" aria-haspopup="dialog" aria-expanded="false" hidden>💬 Empire Square</button>
+  <dialog hidden id="panel" aria-label="Empire Square">
   <header><b>Empire Square</b>
   <nav><button id="chat">Chat</button><button id="updates">Updates</button><button id="archive">Archives</button><button id="manage" hidden>Manage</button></nav>
-  <button id="close" aria-label="Close">×</button></header>
+  <button id="close" aria-label="Close Empire Square" title="Return to game" autofocus>×</button></header>
   <div id="pin" hidden></div>
   <div id="gift" hidden><div><b id="gift-title" role="status"></b><small id="gift-detail"></small></div><button id="claim-gift"></button><button id="gift-dismiss" aria-label="Dismiss gift result">×</button></div>
   <div id="board">
@@ -219,8 +232,8 @@
   <button class="primary" id="send" aria-label="Send" title="Send"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M21 3 3 10l8 3 3 8zM11 13 21 3"/></svg></button></div>
   <div class="row"><small id="scope"></small><small id="identity"></small></div></footer>
   </main></div>
-  </section>
-  <dialog aria-label="Official update"><small>MYDEMPIRE · OFFICIAL UPDATE</small><h3></h3><small id="date"></small><p></p>
+  </dialog>
+  <dialog id="official-notice" aria-label="Official update"><small>MYDEMPIRE · OFFICIAL UPDATE</small><h3></h3><small id="date"></small><p></p>
   <div class="row"><button id="more">All updates</button><button class="primary" id="got">Got it</button></div><small id="notice"></small></dialog><dialog id="lightbox" aria-label="Shared image"><button>Close ×</button><img id="large" alt="Chat image"></dialog>
   <dialog id="vote-dialog" aria-labelledby="vote-heading">
     <h3 id="vote-heading"></h3><p id="vote-description"></p>
@@ -231,7 +244,7 @@
   const $ = (s) => ui.querySelector(s);
   const feed = $("#feed"),
     panel = $("#panel"),
-    popup = $("dialog"),
+    popup = $("#official-notice"),
     open = $("#open"),
     input = $("#message");
   const status = (t) => ($("#status").textContent = t);
@@ -572,9 +585,9 @@
     )
       return;
     activeNotice = p;
-    $("dialog h3").textContent = p.title;
+    popup.querySelector("h3").textContent = p.title;
     $("#date").textContent = date(p);
-    renderBody($("dialog p"), p.body);
+    renderBody(popup.querySelector("p"), p.body);
     $("#notice").textContent = "";
     popup.showModal();
   }
@@ -660,31 +673,27 @@
       add(feed, "button", "Older posts", () => archive(posts.at(-1).id)).id =
         "older";
   }
-  // Use the rendered navbar edge so wrapping, zoom and sticky positioning
-  // cannot place the close button behind the site navigation.
-  const navbar =
-    document.querySelector("#mde-navbar .appbar") ||
-    document.getElementById("mde-navbar");
+  // A native modal lives above the site's sticky navbar and blocks
+  // interaction with the game while retaining the underlying page and scroll.
+  let returnFocus, previousOverflow, requestedLauncher;
   function fitPanel() {
     if (panel.hidden) return;
     const view = window.visualViewport;
-    const top = view?.offsetTop || 0;
-    const bottom = top + (view?.height || window.innerHeight);
-    const bar = navbar?.getBoundingClientRect();
-    const edge = bar && bar.top < bottom ? Math.max(top, bar.bottom) : top;
-    const available = Math.max(54, Math.floor(bottom - edge - 20));
-    panel.style.setProperty("--available", available + "px");
-    panel.style.setProperty(
-      "--bottom",
-      Math.max(10, window.innerHeight - bottom + 10) + "px",
-    );
-    panel.classList.toggle("compact", available < 440);
+    const height = Math.max(1, Math.floor(view?.height || window.innerHeight));
+    const width = Math.max(1, Math.floor(view?.width || window.innerWidth));
+    panel.style.setProperty("--viewport-height", height + "px");
+    panel.style.setProperty("--viewport-width", width + "px");
+    panel.style.setProperty("--viewport-top", (view?.offsetTop || 0) + "px");
+    panel.style.setProperty("--viewport-left", (view?.offsetLeft || 0) + "px");
+    panel.classList.toggle("compact", height < 440);
   }
-  if (navbar && window.ResizeObserver)
-    new ResizeObserver(fitPanel).observe(navbar);
   for (const target of [window, window.visualViewport]) {
     target?.addEventListener("resize", fitPanel);
     target?.addEventListener("scroll", fitPanel, { passive: true });
+  }
+  function setExpanded(value) {
+    open.setAttribute("aria-expanded", String(value));
+    document.getElementById("empireSquareLink")?.setAttribute("aria-expanded", String(value));
   }
   function show(page, p) {
     saveDraft();
@@ -697,7 +706,15 @@
     if (voteDialog.open) voteDialog.close();
     $("#faces").hidden = true;
     const opening = panel.hidden;
-    panel.hidden = false;
+    if (opening) {
+      returnFocus ||= document.activeElement === host ? open : document.activeElement;
+      previousOverflow = document.documentElement.style.overflow;
+      document.documentElement.style.overflow = "hidden";
+      panel.hidden = false;
+      panel.showModal();
+      setExpanded(true);
+    }
+    panel.dataset.page = page;
     fitPanel();
     panel.scrollTop = 0;
     if (opening) $("#close").focus({ preventScroll: true });
@@ -1789,7 +1806,13 @@
   }
   for (const page of ["chat", "updates", "archive", "manage"])
     $("#" + page).onclick = () => show(page);
-  open.onclick = () =>
+  function enter(launcher = open) {
+    if (!host.isConnected) {
+      requestedLauncher = launcher;
+      return;
+    }
+    if (!panel.hidden) return;
+    returnFocus = launcher;
     run(async () => {
       show("chat");
       const v = version;
@@ -1800,18 +1823,28 @@
       )
         show("chat");
     });
+  }
+  window.MDEOpenSquare = enter;
+  open.onclick = () => enter(open);
   function close() {
+    if (panel.hidden) return;
     saveDraft();
+    panel.close();
     panel.hidden = true;
+    document.documentElement.style.overflow = previousOverflow || "";
+    setExpanded(false);
     open.hidden = false;
     version++;
-    open.focus();
+    const target = returnFocus?.isConnected && returnFocus.getClientRects().length ? returnFocus : open;
+    target.focus({ preventScroll: true });
+    returnFocus = null;
     void checkCounts();
   }
   $("#close").onclick = close;
-  panel.onkeydown = (e) => {
-    if (e.key === "Escape") close();
-  };
+  panel.addEventListener("cancel", (event) => {
+    event.preventDefault();
+    close();
+  });
   // All drop start times fall on whole minutes. Ask the gift endpoint
   // directly at the boundary so unrelated Hive lookups cannot delay the badge.
   let giftCheck;
@@ -1831,6 +1864,11 @@
     try {
       await sync();
       document.body.append(host);
+      if (requestedLauncher) {
+        const launcher = requestedLauncher;
+        requestedLauncher = null;
+        enter(launcher);
+      }
       void loadGift();
       scheduleGiftCheck();
       void checkCounts();

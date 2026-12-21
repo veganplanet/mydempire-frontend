@@ -50,7 +50,7 @@ with sync_playwright() as pw:
         def handler(route):
             url=route.request.url
             if url.endswith('.html'):
-                return route.fulfill(content_type='text/html',body='<meta charset="utf-8"><link rel="stylesheet" href="styles.css"><style>body{min-height:200vh}</style><div id="mde-navbar"></div><script src="js/navbar.js"></script>')
+                return route.fulfill(content_type='text/html',body='<meta charset="utf-8"><link rel="stylesheet" href="styles.css"><style>body{min-height:200vh}</style><div id="mde-navbar"></div><div class="subnav"><button id="empireSquareLink" hidden style="display:none">Empire Square</button></div><script src="js/navbar.js"></script>')
             if url.endswith('/styles.css'):
                 return route.fulfill(content_type='text/css',body=(base/'styles.css').read_text())
             if '/js/' in url:
@@ -164,7 +164,8 @@ with sync_playwright() as pw:
             assert '1' in find('#open .official').inner_text()
             assert not receipts
         find('#open').click()
-        assert not find('dialog[open]').count()
+        assert not find('dialog[open]:not(#panel)').count()
+        assert find('#panel').evaluate('p=>p.matches(":modal")')
         if admin:
             page.on('dialog',lambda dialog:dialog.accept())
             find('#fold').click()
@@ -406,10 +407,13 @@ with sync_playwright() as pw:
                 }''',height_override)
                 page.evaluate('window.scrollTo(0,150)')
                 page.evaluate('()=>new Promise(resolve=>requestAnimationFrame(()=>requestAnimationFrame(()=>resolve(true))))')
-                bar=find('.appbar').evaluate('el=>el.getBoundingClientRect().bottom')
+                panel_box=find('#panel').bounding_box()
+                assert panel_box['x']==0 and panel_box['y']==0, panel_box
+                assert abs(panel_box['width']-round(width/zoom))<=1, panel_box
+                assert abs(panel_box['height']-round(height/zoom))<=1, panel_box
                 find('#panel').evaluate('el=>el.scrollTop=el.scrollHeight')
                 box=find('#close').bounding_box()
-                assert box['y']>=bar,(width,height,zoom,bar,box)
+                assert box['y']>=0,(width,height,zoom,box)
                 assert box['y']+box['height']<=round(height/zoom)
                 assert find('#close').evaluate('(el)=>{const r=el.getBoundingClientRect();return el.getRootNode().elementFromPoint(r.x+r.width/2,r.y+r.height/2)===el}')
             if width/zoom>740:
@@ -420,6 +424,24 @@ with sync_playwright() as pw:
             find('#open').click()
         page.keyboard.press("Escape")
         assert find('#panel').is_hidden()
+        assert page.evaluate('document.documentElement.style.overflow') != 'hidden'
+        # Both launchers use the same modal, preserving the underlying page.
+        page.set_viewport_size(dict(width=1280 if admin else 360,height=680))
+        page.evaluate('window.scrollTo(0,180)')
+        scroll_before=page.evaluate('window.scrollY')
+        assert not find('#mobileNavMenu #empireSquareLink').count()
+        assert find('#empireSquareLink').is_visible()
+        find('#empireSquareLink').click()
+        find('#panel').wait_for()
+        assert find('#panel').evaluate('p=>p.matches(":modal")')
+        assert find('#empireSquareLink').get_attribute('aria-expanded')=='true'
+        assert find('#open').is_hidden()
+        assert page.evaluate('document.documentElement.style.overflow')=='hidden'
+        find('#close').click()
+        assert find('#panel').is_hidden()
+        assert find('#empireSquareLink').get_attribute('aria-expanded')=='false'
+        assert find('#open').is_visible()
+        assert page.evaluate('window.scrollY')==scroll_before
         assert not errors, errors
         print(user,'passed')
         page.close()
