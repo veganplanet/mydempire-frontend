@@ -1188,7 +1188,8 @@
     const el = interactive ? add(container, "button", "", () => {
       const status = voteState(post, info);
       if (status.voted || !status.known || pendingVotes.has(hiveKey(post))) return;
-      if (weekly || !currentData.commentPercent) openVote(el.voteData);
+      if (weekly) openVote(el.voteData);
+      else if (!currentData.commentPercent) openVote(null);
       else return cast(el.voteData, currentData.commentPercent);
     }) : add(container, "span", "");
     el.className = "heart hive-vote";
@@ -1234,32 +1235,30 @@
     }
   }
   function openVote(target) {
-    voteTarget = target;
-    const weekly = target?.weekly;
+    // Comment settings never contain a post target. Only the explicit
+    // weekly-post confirmation is allowed to cast a vote from this dialog.
+    voteTarget = target?.weekly ? target : null;
+    const weekly = Boolean(voteTarget);
     $("#vote-heading").textContent = weekly
       ? "Upvote weekly post"
       : "Comment vote weight";
     $("#vote-description").textContent =
-      (target
+      (weekly
         ? "Vote as @" +
           user +
           " on " +
-          (weekly ? "the post" : "a comment") +
+          "the post" +
           " by @" +
           (target.post.publisher || target.post.author) +
           ". "
         : "") +
       (weekly
         ? "This choice applies only to this post."
-        : "Save this percentage for future comment votes. Relayed comments belong to the Hive publisher identified in the vote details. Changing this setting never changes existing votes.") +
+        : "Save your default percentage. No vote is cast when you save. To vote, click the heart on an individual comment. Changing this setting never changes existing votes.") +
       " Hive votes use voting mana.";
     percent.value = weekly ? 50 : currentData.commentPercent || 10;
     percent.oninput();
-    voteSubmit.textContent = weekly
-      ? "Vote with Keychain"
-      : target
-        ? "Save & vote"
-        : "Save default";
+    voteSubmit.textContent = weekly ? "Vote with Keychain" : "Save default";
     voteDialog.showModal();
   }
   percent.oninput = () => ($("#vote-value").textContent = percent.value + "%");
@@ -1275,15 +1274,18 @@
       const target = voteTarget,
         weight = Number(percent.value);
       voteDialog.close();
-      if (!target?.weekly) {
-        const saved = await request("/vote-settings", { percent: weight });
-        preferenceRevision++;
-        currentData.commentPercent = saved.percent;
-        signature = "";
-        updateVotes();
-        if (!target) status("Default vote saved for future votes only.");
+      voteTarget = null;
+      if (target?.weekly) {
+        await cast(target, weight);
+        return;
       }
-      if (target) await cast(target, weight);
+      // Preferences only: no signing or broadcasting in this branch.
+      const saved = await request("/vote-settings", { percent: weight });
+      preferenceRevision++;
+      if (currentData) currentData.commentPercent = saved.percent;
+      signature = "";
+      updateVotes();
+      status("Default vote saved for future votes only. Click a comment heart to vote.");
     });
   const reacting = new Set();
   let heartRevision = 0;
