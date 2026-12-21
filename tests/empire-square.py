@@ -50,7 +50,7 @@ with sync_playwright() as pw:
         def handler(route):
             url=route.request.url
             if url.endswith('.html'):
-                return route.fulfill(content_type='text/html',body='<meta charset="utf-8"><link rel="stylesheet" href="styles.css"><style>body{min-height:200vh}</style><div id="mde-navbar"></div><div class="subnav"><button id="empireSquareLink" hidden style="display:none">Empire Square</button></div><script src="js/navbar.js"></script>')
+                return route.fulfill(content_type='text/html',body='<meta charset="utf-8"><link rel="stylesheet" href="styles.css"><style>body{min-height:200vh}</style><div id="mde-navbar"></div><div class="subnav"><button id="overview-tab" onclick="setActiveTab(&quot;overview&quot;)">Overview</button><button id="empireSquareLink" hidden style="display:none">Empire Square</button></div><section class="tab-panel tab-panel-active" data-tab-panel="overview">Overview</section><section class="tab-panel" data-tab-panel="square"><div id="square-embedded"></div></section><script>function setActiveTab(name){if(name!=="square")window.MDELeaveSquare?.();document.querySelectorAll(".tab-panel").forEach(p=>{p.classList.toggle("tab-panel-active",p.dataset.tabPanel===name);p.style.display=p.dataset.tabPanel===name?"block":"none"})}setActiveTab("overview")</script><script src="js/navbar.js"></script>')
             if url.endswith('/styles.css'):
                 return route.fulfill(content_type='text/css',body=(base/'styles.css').read_text())
             if '/js/' in url:
@@ -425,23 +425,37 @@ with sync_playwright() as pw:
         page.keyboard.press("Escape")
         assert find('#panel').is_hidden()
         assert page.evaluate('document.documentElement.style.overflow') != 'hidden'
-        # Both launchers use the same modal, preserving the underlying page.
+        # The Dashboard entry renders a regular section; floating button
+        # expands the same component, and closing returns to that section.
         page.set_viewport_size(dict(width=1280 if admin else 360,height=680))
-        page.evaluate('window.scrollTo(0,180)')
-        scroll_before=page.evaluate('window.scrollY')
         assert not find('#mobileNavMenu #empireSquareLink').count()
-        assert find('#empireSquareLink').is_visible()
         find('#empireSquareLink').click()
-        find('#panel').wait_for()
-        assert find('#panel').evaluate('p=>p.matches(":modal")')
+        find('#square-embedded mde-square').wait_for()
+        assert find('#panel').evaluate('p=>p.open&&!p.matches(":modal")&&p.hasAttribute("data-inline")')
         assert find('#empireSquareLink').get_attribute('aria-expanded')=='true'
+        assert find('#open').is_visible()
+        assert page.evaluate('document.documentElement.style.overflow')!='hidden'
+        assert find('[data-tab-panel="overview"]').is_hidden()
+        find('#updates').click()
+        find('#open').click()
+        assert find('#panel').evaluate('p=>p.matches(":modal")')
+        assert find('#updates').get_attribute('aria-current')=='true'
         assert find('#open').is_hidden()
         assert page.evaluate('document.documentElement.style.overflow')=='hidden'
         find('#close').click()
-        assert find('#panel').is_hidden()
-        assert find('#empireSquareLink').get_attribute('aria-expanded')=='false'
+        assert find('#panel').evaluate('p=>p.open&&!p.matches(":modal")')
+        assert find('#updates').get_attribute('aria-current')=='true'
         assert find('#open').is_visible()
-        assert page.evaluate('window.scrollY')==scroll_before
+        assert page.evaluate('document.documentElement.style.overflow')!='hidden'
+        find('#overview-tab').click()
+        assert find('#panel').is_hidden()
+        assert find('#open').is_visible()
+        assert find('#empireSquareLink').get_attribute('aria-expanded')=='false'
+        assert find('mde-square').count()==1
+        find('#open').click()
+        assert find('#panel').evaluate('p=>p.matches(":modal")')
+        find('#close').click()
+        assert find('#panel').is_hidden()
         assert not errors, errors
         print(user,'passed')
         page.close()
