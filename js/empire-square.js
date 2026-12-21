@@ -46,11 +46,11 @@
     display:flex;flex-direction:column;overflow:hidden;overscroll-behavior:contain}
   #panel:not([open]){display:none}
   :host([data-embedded]){display:block;width:100%;min-width:0}
-  #panel[data-inline]{position:relative;inset:auto;width:100%;height:clamp(480px,76dvh,880px);margin:0;
+  #panel[data-inline]{position:relative;inset:auto;width:100%;height:clamp(640px,90dvh,1100px);margin:0;
     border:1px solid #d6ded3;border-radius:14px;box-shadow:0 2px 12px #00191112}
   #panel[data-inline] #close,#panel:not([data-inline]) #expand{display:none}
   #expand{margin-left:auto;white-space:nowrap;border:1px solid var(--edge);border-radius:8px;padding:8px 12px}
-  @media(max-width:740px){#panel[data-inline]{height:clamp(440px,76dvh,680px)}
+  @media(max-width:740px){#panel[data-inline]{height:clamp(520px,86dvh,820px)}
     #expand{padding:6px 8px;font-size:12px}}
 
   #panel::backdrop{background:#fffefa}
@@ -218,6 +218,43 @@
   .badge{display:inline-block;min-width:20px;padding:2px 6px;text-align:center;border-radius:14px;font:bold 12px/17px system-ui;color:white;background:#c92d40}
   .direct{background:#067449}.official{background:#f3c773;color:#142032}
   @media(max-width:540px){#open{font-size:12px;padding:8px 10px;bottom:calc(10px + env(safe-area-inset-bottom))}}
+  /* Keep the reading area dense without reducing the message type size. */
+  #panel header{min-height:50px;padding:calc(5px + env(safe-area-inset-top)) 14px 5px 18px;gap:16px}
+  #panel header b{font-size:22px}
+  #panel nav button{padding:6px 9px}
+  #panel #close{width:36px;height:36px}
+  #panel #expand{padding:6px 10px}
+  #panel #pin button{padding:5px 18px}
+  #panel #gift{padding-block:5px}
+  #panel #topic-tools,#panel #threadbar{min-height:43px;padding-block:5px}
+  #panel #topics{padding-bottom:8px}
+  #panel .topic{gap:8px;margin-bottom:5px;padding:8px 9px;border-radius:8px}
+  #panel .preview{line-height:1.4;margin:2px 0 4px}
+  #panel #feed article{padding:9px 0}
+  #panel .entry{gap:9px}
+  #panel .entry p{line-height:1.45;margin:2px 0 3px}
+  #panel .entry .avatar{width:32px;height:32px}
+  #panel .topic .avatar{width:28px;height:28px}
+  #panel .quote{padding:3px 7px;margin-bottom:4px}
+  #panel .actions{gap:4px}
+  #panel .actions .heart,#panel .actions .hive-vote{min-height:26px;padding-block:3px}
+  #panel footer{padding-block:5px calc(5px + env(safe-area-inset-bottom))}
+  #panel #composer{padding-block:3px}
+  #panel footer .row{margin-top:3px}
+  #panel .folded .topic{padding:6px 0}
+  #panel .folded #topic-tools{padding-block:6px}
+  @media(max-width:740px){
+    #panel header{min-height:auto;padding:calc(3px + env(safe-area-inset-top)) 8px 4px 10px;gap:0}
+    #panel header b{font-size:20px}
+    #panel nav button{padding:6px}
+    #panel #pin button{padding:5px 10px}
+    #panel #topic-tools,#panel #threadbar{min-height:40px;padding-block:4px}
+    #panel .actions .heart,#panel .actions .hive-vote{min-height:32px}
+    #panel .entry .avatar{width:30px;height:30px}
+  }
+  #panel.compact header{min-height:36px;padding:0 8px;gap:4px}
+  #panel.compact #threadbar{min-height:30px;padding-block:0}
+  #panel.compact footer{padding-block:3px}
   </style>
   <button id="open" aria-haspopup="dialog" aria-expanded="false" hidden>💬 Empire Square</button>
   <dialog hidden id="panel" aria-label="Empire Square">
