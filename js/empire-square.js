@@ -366,6 +366,7 @@
         (state?.admin && gift.activeSlot))
     );
   }
+  const giftPrize = (win, fallback=2) => win?.reward?.label || fallback + " AP";
   function drawGift() {
     const banner = $("#gift"),
       button = $("#claim-gift");
@@ -378,17 +379,15 @@
     $("#gift-dismiss").hidden = !!(active || observing);
     if (observing) {
       $("#gift-title").textContent =
-        "🎁 Imperial Gift Drop #" + gift.activeSlot;
+        (gift.mystery ? "🎁 Imperial Mystery Gift #" : "🎁 Imperial Gift Drop #") + gift.activeSlot;
       $("#gift-detail").textContent = "Open for players · Admin view";
     } else if (active) {
-      $("#gift-title").textContent = "🎁 Imperial Gift Drop";
+      $("#gift-title").textContent = gift.mystery ? "🎁 Imperial Mystery Gift" : "🎁 Imperial Gift Drop";
       $("#gift-detail").textContent =
-        "First claim wins · " + gift.wins * gift.reward + "/4 AP today";
+        "First claim wins · " + gift.wins + "/2 wins today";
       button.textContent = claiming
         ? "Claiming…"
-        : "Claim " +
-          gift.reward +
-          " AP · " +
+        : (gift.mystery ? "Open gift · " : "Claim " + gift.reward + " AP · ") +
           Math.floor(seconds / 60) +
           ":" +
           String(seconds % 60).padStart(2, "0");
@@ -399,13 +398,13 @@
     const box = $("#gift-admin");
     if (box && gift) {
       box.replaceChildren();
-      add(box, "b", "🎁 Imperial Gift Drop");
+      add(box, "b", gift.mystery ? "🎁 Imperial Mystery Gift" : "🎁 Imperial Gift Drop");
       add(
         box,
         "p",
-        "5 random drops × " +
-          gift.reward +
-          " AP per UTC day · 10 minutes each · 2 wins (4 AP) maximum per player",
+        (gift.dailyDrops ?? 5) + " random drops per UTC day · " +
+          (gift.mystery ? "Mystery rewards" : gift.reward + " AP per drop") +
+          " · 10 minutes each · 2 wins maximum per player",
       );
       const toggle = add(
         box,
@@ -431,15 +430,13 @@
         gift.day +
           " UTC · " +
           gift.winners.length +
-          "/" + (gift.dailyDrops ?? 5) + " claimed · " +
-          gift.winners.length * gift.reward +
-          " AP awarded",
+          "/" + (gift.dailyDrops ?? 5) + " claimed",
       );
       for (const win of gift.winners)
         add(
           box,
           "div",
-          "#" + win.slot + "   @" + win.winner + " · " + win.claimed + " UTC",
+          "#" + win.slot + "   @" + win.winner + " · " + giftPrize(win, gift.reward) + " · " + win.claimed + " UTC",
         );
     }
   }
@@ -453,7 +450,7 @@
     if (gift.live || gift.day !== previous?.day) giftNotice = "";
     else if (previous?.live && !claiming) {
       const winner = gift.winners.find((w) => w.slot === previous.live.slot);
-      giftNotice = winner ? "🎁 Claimed by @" + winner.winner : "";
+      giftNotice = winner ? "🎁 Claimed by @" + winner.winner + " · " + giftPrize(winner, gift.reward) : "";
     }
     giftUntil = Date.now() + (gift.live?.seconds || 0) * 1000;
     if (!wasAvailable && giftAvailable()) {
@@ -494,7 +491,7 @@
     ++giftRevision;
     drawGift();
     try {
-      const { paid, gift: result } = await request("/gifts/claim", {
+      const { paid, reward: prize, gift: result } = await request("/gifts/claim", {
         day,
         slot,
       });
@@ -502,18 +499,23 @@
       const winner = result.winners.find((w) => w.slot === slot);
       giftNotice = paid
         ? "🎉 You won " +
-          paid +
-          " AP! " +
+          (prize?.label || paid + " AP") +
+          "! " +
           (result.wins >= 2
-            ? "Daily limit reached · 4/4 AP"
+            ? "Daily limit reached · 2/2 wins"
             : "Credited to your balance.")
         : result.wins >= 2
-          ? "Daily gift limit reached · 2 wins (4 AP)"
+          ? "Daily gift limit reached · 2 wins"
           : winner
-            ? "🎁 Claimed by @" + winner.winner
+            ? "🎁 Claimed by @" + winner.winner + " · " + giftPrize(winner, result.reward)
             : "This drop is no longer available.";
+      if (paid && result.mystery) {
+        const title = $("#gift-title");
+        if (!matchMedia("(prefers-reduced-motion: reduce)").matches)
+          title.animate([{opacity:0,transform:"scale(.85)"},{opacity:1,transform:"scale(1.04)"},{transform:"scale(1)"}],{duration:450});
+      }
     } catch {
-      giftNotice = "Claim unconfirmed. Check your AP activity.";
+      giftNotice = "Claim unconfirmed. Check your rewards and Square history.";
       status(giftNotice);
     } finally {
       claiming = false;
