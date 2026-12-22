@@ -56,6 +56,7 @@ with sync_playwright() as browser:
         expect(page.locator('#gift-tomorrow')).to_contain_text('50 EMP')
         expect(page.locator('#gift-winners')).not_to_contain_text('@alice')
         long_preview=[dict(d,ends=utc(i*144+20)) for i,d in enumerate(preview)]
+        long_preview[0]['golden']=True
         gift.update(day='2026-12-22',dailyDrops=10,windowMinutes=10,schedule=preview,tomorrow=dict(day='2026-12-23',dailyDrops=10,windowMinutes=15,schedule=long_preview))
         page.evaluate('refreshVisibleGifts()')
         expect(page.locator('#gift-totals')).to_contain_text('2026-12-22 UTC · 0/10')
@@ -65,6 +66,8 @@ with sync_playwright() as browser:
         expect(page.locator('#gift-totals')).to_contain_text('10 min window')
         expect(page.locator('#gift-tomorrow-date')).to_contain_text('15 min window')
         expect(page.locator('#gift-tomorrow')).to_contain_text('00:05 – 00:20')
+        expect(page.locator('#gift-tomorrow .golden-schedule-row')).to_have_count(1)
+        expect(page.locator('#gift-tomorrow')).to_contain_text('Gold 1')
         assert page.locator('.gift-schedules').evaluate('el=>el.scrollWidth<=el.clientWidth')
         page.click('#gift-switch')
         expect(page.locator('#gift-state')).to_have_text('Paused')
