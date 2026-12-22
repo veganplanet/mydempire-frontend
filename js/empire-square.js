@@ -75,6 +75,14 @@
   #gift{display:flex;align-items:center;justify-content:space-between;gap:6px;flex:none;padding:8px 16px;background:linear-gradient(108deg,#103f33,#16664c);color:#fff4cf;font-size:14px}
   #gift-detail{display:block;color:#e0f2e4}
   #claim-gift{border-radius:20px;padding:9px 14px;color:#452706;background:#ffda81;white-space:nowrap;font-variant-numeric:tabular-nums}
+  #panel button.chat-gift-claim{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;margin:8px 0 4px;padding:9px 16px;border:1px solid #9f1239;border-radius:9px;background:#b91c1c;color:white;font-size:14px;font-weight:750;box-shadow:0 2px 5px #991b1b35;font-variant-numeric:tabular-nums}
+  #panel button.chat-gift-claim:hover{background:#991b1b;color:white}
+  .chat-gift-result{display:block;color:#106348;font-weight:650;margin:4px 0}
+  .gift-topic-marker{display:block;color:#b91c1c;font-weight:750;font-size:12px}
+  @media(prefers-reduced-motion:no-preference){
+    #panel button.chat-gift-claim:not(:disabled){animation:claim-pulse 1.5s ease-in-out infinite}
+    @keyframes claim-pulse{50%{background:#e11d48;box-shadow:0 0 0 4px #e11d4825}}
+  }
   #gift-dismiss{color:white;font-size:18px}
   #gift-admin{padding:14px;margin:15px 0;border-radius:12px;background:#f1f6ee}
   #gift-admin p{margin:6px 0;font-size:13px}
@@ -367,6 +375,35 @@
     );
   }
   const giftPrize = (win, fallback=2) => win?.reward?.label || fallback + " AP";
+  // Match only official opening messages, never a result or a player's
+  // copied announcement. Eligibility and payment remain server-authoritative.
+  function giftMessage(m) {
+    if (m.author !== "mydempire-admin" && (!publisher || m.author !== publisher)) return null;
+    const match = /^imperial-gift-(\d{4}-\d{2}-\d{2})-(\d{1,2})$/.exec(m.permlink);
+    return match ? {day:match[1],slot:Number(match[2])} : null;
+  }
+  function canClaimGift(day, slot) {
+    return !!(tab === "chat" && gift?.enabled && gift.live && gift.day === day &&
+      gift.live.slot === Number(slot) && gift.wins < 2 && Date.now() < giftUntil && !state?.admin);
+  }
+  function syncChatGiftControls() {
+    const remaining = Math.max(0, Math.ceil((giftUntil-Date.now())/1000));
+    const countdown = Math.floor(remaining/60)+":"+String(remaining%60).padStart(2,"0");
+    for (const btn of feed.querySelectorAll(".chat-gift-claim")) {
+      const available = canClaimGift(btn.dataset.day, btn.dataset.slot);
+      btn.hidden = !available;
+      btn.disabled = claiming || !available;
+      const label = claiming ? "Claiming…" : "🎁 Claim gift · "+countdown;
+      if (btn.textContent !== label) btn.textContent = label;
+    }
+    for (const marker of topics.querySelectorAll(".gift-topic-marker"))
+      marker.hidden = !canClaimGift(marker.dataset.day, marker.dataset.slot);
+    for (const result of feed.querySelectorAll(".chat-gift-result")) {
+      const win = gift?.day === result.dataset.day && gift.winners.find(w=>w.slot===Number(result.dataset.slot) && w.winner===user);
+      result.hidden = !win;
+      if (win) result.textContent = "🎉 You won "+giftPrize(win,gift.reward)+"!";
+    }
+  }
   function drawGift() {
     const banner = $("#gift"),
       button = $("#claim-gift");
@@ -396,6 +433,7 @@
       $("#gift-title").textContent = giftNotice;
       $("#gift-detail").textContent = "";
     }
+    syncChatGiftControls();
     const box = $("#gift-admin");
     if (box && gift) {
       box.replaceChildren();
@@ -484,10 +522,9 @@
     giftNotice = "";
     drawGift();
   };
-  $("#claim-gift").onclick = async () => {
-    if (claiming || !gift?.live) return;
-    const day = gift.day,
-      slot = gift.live.slot;
+  $("#claim-gift").onclick = () => claimGift(gift?.day, gift?.live?.slot);
+  async function claimGift(day, slot) {
+    if (claiming || !canClaimGift(day, slot)) return;
     claiming = true;
     ++giftRevision;
     drawGift();
@@ -522,7 +559,7 @@
       claiming = false;
       drawGift();
     }
-  };
+  }
   function renderCounts() {
     const n = updateCount ?? unreadUpdates();
     const label = (num, unit) =>
@@ -1408,6 +1445,14 @@
       copy.className = "topic-copy";
       byline(copy, t.m);
       add(copy, "span", excerpt(t.m)).className = "preview";
+      const opening = giftMessage(t.m);
+      if (opening) {
+        const marker = add(copy,"span","🎁 Gift available");
+        marker.className = "gift-topic-marker";
+        marker.dataset.day = opening.day;
+        marker.dataset.slot = opening.slot;
+        marker.hidden = !canClaimGift(opening.day,opening.slot);
+      }
       const n = t.rows.length - 1;
       add(
         copy,
@@ -1501,6 +1546,20 @@
           add(content, "small", "Original message unavailable");
         byline(content, m);
         if (m.body) textBody(content, m.body);
+        const opening = giftMessage(m);
+        if (split && opening) {
+          const claim = add(content,"button","",()=>claimGift(opening.day,opening.slot));
+          claim.type = "button";
+          claim.className = "chat-gift-claim";
+          claim.dataset.day = opening.day;
+          claim.dataset.slot = opening.slot;
+          claim.hidden = true;
+          const result = add(content,"small","");
+          result.className = "chat-gift-result";
+          result.dataset.day = opening.day;
+          result.dataset.slot = opening.slot;
+          result.hidden = true;
+        }
         if (m.image && m.local) {
           const btn = add(content, "button", "Loading image…");
           btn.className = "photo";
@@ -1531,6 +1590,7 @@
         }
       }
     }
+    syncChatGiftControls();
     updateVotes();
     if (!split && !threads.length) add(feed, "p", "No replies yet.");
     if (focus) {

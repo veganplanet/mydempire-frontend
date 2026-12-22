@@ -230,19 +230,49 @@ with sync_playwright() as pw:
             assert '0/2 wins' in find('#gift-detail').inner_text()
             assert 'AP, EMP, SMP or a Fragment' in find('#gift-detail').inner_text()
             assert '25 EMP' not in find('#gift-detail').inner_text()
-            find('#claim-gift').click()
+            # The chat action must be available only on the official active drop.
+            slug='imperial-gift-'+gift['day']+'-'
+            announcements=[
+                dict(reply,author='mydempire-admin',permlink=slug+'2',body='Official mystery gift',local=True,publisher='mydempire-admin',sent=True),
+                dict(reply,author='mydempire-admin',permlink=slug+'3',body='Future mystery gift',local=True,publisher='mydempire-admin',sent=True),
+                dict(reply,author='visitor',permlink=slug+'2',body='Copied gift announcement')
+            ]
+            messages.extend(announcements)
+            page.evaluate('window.refreshChat()')
+            find('#back').click()
+            find('#topics').get_by_text('Copied gift announcement',exact=True).click()
+            assert find('#feed .chat-gift-claim').count()==0
+            find('#back').click()
+            find('#topics').get_by_text('Future mystery gift',exact=True).click()
+            assert find('#feed .chat-gift-claim').is_hidden()
+            find('#back').click()
+            find('#topics .gift-topic-marker:visible').wait_for()
+            find('#topics').get_by_text('Official mystery gift',exact=True).click()
+            inline=find('#feed .chat-gift-claim')
+            inline.wait_for()
+            assert 'Claim gift' in inline.inner_text()
+            assert inline.evaluate("el=>getComputedStyle(el).animationName")=='claim-pulse'
+            inline.click()
             find('#gift-title').get_by_text('You won 25 EMP',exact=False).wait_for()
+            inline.wait_for(state='hidden')
+            find('#feed .chat-gift-result').get_by_text('You won 25 EMP',exact=False).wait_for()
             assert claims==[dict(day=gift['day'],slot=2)]
             assert not find('#open .gift').count()
             gift['live']=dict(slot=3,seconds=500)
             page.evaluate('window.minuteCheck()')
             find('#gift-detail').get_by_text('1/2 wins',exact=False).wait_for()
+            assert find('#feed .chat-gift-claim').is_hidden()
             find('#claim-gift').click()
             find('#gift-title').get_by_text('Daily limit reached',exact=False).wait_for()
             gift['live']=dict(slot=4,seconds=500)
             page.evaluate('window.minuteCheck()')
             assert find('#claim-gift').is_hidden() and not find('#open .gift').count()
             assert len(claims)==2
+            assert find('#feed .chat-gift-claim').is_hidden()
+            for announcement in announcements: messages.remove(announcement)
+            page.evaluate('window.refreshChat()')
+            find('#back').click()
+            find('#topics').get_by_text('Welcome',exact=True).click()
             find('#gift-dismiss').click()
             assert find('#gift').is_hidden()
             find('.for-you').wait_for()
