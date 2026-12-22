@@ -83,6 +83,15 @@
     #panel button.chat-gift-claim:not(:disabled){animation:claim-pulse 1.5s ease-in-out infinite}
     @keyframes claim-pulse{50%{background:#e11d48;box-shadow:0 0 0 4px #e11d4825}}
   }
+  #gift.golden-gift{background:linear-gradient(110deg,#664509,#a66f0d);color:#fff8d5}
+  #gift.golden-gift #gift-detail{color:#fff3ca}
+  #gift.golden-gift #claim-gift,#panel button.chat-gift-claim.golden-gift{background:linear-gradient(110deg,#ffda65,#ffb62c);color:#4b2b04;border-color:#d68c10}
+  #open .gift.golden-gift{background:linear-gradient(#fffad0,#e6a519);border-color:#f9d46e;box-shadow:0 0 12px #d8a315}
+  .gift-topic-marker.golden-gift{color:#8b5900}
+  @media(prefers-reduced-motion:no-preference){
+    #panel button.chat-gift-claim.golden-gift:not(:disabled){animation:golden-claim 1.5s ease-in-out infinite}
+    @keyframes golden-claim{50%{box-shadow:0 0 0 5px #ffc52565;filter:brightness(1.12)}}
+  }
   #gift-dismiss{color:white;font-size:18px}
   #gift-admin{padding:14px;margin:15px 0;border-radius:12px;background:#f1f6ee}
   #gift-admin p{margin:6px 0;font-size:13px}
@@ -386,6 +395,7 @@
     return !!(tab === "chat" && gift?.enabled && gift.live && gift.day === day &&
       gift.live.slot === Number(slot) && gift.wins < 2 && Date.now() < giftUntil && !state?.admin);
   }
+  const activeGolden = () => !!(gift?.live?.golden || (state?.admin && gift?.activeGolden));
   function syncChatGiftControls() {
     const remaining = Math.max(0, Math.ceil((giftUntil-Date.now())/1000));
     const countdown = Math.floor(remaining/60)+":"+String(remaining%60).padStart(2,"0");
@@ -393,11 +403,17 @@
       const available = canClaimGift(btn.dataset.day, btn.dataset.slot);
       btn.hidden = !available;
       btn.disabled = claiming || !available;
-      const label = claiming ? "Claiming…" : "🎁 Claim gift · "+countdown;
+      const golden = available && activeGolden();
+      btn.classList.toggle("golden-gift",golden);
+      const label = claiming ? "Claiming…" : (golden ? "🌟 Claim golden gift · " : "🎁 Claim gift · ")+countdown;
       if (btn.textContent !== label) btn.textContent = label;
     }
-    for (const marker of topics.querySelectorAll(".gift-topic-marker"))
+    for (const marker of topics.querySelectorAll(".gift-topic-marker")) {
       marker.hidden = !canClaimGift(marker.dataset.day, marker.dataset.slot);
+      const golden = !marker.hidden && activeGolden();
+      marker.classList.toggle("golden-gift",golden);
+      marker.textContent = golden ? "🌟 Golden gift available" : "🎁 Gift available";
+    }
     for (const result of feed.querySelectorAll(".chat-gift-result")) {
       const win = gift?.day === result.dataset.day && gift.winners.find(w=>w.slot===Number(result.dataset.slot) && w.winner===user);
       result.hidden = !win;
@@ -413,19 +429,20 @@
     banner.hidden = tab !== "chat" || (!active && !observing && !giftNotice);
     button.hidden = !active;
     button.disabled = claiming;
+    banner.classList.toggle("golden-gift",!!((active||observing)&&activeGolden()));
     $("#gift-dismiss").hidden = !!(active || observing);
     if (observing) {
       $("#gift-title").textContent =
-        (gift.mystery ? "🎁 Imperial Mystery Gift #" : "🎁 Imperial Gift Drop #") + gift.activeSlot;
+        (activeGolden() ? "🌟 Golden Mystery Gift #" : gift.mystery ? "🎁 Imperial Mystery Gift #" : "🎁 Imperial Gift Drop #") + gift.activeSlot;
       $("#gift-detail").textContent = "Open for players · Admin view";
     } else if (active) {
-      $("#gift-title").textContent = gift.mystery ? "🎁 Imperial Mystery Gift" : "🎁 Imperial Gift Drop";
+      $("#gift-title").textContent = activeGolden() ? "🌟 Golden Mystery Gift" : gift.mystery ? "🎁 Imperial Mystery Gift" : "🎁 Imperial Gift Drop";
       $("#gift-detail").textContent =
-        (gift.mystery ? "May contain AP, EMP, SMP or a Fragment! · " : "") +
+        (activeGolden() ? "May contain AP, EMP, SMP, Fragment or a Genesis Pack! · " : gift.mystery ? "May contain AP, EMP, SMP or a Fragment! · " : "") +
         "First claim wins · " + gift.wins + "/2 wins today";
       button.textContent = claiming
         ? "Claiming…"
-        : (gift.mystery ? "Open gift · " : "Claim " + gift.reward + " AP · ") +
+        : (activeGolden() ? "Open golden gift · " : gift.mystery ? "Open gift · " : "Claim " + gift.reward + " AP · ") +
           Math.floor(seconds / 60) +
           ":" +
           String(seconds % 60).padStart(2, "0");
@@ -580,9 +597,9 @@
         parts.push(text);
       }
       if (button === open && giftAvailable()) {
-        add(button, "span", "🎁").className = "badge gift";
+        add(button, "span", activeGolden() ? "🌟" : "🎁").className = "badge gift" + (activeGolden() ? " golden-gift" : "");
         parts.push(
-          state.admin
+          activeGolden() ? "Golden Mystery Gift available · chance of a Genesis Pack" : state.admin
             ? "Imperial Gift Drop open for players"
             : gift?.mystery ? "Imperial Mystery Gift available · AP, EMP, SMP or Fragment" : "Imperial Gift Drop available",
         );

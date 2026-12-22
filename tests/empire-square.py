@@ -69,10 +69,11 @@ with sync_playwright() as pw:
                 result=gift
             if url.endswith('/gifts/claim'):
                 claims.append(route.request.post_data_json)
-                prize=dict(type='EMP',amount=25,label='25 EMP')
-                gift['winners'].append(dict(slot=claims[-1]['slot'],winner=user,claimed='07:10',reward=prize))
+                golden=gift.get('live',{}).get('golden',False)
+                prize=dict(type='PACK',amount=1,label='1 Genesis Pack') if golden else dict(type='EMP',amount=25,label='25 EMP')
+                gift['winners'].append(dict(slot=claims[-1]['slot'],winner=user,claimed='07:10',reward=prize,golden=golden))
                 gift.update(live=None,wins=len(claims))
-                result=dict(paid=25,reward=prize,gift=gift)
+                result=dict(paid=prize['amount'],reward=prize,gift=gift)
             if url.endswith('/unread'):
                 pending=[m for m in messages if m.get('unread')]
                 result=dict(gift=gift,count=len(pending),replies=sum(m.get('reply')==user for m in pending),
@@ -258,11 +259,16 @@ with sync_playwright() as pw:
             find('#feed .chat-gift-result').get_by_text('You won 25 EMP',exact=False).wait_for()
             assert claims==[dict(day=gift['day'],slot=2)]
             assert not find('#open .gift').count()
-            gift['live']=dict(slot=3,seconds=500)
+            gift['live']=dict(slot=3,seconds=500,golden=True)
             page.evaluate('window.minuteCheck()')
             find('#gift-detail').get_by_text('1/2 wins',exact=False).wait_for()
             assert find('#feed .chat-gift-claim').is_hidden()
-            find('#claim-gift').click()
+            find('#back').click()
+            find('#topics').get_by_text('Future mystery gift',exact=True).click()
+            find('#feed .chat-gift-claim.golden-gift').wait_for()
+            assert 'Genesis Pack' in find('#gift-detail').inner_text()
+            find('#feed .chat-gift-claim').click()
+            find('#feed .chat-gift-result').get_by_text('You won 1 Genesis Pack',exact=False).wait_for()
             find('#gift-title').get_by_text('Daily limit reached',exact=False).wait_for()
             gift['live']=dict(slot=4,seconds=500)
             page.evaluate('window.minuteCheck()')

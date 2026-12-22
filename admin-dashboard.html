@@ -518,6 +518,7 @@
       .gift-schedules {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,365px),1fr));gap:18px;align-items:start}
       .gift-schedules section {min-width:0;border:1px solid #e2e8f0;border-radius:12px;padding:12px}
       .gift-schedules h3 {margin:0 0 8px}
+      .golden-schedule-row {background:#fff4cc;color:#805700;border-radius:8px}
       #gift-winners,#gift-tomorrow {list-style:none;margin:0;padding:0;font-variant-numeric:tabular-nums}
       #gift-tomorrow li {display:grid;grid-template-columns:78px 1fr;gap:10px;padding:12px 8px;border-bottom:1px solid #e2e8f0;align-items:center}
       #gift-winners li {display:grid;grid-template-columns:62px 120px 1fr;align-items:center;gap:10px;padding:12px 8px;border-bottom:1px solid #e2e8f0}
@@ -2410,7 +2411,7 @@ forkyishere,529"
       <div class="admin-tab-panel" data-admin-panel="gifts">
         <section class="section" style="border-top:5px solid #078164">
           <h2 data-search="empire square chat gifts drops ap activity points winner rewards giveaway pause resume">🎁 Imperial Gift Drop</h2>
-          <div class="small">Empire Square · 10 daily drops from 22 Dec 2026. First eligible claim within the scheduled window wins the predetermined mystery reward. Maximum 2 wins per player per UTC day. Rewards are private until claimed.</div>
+          <div class="small">Empire Square · 10 daily drops, including one Golden Mystery Gift from 23 Dec 2026. First eligible claim within the scheduled window wins the predetermined mystery reward. Maximum 2 wins per player per UTC day. Rewards are private until claimed.</div>
           <p id="gift-state" role="status"></p>
           <div class="gift-buttons">
             <button id="gift-switch" type="button" disabled>Pause gifts</button>
@@ -9098,7 +9099,8 @@ Players snapshotted: ${data.players_snapshotted}
               const row = document.createElement("li");
               row.dataset.state = drop.state;
               const number = document.createElement("b");
-              number.textContent = "Drop " + drop.slot;
+              number.textContent = (drop.golden ? "🌟 Gold " : "Drop ") + drop.slot;
+              if (drop.golden) row.classList.add("golden-schedule-row");
               const time = document.createElement("span");
               time.textContent = drop.starts + " – " + drop.ends;
               const detail = document.createElement("span");
@@ -9124,7 +9126,8 @@ Players snapshotted: ${data.players_snapshotted}
           for (const drop of next?.schedule || []) {
             const row = document.createElement("li");
             const number = document.createElement("b");
-            number.textContent = "Drop " + drop.slot;
+            number.textContent = (drop.golden ? "🌟 Gold " : "Drop ") + drop.slot;
+            if (drop.golden) row.classList.add("golden-schedule-row");
             const time = document.createElement("span");
             time.textContent = drop.starts + " – " + drop.ends;
             const prize = document.createElement("small");
