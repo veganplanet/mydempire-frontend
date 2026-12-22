@@ -405,7 +405,7 @@
         "p",
         (gift.dailyDrops ?? 5) + " random drops per UTC day · " +
           (gift.mystery ? "May contain AP, EMP, SMP or a Fragment" : gift.reward + " AP per drop") +
-          " · 10 minutes each · 2 wins maximum per player",
+          " · " + (gift.windowMinutes ?? 10) + " minutes each · 2 wins maximum per player",
       );
       const toggle = add(
         box,

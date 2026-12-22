@@ -2410,7 +2410,7 @@ forkyishere,529"
       <div class="admin-tab-panel" data-admin-panel="gifts">
         <section class="section" style="border-top:5px solid #078164">
           <h2 data-search="empire square chat gifts drops ap activity points winner rewards giveaway pause resume">🎁 Imperial Gift Drop</h2>
-          <div class="small">Empire Square · 10 daily drops from 22 Dec 2026. First eligible claim within 10 minutes wins the predetermined mystery reward. Maximum 2 wins per player per UTC day. Rewards are private until claimed.</div>
+          <div class="small">Empire Square · 10 daily drops from 22 Dec 2026. First eligible claim within the scheduled window wins the predetermined mystery reward. Maximum 2 wins per player per UTC day. Rewards are private until claimed.</div>
           <p id="gift-state" role="status"></p>
           <div class="gift-buttons">
             <button id="gift-switch" type="button" disabled>Pause gifts</button>
@@ -9090,7 +9090,7 @@ Players snapshotted: ${data.players_snapshotted}
             awarded[type] = (awarded[type] || 0) + (win.reward?.amount ?? data.reward ?? 2);
           }
           const summary = Object.entries(awarded).map(([type,amount]) => amount + " " + type).join(" · ");
-          totals.textContent = data.day + " UTC · " + data.winners.length + "/" + (data.dailyDrops ?? data.schedule?.length ?? 5) + " claimed" + (summary ? " · " + summary + " awarded" : "");
+          totals.textContent = data.day + " UTC · " + data.winners.length + "/" + (data.dailyDrops ?? data.schedule?.length ?? 5) + " claimed" + (summary ? " · " + summary + " awarded" : "") + " · " + (data.windowMinutes ?? 10) + " min window";
           list.replaceChildren();
           if (data.schedule?.length) {
             for (const drop of data.schedule) {
@@ -9119,7 +9119,7 @@ Players snapshotted: ${data.players_snapshotted}
           tomorrowList.replaceChildren();
           const next = data.tomorrow;
           tomorrowDate.textContent = next?.schedule?.length
-            ? next.day + " UTC · " + next.dailyDrops + " scheduled drops"
+            ? next.day + " UTC · " + next.dailyDrops + " scheduled drops · " + (next.windowMinutes ?? 10) + " min window"
             : "Next-day schedule unavailable. Try Refresh.";
           for (const drop of next?.schedule || []) {
             const row = document.createElement("li");
