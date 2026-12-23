@@ -428,7 +428,7 @@
   }
   function canClaimGift(day, slot) {
     return !!(tab === "chat" && gift?.enabled && gift.live && gift.day === day &&
-      gift.live.slot === Number(slot) && gift.wins < 2 && Date.now() < giftUntil && !state?.admin);
+      gift.live.slot === Number(slot) && (gift.live.golden || gift.wins < 2) && Date.now() < giftUntil && !state?.admin);
   }
   const activeGolden = () => !!(gift?.live?.golden || (state?.admin && gift?.activeGolden));
   function syncChatGiftControls() {
@@ -474,7 +474,7 @@
       $("#gift-title").textContent = activeGolden() ? "🌟 Golden Mystery Gift" : gift.mystery ? "🎁 Imperial Mystery Gift" : "🎁 Imperial Gift Drop";
       $("#gift-detail").textContent =
         (activeGolden() ? "May contain AP, EMP, SMP, Fragment or a Genesis Pack! · " : gift.mystery ? "May contain AP, EMP, SMP or a Fragment! · " : "") +
-        "First claim wins · " + gift.wins + "/2 wins today";
+        "First claim wins · " + gift.wins + "/2 regular wins today · Golden Gift is extra";
       button.textContent = claiming
         ? "Claiming…"
         : (activeGolden() ? "Open golden gift · " : gift.mystery ? "Open gift · " : "Claim " + gift.reward + " AP · ") +
@@ -495,7 +495,7 @@
         "p",
         (gift.dailyDrops ?? 5) + " random drops per UTC day · " +
           (gift.mystery ? "May contain AP, EMP, SMP or a Fragment" : gift.reward + " AP per drop") +
-          " · " + (gift.windowMinutes ?? 10) + " minutes each · 2 wins maximum per player",
+          " · " + (gift.windowMinutes ?? 10) + " minutes each · 2 regular wins per UTC day + 1 Golden Gift",
       );
       const toggle = add(
         box,
@@ -537,7 +537,7 @@
     clearInterval(giftTimer);
     const previous = gift;
     const wasAvailable = giftAvailable();
-    gift = data.wins >= 2 ? { ...data, live: null } : data;
+    gift = data.wins >= 2 && !data.live?.golden ? { ...data, live: null } : data;
     if (gift.live || gift.day !== previous?.day) giftNotice = "";
     else if (previous?.live && !claiming) {
       const winner = gift.winners.find((w) => w.slot === previous.live.slot);
@@ -591,11 +591,13 @@
         ? "🎉 You won " +
           (prize?.label || paid + " AP") +
           "! " +
-          (result.wins >= 2
-            ? "Daily limit reached · 2/2 wins"
+          (winner?.golden
+            ? "Golden Gift · Your regular win count is unchanged."
+            : result.wins >= 2
+            ? "Regular gift limit reached · 2/2"
             : "Credited to your balance.")
-        : result.wins >= 2
-          ? "Daily gift limit reached · 2 wins"
+        : result.wins >= 2 && !winner?.golden
+          ? "Regular gift limit reached · 2/2"
           : winner
             ? "🎁 Claimed by @" + winner.winner + " · " + giftPrize(winner, result.reward)
             : "This drop is no longer available.";
