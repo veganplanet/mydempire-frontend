@@ -416,7 +416,7 @@
     const original = result ? message.permlink.slice(0,-7) : message.permlink;
     let label;
     if (giftMessage({...message, permlink: original})) {
-      const gold = message.body?.startsWith("🌟 Golden Mystery Gift");
+      const gold = (message.body?.startsWith("🌟 Golden Mystery Gift") || message.body?.startsWith("🌟 Golden Gift"));
       container.dataset.event = gold ? "gold" : "gift";
       label = result ? "Gift result" : gold ? "Golden gift" : "Gift drop";
     } else if (message.local && message.author === root?.author &&
@@ -468,10 +468,10 @@
     $("#gift-dismiss").hidden = !!(active || observing);
     if (observing) {
       $("#gift-title").textContent =
-        (activeGolden() ? "🌟 Golden Mystery Gift #" : gift.mystery ? "🎁 Imperial Mystery Gift #" : "🎁 Imperial Gift Drop #") + gift.activeSlot;
+        (activeGolden() ? "🌟 Golden Gift #" : gift.mystery ? "🎁 Imperial Mystery Gift #" : "🎁 Imperial Gift Drop #") + gift.activeSlot;
       $("#gift-detail").textContent = "Open for players · Admin view";
     } else if (active) {
-      $("#gift-title").textContent = activeGolden() ? "🌟 Golden Mystery Gift" : gift.mystery ? "🎁 Imperial Mystery Gift" : "🎁 Imperial Gift Drop";
+      $("#gift-title").textContent = activeGolden() ? "🌟 Golden Gift" : gift.mystery ? "🎁 Imperial Mystery Gift" : "🎁 Imperial Gift Drop";
       $("#gift-detail").textContent =
         (activeGolden() ? "May contain AP, EMP, SMP, Fragment or a Genesis Pack! · " : gift.mystery ? "May contain AP, EMP, SMP or a Fragment! · " : "") +
         "First claim wins · " + gift.wins + "/2 regular wins today · Golden Gift is extra";
@@ -493,9 +493,9 @@
       add(
         box,
         "p",
-        (gift.dailyDrops ?? 5) + " random drops per UTC day · " +
+        (gift.regularDrops ?? gift.dailyDrops ?? 5) + " automated drops per UTC day · " +
           (gift.mystery ? "May contain AP, EMP, SMP or a Fragment" : gift.reward + " AP per drop") +
-          " · " + (gift.windowMinutes ?? 10) + " minutes each · 2 regular wins per UTC day + 1 Golden Gift",
+          " · " + (gift.windowMinutes ?? 10) + " minutes each · 2 regular wins per UTC day + optional admin-scheduled Golden Gift",
       );
       const toggle = add(
         box,
@@ -681,7 +681,7 @@
       if (button === open && giftAvailable()) {
         add(button, "span", activeGolden() ? "🌟" : "🎁").className = "badge gift" + (activeGolden() ? " golden-gift" : "");
         parts.push(
-          activeGolden() ? "Golden Mystery Gift available · chance of a Genesis Pack" : state.admin
+          activeGolden() ? "Golden Gift available · special hidden reward" : state.admin
             ? "Imperial Gift Drop open for players"
             : gift?.mystery ? "Imperial Mystery Gift available · AP, EMP, SMP or Fragment" : "Imperial Gift Drop available",
         );
