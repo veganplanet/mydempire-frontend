@@ -94,12 +94,12 @@
   }
   #open .academy-hat{position:absolute;left:-5px;top:-23px;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;font-size:24px;line-height:1;background:linear-gradient(#fff7cd,#e9ac2f);border:2px solid #fff7de;box-shadow:0 3px 9px #49240055;padding:0}
   @media(prefers-reduced-motion:no-preference){#open .academy-hat{animation:academy-pulse 2s ease-in-out infinite}@keyframes academy-pulse{50%{box-shadow:0 0 0 4px #ffd05b65}}}
-  #academy-live{flex:none;padding:9px 16px;background:#fff7dd;border-bottom:1px solid #e2c477;color:#392c16;max-height:40vh;overflow:auto}
+  #academy-live{flex:none;padding:9px 16px;background:#eaf2ff;border-bottom:1px solid #91b6ec;color:#14386d;max-height:40vh;overflow:auto}
   #academy-live h3{font-size:15px;margin:0 0 4px}
   #academy-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:5px 0}
-  #academy-options button{border:1px solid #b5a175;background:white;color:#352914;text-align:left;padding:6px 9px;border-radius:7px}
-  #academy-options button:hover:not(:disabled){background:#ffe7a5}
-  #academy-options button[aria-pressed=true]{background:#e0f2e4;border-color:#17804f}
+  #academy-options button{border:1px solid #9db7da;background:white;color:#173a6b;text-align:left;padding:6px 9px;border-radius:7px}
+  #academy-options button:hover:not(:disabled){background:#d4e6ff}
+  #academy-options button[aria-pressed=true]{background:#cfe3ff;border-color:#225aaa;opacity:1}
   #academy-live small{display:block}
   @media(max-width:480px){#academy-options{grid-template-columns:1fr}#academy-live{padding:6px 8px}}
   #gift-dismiss{color:white;font-size:18px}
@@ -288,6 +288,15 @@
   #panel.compact header{min-height:36px;padding:0 8px;gap:4px}
   #panel.compact #threadbar{min-height:30px;padding-block:0}
   #panel.compact footer{padding-block:3px}
+  #panel [data-event="gift"]{--tint:#e4f7ed;--accent:#08764e;--ink:#075339}
+  #panel [data-event="gold"]{--tint:#fff1c9;--accent:#b67505;--ink:#744300}
+  #panel [data-event="quiz"]{--tint:#eaf2ff;--accent:#3167bb;--ink:#164483}
+  #panel .topic[data-event],#panel #feed article[data-event]{
+    background:var(--tint);border-inline-start:4px solid var(--accent);border-radius:8px}
+  #panel #feed article[data-event]{padding:10px;margin-block:5px}
+  #panel .topic[data-event]:hover,#panel .topic[data-event][aria-pressed=true]{
+    box-shadow:inset 0 0 0 1px var(--accent);border-color:var(--accent)}
+  .event-kind{display:block;color:var(--ink);font-weight:750;font-size:12px;line-height:1.4}
   </style>
   <button id="open" aria-haspopup="dialog" aria-expanded="false" hidden>💬 Empire Square</button>
   <dialog hidden id="panel" aria-label="Empire Square">
@@ -401,6 +410,21 @@
     if (m.author !== "mydempire-admin" && (!publisher || m.author !== publisher)) return null;
     const match = /^imperial-gift-(\d{4}-\d{2}-\d{2})-(\d{1,2})$/.exec(m.permlink);
     return match ? {day:match[1],slot:Number(match[2])} : null;
+  }
+  function markEvent(container, copy, message) {
+    const result = message.permlink?.endsWith("-result");
+    const original = result ? message.permlink.slice(0,-7) : message.permlink;
+    let label;
+    if (giftMessage({...message, permlink: original})) {
+      const gold = message.body?.startsWith("🌟 Golden Mystery Gift");
+      container.dataset.event = gold ? "gold" : "gift";
+      label = result ? "Gift result" : gold ? "Golden gift" : "Gift drop";
+    } else if (message.local && message.author === root?.author &&
+               /^academy-\d+-(open|result)$/.test(message.permlink)) {
+      container.dataset.event = "quiz";
+      label = result ? "Quiz result" : "Academy quiz";
+    } else return;
+    add(copy, "span", label).className = "event-kind";
   }
   function canClaimGift(day, slot) {
     return !!(tab === "chat" && gift?.enabled && gift.live && gift.day === day &&
@@ -1518,6 +1542,7 @@
       avatar(btn, t.m.author);
       const copy = add(btn, "span", "");
       copy.className = "topic-copy";
+      markEvent(btn, copy, t.m);
       byline(copy, t.m);
       add(copy, "span", excerpt(t.m)).className = "preview";
       const opening = giftMessage(t.m);
@@ -1619,6 +1644,7 @@
           quote.title = parent.body;
         } else if (m.parent_key)
           add(content, "small", "Original message unavailable");
+        markEvent(el, content, m);
         byline(content, m);
         if (m.body) textBody(content, m.body);
         const opening = giftMessage(m);
