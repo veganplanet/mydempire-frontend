@@ -92,6 +92,16 @@
     #panel button.chat-gift-claim.golden-gift:not(:disabled){animation:golden-claim 1.5s ease-in-out infinite}
     @keyframes golden-claim{50%{box-shadow:0 0 0 5px #ffc52565;filter:brightness(1.12)}}
   }
+  #open .academy-hat{position:absolute;left:-5px;top:-23px;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;font-size:24px;line-height:1;background:linear-gradient(#fff7cd,#e9ac2f);border:2px solid #fff7de;box-shadow:0 3px 9px #49240055;padding:0}
+  @media(prefers-reduced-motion:no-preference){#open .academy-hat{animation:academy-pulse 2s ease-in-out infinite}@keyframes academy-pulse{50%{box-shadow:0 0 0 4px #ffd05b65}}}
+  #academy-live{flex:none;padding:9px 16px;background:#fff7dd;border-bottom:1px solid #e2c477;color:#392c16;max-height:40vh;overflow:auto}
+  #academy-live h3{font-size:15px;margin:0 0 4px}
+  #academy-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:5px 0}
+  #academy-options button{border:1px solid #b5a175;background:white;color:#352914;text-align:left;padding:6px 9px;border-radius:7px}
+  #academy-options button:hover:not(:disabled){background:#ffe7a5}
+  #academy-options button[aria-pressed=true]{background:#e0f2e4;border-color:#17804f}
+  #academy-live small{display:block}
+  @media(max-width:480px){#academy-options{grid-template-columns:1fr}#academy-live{padding:6px 8px}}
   #gift-dismiss{color:white;font-size:18px}
   #gift-admin{padding:14px;margin:15px 0;border-radius:12px;background:#f1f6ee}
   #gift-admin p{margin:6px 0;font-size:13px}
@@ -286,6 +296,7 @@
   <button id="expand" type="button" aria-label="Open full screen">⛶ Full screen</button><button id="close" aria-label="Close Empire Square" title="Return to game" autofocus>×</button></header>
   <div id="pin" hidden></div>
   <div id="gift" hidden><div><b id="gift-title" role="status"></b><small id="gift-detail"></small></div><button id="claim-gift"></button><button id="gift-dismiss" aria-label="Dismiss gift result">×</button></div>
+  <section id="academy-live" hidden aria-label="Empire Academy quiz"><h3>🎓 Empire Academy</h3><small id="academy-time"></small><div id="academy-question"></div><div id="academy-options"></div><small id="academy-feedback" role="status"></small></section>
   <div id="board">
   <aside hidden><div id="topic-tools"><button id="fold" aria-controls="topics"></button><b id="topic-count">Topics</b><button id="new-topic" class="primary" title="New topic" aria-label="New topic">+<span> New topic</span></button></div><div id="topics"></div></aside>
   <main><div id="threadbar" hidden><button id="back">‹ Topics</button><button id="mobile-new">+ New topic</button><span id="thread-label"></span></div>
@@ -577,6 +588,46 @@
       drawGift();
     }
   }
+  let academyQuiz=null, academyUntil=0, academyRevision=0, academyPending=false, academyExpiry;
+  const academyAvailable=()=>academyQuiz && Date.now()<academyUntil;
+  function renderAcademy() {
+    const section=$("#academy-live");
+    const showQuiz=tab==="chat" && academyAvailable();
+    section.hidden=!showQuiz;
+    if(!showQuiz)return;
+    const quiz=academyQuiz;
+    $("#academy-question").textContent=quiz.prompt;
+    const remaining=Math.max(0,Math.ceil((academyUntil-Date.now())/60000));
+    $("#academy-time").textContent=quiz.category+" · "+Math.floor(remaining/60)+"h "+remaining%60+"m remaining · "+quiz.ap+" AP / "+quiz.emp+" EMP lucky winner";
+    const options=$("#academy-options");
+    options.replaceChildren();
+    quiz.options.forEach((value,choice)=>{
+      const button=add(options,"button",value,async()=>{
+        if(academyPending||!academyAvailable()||academyQuiz.selected!=null)return;
+        if(!window.confirm("Submit this answer? You cannot change it later."))return;
+        academyPending=true; ++academyRevision;renderAcademy();
+        try {
+          applyAcademy(await request("/academy/answer",{id:quiz.id,choice}));
+        }catch(e){$("#academy-feedback").textContent="Submission unconfirmed. Refreshing quiz status…";}
+        finally{academyPending=false;await loadAcademy();renderAcademy();}
+      });
+      button.disabled=academyPending||quiz.selected!=null||!quiz.canAnswer;
+      button.setAttribute("aria-pressed",String(quiz.selected===choice));
+    });
+    $("#academy-feedback").textContent=!quiz.canAnswer?"Admin preview · participation disabled.":quiz.selected!=null?"Answer recorded. Results will be revealed when the quiz closes.":academyPending?"Submitting…":"Choose carefully: your answer is final.";
+  }
+  function applyAcademy(result){
+    clearTimeout(academyExpiry);
+    academyQuiz=result.quiz?{...result.quiz,canAnswer:result.canAnswer!==false}:null;
+    academyUntil=academyQuiz?Date.now()+Math.max(0,academyQuiz.seconds)*1000:0;
+    renderAcademy();renderCounts();
+    if(academyQuiz)academyExpiry=setTimeout(()=>{academyQuiz=null;renderAcademy();renderCounts();void loadAcademy();},Math.max(0,academyUntil-Date.now()));
+  }
+  async function loadAcademy(){
+    if(academyPending||document.hidden)return;
+    const ticket=++academyRevision;
+    try{const r=await request("/academy");if(ticket===academyRevision&&!academyPending)applyAcademy(r);}catch{/* independent of Square and gift availability */}
+  }
   function renderCounts() {
     const n = updateCount ?? unreadUpdates();
     const label = (num, unit) =>
@@ -595,6 +646,11 @@
         b.className = "badge " + style;
         b.title = text;
         parts.push(text);
+      }
+      if(button===open && academyAvailable() && academyQuiz.selected==null && academyQuiz.canAnswer){
+        const hat=add(button,"span","🎓");
+        hat.className="academy-hat";hat.title="Empire Academy quiz available";
+        parts.push("Empire Academy quiz available");
       }
       if (button === open && giftAvailable()) {
         add(button, "span", activeGolden() ? "🌟" : "🎁").className = "badge gift" + (activeGolden() ? " golden-gift" : "");
@@ -860,6 +916,8 @@
     highlights.clear();
     tab = page;
     drawGift();
+    renderAcademy();
+    if(page==="chat")void loadAcademy();
     if (page === "chat" || page === "manage") void loadGift();
     limit = 30;
     focusKey = null;
@@ -2138,6 +2196,8 @@
         enter(launcher, asInline);
       }
       void loadGift();
+      void loadAcademy();
+      setInterval(loadAcademy,60000);
       scheduleGiftCheck();
       void checkCounts();
       setInterval(checkCounts, 30000);
@@ -2145,6 +2205,7 @@
         scheduleGiftCheck();
         if (document.hidden) return;
         void loadGift();
+        void loadAcademy();
         void checkCounts();
         if (!panel.hidden && root) run(refresh);
       });

@@ -722,9 +722,13 @@
             <a class="subnav-btn" href="past-events.html#genesis-pack-2026">Genesis Pack Offer 2026</a>
           </div>
         </details>
-        <button type="button" id="empireSquareLink" class="subnav-btn" data-tab="square" aria-controls="square-embedded" aria-expanded="false" hidden style="display:none">💬 Empire Square</button>
+        <button type="button" id="empireSquareLink" class="subnav-btn" data-tab="square" aria-controls="square-embedded" aria-expanded="false" hidden style="display:none">Empire Square</button>
+        <button type="button" id="empireAcademyLink" class="subnav-btn" data-tab="academy" hidden style="display:none">Empire Academy</button>
       </div>
 
+      <section class="section tab-panel" data-tab-panel="academy" aria-label="Empire Academy">
+        <div id="academy-archive" hidden></div>
+      </section>
       <section class="section tab-panel" data-tab-panel="square" aria-label="Empire Square" style="padding:0;background:transparent;box-shadow:none;border:none;min-width:0">
         <div id="square-embedded" style="min-width:0">
           <p class="status-text" id="square-inline-loading">Loading Empire Square…</p>
@@ -2990,6 +2994,7 @@ function showEmpirePopup(title, message, type = "info") {
       // ===== TABS HANDLING =====
       function setActiveTab(tabName, leaderboardTab = "empire") {
         if (tabName !== "square") window.MDELeaveSquare?.();
+        if(tabName==="academy")window.MDEAcademyArchive?.();
         const buttons = document.querySelectorAll(".subnav-btn");
         const panels = document.querySelectorAll(".tab-panel");
 

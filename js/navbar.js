@@ -7,7 +7,7 @@
   let squareScript;
   if (user) {
     squareScript = document.createElement("script");
-    squareScript.src = "js/empire-square.js?v=20261223-golden-gift";
+    squareScript.src = "js/empire-square.js?v=20261223-academy";
     document.head.appendChild(squareScript);
   }
   const params = new URLSearchParams(window.location.search);
@@ -158,6 +158,17 @@ ${
   if (mobileMenuBtn && mobileNavMenu) {
     mobileMenuBtn.addEventListener("click", function () {
       mobileNavMenu.classList.toggle("mobile-open");
+    });
+  }
+  const academyLink=document.getElementById("empireAcademyLink");
+  if(user&&academyLink){
+    academyLink.hidden=false;academyLink.style.removeProperty("display");
+    const academyScript=document.createElement("script");
+    academyScript.src="js/empire-academy.js?v=1";
+    document.head.appendChild(academyScript);
+    academyLink.addEventListener("click",()=>{
+      window.setActiveTab?.("academy");
+      if(!window.MDEAcademyArchive)academyScript.addEventListener("load",()=>window.MDEAcademyArchive?.(),{once:true});
     });
   }
   const squareLink = document.getElementById("empireSquareLink");
