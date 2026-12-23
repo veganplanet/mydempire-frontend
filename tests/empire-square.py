@@ -234,6 +234,9 @@ with sync_playwright() as pw:
             # The chat action must be available only on the official active drop.
             slug='imperial-gift-'+gift['day']+'-'
             announcements=[
+                dict(reply,author=room['author'],permlink='academy-17-open',body='Factory question',local=True),
+                dict(reply,author=room['author'],permlink='academy-16-result',body='Yesterday answer',local=True),
+                dict(reply,author='mydempire-admin',permlink=slug+'1',body='🌟 Golden Mystery Gift #1',local=True),
                 dict(reply,author='mydempire-admin',permlink=slug+'2',body='Official mystery gift',local=True,publisher='mydempire-admin',sent=True),
                 dict(reply,author='mydempire-admin',permlink=slug+'3',body='Future mystery gift',local=True,publisher='mydempire-admin',sent=True),
                 dict(reply,author='visitor',permlink=slug+'2',body='Copied gift announcement')
@@ -241,7 +244,14 @@ with sync_playwright() as pw:
             messages.extend(announcements)
             page.evaluate('window.refreshChat()')
             find('#back').click()
+            find('#topics [data-event="quiz"]').first.wait_for()
+            assert find('#topics [data-event="quiz"]').count()==2
+            assert find('#topics [data-event="gold"]').count()==1
+            find('#topics').get_by_text('Factory question',exact=True).click()
+            quiz_color=find('#feed article[data-event="quiz"]').evaluate("el=>getComputedStyle(el).backgroundColor")
+            find('#back').click()
             find('#topics').get_by_text('Copied gift announcement',exact=True).click()
+            assert not find('#feed article[data-event]').count()
             assert find('#feed .chat-gift-claim').count()==0
             find('#back').click()
             find('#topics').get_by_text('Future mystery gift',exact=True).click()
@@ -251,6 +261,7 @@ with sync_playwright() as pw:
             find('#topics').get_by_text('Official mystery gift',exact=True).click()
             inline=find('#feed .chat-gift-claim')
             inline.wait_for()
+            assert find('#feed article[data-event="gift"]').evaluate("el=>getComputedStyle(el).backgroundColor")!=quiz_color
             assert 'Claim gift' in inline.inner_text()
             assert inline.evaluate("el=>getComputedStyle(el).animationName")=='claim-pulse'
             inline.click()
