@@ -18,7 +18,16 @@ with sync_playwright() as browser:
             if req.url.endswith('/admin/imperial-gifts'):
                 assert req.headers.get('x-admin-key')=='mock'
                 if req.method=='POST':
-                    gift.update(req.post_data_json)
+                    payload=req.post_data_json
+                    if 'golden' in payload:
+                        g=payload['golden']
+                        target=gift if gift['day']==g['day'] else gift['tomorrow']
+                        target['schedule']=[d for d in target['schedule'] if d['slot']!=11]
+                        if not g.get('cancel'):
+                            target['schedule'].append(dict(slot=11,golden=True,starts=g['time'],ends='12:45',state='Upcoming',reward=dict(type=g['type'],amount=g['amount'],label=f"{g['amount']} {g['type']}")))
+                        target['dailyDrops']=len(target['schedule'])
+                    else:
+                        gift.update(payload)
                 return route.fulfill(json=gift)
             if '/admin/' in req.url:
                 return route.fulfill(json=dict(success=True))
@@ -56,7 +65,7 @@ with sync_playwright() as browser:
         expect(page.locator('#gift-tomorrow')).to_contain_text('50 EMP')
         expect(page.locator('#gift-winners')).not_to_contain_text('@alice')
         long_preview=[dict(d,ends=utc(i*144+20)) for i,d in enumerate(preview)]
-        long_preview[0]['golden']=True
+        long_preview[0]['golden']=False
         gift.update(day='2026-12-22',dailyDrops=10,windowMinutes=10,schedule=preview,tomorrow=dict(day='2026-12-23',dailyDrops=10,windowMinutes=15,schedule=long_preview))
         page.evaluate('refreshVisibleGifts()')
         expect(page.locator('#gift-totals')).to_contain_text('2026-12-22 UTC · 0/10')
@@ -66,8 +75,16 @@ with sync_playwright() as browser:
         expect(page.locator('#gift-totals')).to_contain_text('10 min window')
         expect(page.locator('#gift-tomorrow-date')).to_contain_text('15 min window')
         expect(page.locator('#gift-tomorrow')).to_contain_text('00:05 – 00:20')
+        page.select_option('#gold-day','2026-12-23')
+        page.fill('#gold-time','12:30')
+        page.select_option('#gold-type','EMP')
+        page.fill('#gold-amount','125')
+        page.click('#gold-save')
         expect(page.locator('#gift-tomorrow .golden-schedule-row')).to_have_count(1)
-        expect(page.locator('#gift-tomorrow')).to_contain_text('Gold 1')
+        expect(page.locator('#gift-tomorrow')).to_contain_text('125 EMP')
+        expect(page.locator('#gift-tomorrow-date')).to_contain_text('11 scheduled drops')
+        page.click('#gold-cancel')
+        expect(page.locator('#gift-tomorrow .golden-schedule-row')).to_have_count(0)
         assert page.locator('.gift-schedules').evaluate('el=>el.scrollWidth<=el.clientWidth')
         page.click('#gift-switch')
         expect(page.locator('#gift-state')).to_have_text('Paused')
