@@ -2412,13 +2412,28 @@ forkyishere,529"
       <div class="admin-tab-panel" data-admin-panel="gifts">
         <section class="section" style="border-top:5px solid #078164">
           <h2 data-search="empire square chat gifts drops ap activity points winner rewards giveaway pause resume">🎁 Imperial Gift Drop</h2>
-          <div class="small">Empire Square · 10 daily drops, including one Golden Mystery Gift from 23 Dec 2026. First eligible claim within the scheduled window wins the predetermined mystery reward. Each player can win 2 regular gifts plus the Golden Gift per UTC day. Rewards are private until claimed.</div>
+          <div class="small">Empire Square · 10 automated Mystery Gifts plus one optional, separately scheduled Golden Gift. First eligible claim within the scheduled window wins the hidden reward. Each player can win 2 regular gifts plus the Golden Gift per UTC day. Rewards are private until claimed.</div>
           <p id="gift-state" role="status"></p>
           <div class="gift-buttons">
             <button id="gift-switch" type="button" disabled>Pause gifts</button>
             <button id="gift-refresh" type="button">Refresh</button>
           </div>
           <div class="small" style="margin-bottom:12px">Private admin schedule · All times UTC. Tomorrow's times and rewards are saved in advance and become today's schedule at 00:00 UTC.</div>
+          <section id="golden-editor" style="border:1px solid #dfbc60;border-radius:12px;padding:14px;margin:16px 0;background:#fff9e8;color:#634808">
+            <h3 style="margin:0 0 8px">🌟 Golden Gift — manual schedule</h3>
+            <p class="small">Optional 11th gift. Choose today's or tomorrow's UTC time and reward. 15 minutes; no overlap with regular drops. Only upcoming gifts can be changed.</p>
+            <div class="row" style="flex-wrap:wrap;align-items:end;gap:12px">
+              <label>UTC day <select id="gold-day"></select></label>
+              <label>Start (UTC) <input id="gold-time" type="time" required></label>
+              <label>Reward <select id="gold-type"><option>AP</option><option selected>EMP</option><option>SMP</option><option>Fragment</option><option>Genesis Pack</option></select></label>
+              <label>Quantity <input id="gold-amount" type="number" min="1" max="10000" step="1" value="50" style="width:100px"></label>
+            </div>
+            <div class="gift-buttons">
+              <button type="button" id="gold-save" disabled>Save Golden Gift</button>
+              <button type="button" id="gold-cancel" disabled>Cancel scheduled gift</button>
+            </div>
+            <p id="gold-status" role="status" class="small"></p>
+          </section>
           <div class="gift-schedules">
             <section>
               <h3>Today's drop schedule</h3>
@@ -9089,6 +9104,41 @@ Players snapshotted: ${data.players_snapshotted}
       const giftSwitch = document.getElementById("gift-switch");
       const giftRefresh = document.getElementById("gift-refresh");
       let giftBusy = false;
+      const goldDay=document.getElementById("gold-day"), goldTime=document.getElementById("gold-time"),
+        goldType=document.getElementById("gold-type"), goldAmount=document.getElementById("gold-amount"),
+        goldSave=document.getElementById("gold-save"), goldCancel=document.getElementById("gold-cancel"),
+        goldStatus=document.getElementById("gold-status");
+      let giftDashboardData=null, goldDirty=false;
+      function refreshGoldenEditor(reset=false){
+        if(!giftDashboardData) return;
+        const days=[giftDashboardData,giftDashboardData.tomorrow].filter(d=>d?.day);
+        const old=goldDay.value;
+        goldDay.replaceChildren(...days.map((d,i)=>new Option((i===0?"Today · ":"Tomorrow · ")+d.day,d.day)));
+        goldDay.value=days.some(d=>d.day===old)?old:days[0].day;
+        if(goldDay.value!==old) goldDirty=false;
+        const d=days.find(d=>d.day===goldDay.value);
+        const drop=d?.schedule?.find(g=>g.golden);
+        if(reset || !goldDirty){
+          goldTime.value=drop?.starts||"";
+          goldType.value=drop?.reward?.type||"EMP";
+          goldAmount.value=drop?.reward?.amount||50;
+          goldAmount.max=goldType.value==="Genesis Pack"?"100":"10000";
+          goldDirty=false;
+        }
+        const editable=!drop || (drop.slot===11 && drop.state==="Upcoming");
+        goldTime.disabled=goldType.disabled=goldAmount.disabled=!editable;
+        goldSave.disabled=!editable;
+        goldCancel.disabled=!(drop?.slot===11 && drop.state==="Upcoming");
+        goldStatus.textContent=drop ? "Saved: "+drop.starts+" UTC · "+drop.reward?.label+" · "+drop.state : "No Golden Gift scheduled for this date.";
+      }
+      goldDay.onchange=()=>{goldDirty=false;refreshGoldenEditor(true)};
+      for(const input of [goldTime,goldType,goldAmount]) input.addEventListener("input",()=>{goldDirty=true;goldAmount.max=goldType.value==="Genesis Pack"?"100":"10000"});
+      goldSave.onclick=()=>{
+        if(!goldTime.reportValidity()||!goldAmount.reportValidity()) return;
+        loadGiftDashboard({golden:{day:goldDay.value,time:goldTime.value,type:goldType.value,amount:Number(goldAmount.value)}});
+      };
+      goldCancel.onclick=()=>loadGiftDashboard({golden:{day:goldDay.value,cancel:true}});
+
       function refreshVisibleGifts() {
         if (!document.hidden && giftRefresh.getClientRects().length) loadGiftDashboard();
       }
@@ -9113,10 +9163,12 @@ Players snapshotted: ${data.players_snapshotted}
         message.textContent = "Loading gift status…";
         try {
           const response = await fetch(API_BASE + "/admin/imperial-gifts", enabled === undefined ? {} : {
-            method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify({enabled})
+            method:"POST", headers:{"Content-Type":"application/json"}, body:JSON.stringify(typeof enabled==="object"?enabled:{enabled})
           });
           const data = await response.json().catch(() => ({}));
           if (!response.ok || !Array.isArray(data.winners)) throw Error(data.error || "Gift status unavailable. Try Refresh.");
+          giftDashboardData=data;
+          refreshGoldenEditor(typeof enabled==="object");
           message.textContent = data.enabled ? (data.activeSlot ? "Active · Drop #" + data.activeSlot + " is open now" : data.schedule?.some(d => d.state === "Upcoming") === false ? "Active · All drops finished for today" : "Active · Waiting for the next drop") : "Paused";
           giftSwitch.textContent = data.enabled ? "Pause gifts" : "Resume gifts";
           giftSwitch.onclick = () => loadGiftDashboard(!data.enabled);
@@ -9136,7 +9188,7 @@ Players snapshotted: ${data.players_snapshotted}
               const row = document.createElement("li");
               row.dataset.state = drop.state;
               const number = document.createElement("b");
-              number.textContent = (drop.golden ? "🌟 Gold " : "Drop ") + drop.slot;
+              number.textContent = drop.golden ? "🌟 Gold" : "Drop " + drop.slot;
               if (drop.golden) row.classList.add("golden-schedule-row");
               const time = document.createElement("span");
               time.textContent = drop.starts + " – " + drop.ends;
@@ -9163,7 +9215,7 @@ Players snapshotted: ${data.players_snapshotted}
           for (const drop of next?.schedule || []) {
             const row = document.createElement("li");
             const number = document.createElement("b");
-            number.textContent = (drop.golden ? "🌟 Gold " : "Drop ") + drop.slot;
+            number.textContent = drop.golden ? "🌟 Gold" : "Drop " + drop.slot;
             if (drop.golden) row.classList.add("golden-schedule-row");
             const time = document.createElement("span");
             time.textContent = drop.starts + " – " + drop.ends;
@@ -9175,6 +9227,7 @@ Players snapshotted: ${data.players_snapshotted}
           }
         } catch (error) {
           message.textContent = error.message;
+          if(typeof enabled==="object"){goldStatus.textContent=error.message;return;}
           totals.textContent = "";
           list.replaceChildren();
           tomorrowList.replaceChildren();
