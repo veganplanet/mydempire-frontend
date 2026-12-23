@@ -238,7 +238,7 @@ with sync_playwright() as pw:
                 dict(reply,author=room['author'],permlink='academy-16-result',body='Yesterday answer',local=True),
                 dict(reply,author='mydempire-admin',permlink=slug+'1',body='🌟 Golden Mystery Gift #1',local=True),
                 dict(reply,author='mydempire-admin',permlink=slug+'2',body='Official mystery gift',local=True,publisher='mydempire-admin',sent=True),
-                dict(reply,author='mydempire-admin',permlink=slug+'3',body='Future mystery gift',local=True,publisher='mydempire-admin',sent=True),
+                dict(reply,author='mydempire-admin',permlink=slug+'11',body='🌟 Golden Gift #11',local=True,publisher='mydempire-admin',sent=True),
                 dict(reply,author='visitor',permlink=slug+'2',body='Copied gift announcement')
             ]
             messages.extend(announcements)
@@ -246,7 +246,7 @@ with sync_playwright() as pw:
             find('#back').click()
             find('#topics [data-event="quiz"]').first.wait_for()
             assert find('#topics [data-event="quiz"]').count()==2
-            assert find('#topics [data-event="gold"]').count()==1
+            assert find('#topics [data-event="gold"]').count()==2
             find('#topics').get_by_text('Factory question',exact=True).click()
             quiz_color=find('#feed article[data-event="quiz"]').evaluate("el=>getComputedStyle(el).backgroundColor")
             find('#back').click()
@@ -254,7 +254,7 @@ with sync_playwright() as pw:
             assert not find('#feed article[data-event]').count()
             assert find('#feed .chat-gift-claim').count()==0
             find('#back').click()
-            find('#topics').get_by_text('Future mystery gift',exact=True).click()
+            find('#topics').get_by_text('🌟 Golden Gift #11',exact=True).click()
             assert find('#feed .chat-gift-claim').is_hidden()
             find('#back').click()
             find('#topics .gift-topic-marker:visible').wait_for()
@@ -271,12 +271,12 @@ with sync_playwright() as pw:
             assert claims==[dict(day=gift['day'],slot=2)]
             assert not find('#open .gift').count()
             gift['wins']=2  # Simulate another regular win in a second tab.
-            gift['live']=dict(slot=3,seconds=500,golden=True)
+            gift['live']=dict(slot=11,seconds=500,golden=True)
             page.evaluate('window.minuteCheck()')
             find('#gift-detail').get_by_text('2/2 regular wins',exact=False).wait_for()
             assert find('#feed .chat-gift-claim').is_hidden()
             find('#back').click()
-            find('#topics').get_by_text('Future mystery gift',exact=True).click()
+            find('#topics').get_by_text('🌟 Golden Gift #11',exact=True).click()
             find('#feed .chat-gift-claim.golden-gift').wait_for()
             assert 'Genesis Pack' in find('#gift-detail').inner_text()
             find('#feed .chat-gift-claim').click()
@@ -285,6 +285,7 @@ with sync_playwright() as pw:
             gift['live']=dict(slot=4,seconds=500)
             page.evaluate('window.minuteCheck()')
             assert find('#claim-gift').is_hidden() and not find('#open .gift').count()
+            assert claims[-1]==dict(day=gift["day"],slot=11)
             assert len(claims)==2
             assert find('#feed .chat-gift-claim').is_hidden()
             for announcement in announcements: messages.remove(announcement)
