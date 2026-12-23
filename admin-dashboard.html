@@ -640,6 +640,7 @@
               <button class="admin-tab-btn" type="button" data-admin-tab="blueprint-overhaul">Blueprint overhaul</button>
               <h3>Events &amp; activity</h3>
               <button class="admin-tab-btn" type="button" data-admin-tab="gifts">Imperial Gift Drop</button>
+              <button class="admin-tab-btn" type="button" data-admin-tab="academy">Empire Academy</button>
               <button class="admin-tab-btn" type="button" data-admin-tab="activity-wheel">League &amp; activity wheel</button>
               <button class="admin-tab-btn" type="button" data-admin-tab="seasons">Seasons &amp; referrals</button>
               <button class="admin-tab-btn" type="button" data-admin-tab="trade-fair">Trade Fair</button>
@@ -2430,6 +2431,41 @@ forkyishere,529"
               <ul id="gift-tomorrow"></ul>
             </section>
           </div>
+        </section>
+      </div>
+      <div class="admin-tab-panel" data-admin-panel="academy">
+        <section class="section">
+          <h2>Empire Academy settings</h2>
+          <p class="small">Disabled by default. Pause stops new quizzes; active quizzes finish with their original prizes. All times UTC.</p>
+          <div class="row" style="flex-wrap:wrap">
+            <label>Status <select id="academy-admin-enabled"><option value="false">Paused</option><option value="true">Enabled</option></select></label>
+            <label>AP per correct answer <input id="academy-admin-ap" type="number" min="0" max="10" value="1"></label>
+            <label>Winner EMP <input id="academy-admin-emp" type="number" min="0" max="100" value="10"></label>
+            <label>Duration (hours) <input id="academy-admin-hours" type="number" min="1" max="12" value="12"></label>
+            <button type="button" id="academy-admin-save" disabled>Save settings</button>
+            <button type="button" id="academy-admin-refresh">Refresh</button>
+          </div>
+          <p id="academy-admin-status" role="status"></p>
+          <p id="academy-admin-count"></p>
+        </section>
+        <section class="section">
+          <h2>Schedule and recent results</h2>
+          <div id="academy-admin-schedule"></div>
+        </section>
+        <section class="section">
+          <h2>Question bank</h2>
+          <p class="small">Edit or disable unused questions. Scheduled and archived questions are locked.</p>
+          <button id="academy-admin-new" type="button">Add question</button>
+          <div id="academy-admin-questions"></div>
+          <div class="row"><button id="academy-admin-prev" type="button">Previous</button><span id="academy-admin-page"></span><button id="academy-admin-next" type="button">Next</button></div>
+          <form id="academy-admin-editor" hidden style="margin-top:15px">
+            <div class="row"><label>Category <input id="academy-edit-category" maxlength="80" required></label><label>Difficulty <select id="academy-edit-difficulty"><option>Beginner</option><option>Intermediate</option><option>Advanced</option></select></label><label>Enabled <input id="academy-edit-enabled" type="checkbox" checked></label></div>
+            <label>Question <textarea id="academy-edit-prompt" maxlength="700" required style="width:100%"></textarea></label>
+            <div id="academy-edit-options" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:8px"></div>
+            <label>Correct option <select id="academy-edit-correct"><option value="0">A</option><option value="1">B</option><option value="2">C</option><option value="3">D</option></select></label>
+            <label>Explanation <textarea id="academy-edit-explanation" maxlength="1600" required style="width:100%"></textarea></label>
+            <button type="submit">Save question</button><button id="academy-edit-cancel" type="button">Cancel</button>
+          </form>
         </section>
       </div>
       <div class="admin-tab-panel" data-admin-panel="activity-wheel">
@@ -9029,6 +9065,7 @@ Players snapshotted: ${data.players_snapshotted}
           jump.value = "";
         };
         if (tabName === "gifts") loadGiftDashboard();
+        if (tabName === "academy") window.MDEAdminAcademy?.();
         if (tabName === "imperial-bank") loadImperialBankAdmin();
         if (tabName === "trade-fair") loadTradeFairAdminStatus();
         if (tabName === "goods") {
@@ -12068,5 +12105,6 @@ document.addEventListener("DOMContentLoaded", loadDiwaliAdminSettings);
 <script src="js/renovation-report.js?v=1"></script>
 <script src="js/admin-activity-bonuses.js?v=1"></script>
 <script src="js/christmas2026.js?v=gift-total"></script>
+<script src="js/admin-academy.js?v=1"></script>
 </body>
 </html>
