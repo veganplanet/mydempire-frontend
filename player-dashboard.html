@@ -1703,8 +1703,7 @@ font-weight:900;
                 Use Relic Construction Privilege
               </label>
               <div class="status-text" id="build-relic-note">
-                If you own a relic, this will make build instant and reduce fee
-                to 25%.
+                With a Relic, construction is instant and the setup fee is reduced by 50%.
               </div>
             </div>
             <div class="build-row">
@@ -8610,7 +8609,9 @@ if (loggedInUser !== viewedUser) {
 }
           const confirmed = confirm(
             `Build ${factoryName}?\n\n` +
-              `Factory setup cost: ${buildCostEMP} EMP\n` +
+              (useRelicBonus
+                ? `With a Relic: ${Math.ceil(buildCostEMP * 0.5)} EMP (50% off, instant build).\nWithout a Relic: ${buildCostEMP} EMP (standard build time).\n`
+                : `Factory setup cost: ${buildCostEMP} EMP\n`) +
               `Blueprint will be consumed permanently.\n\n` +
               `Press OK to start construction or Cancel to stop.`,
           );
