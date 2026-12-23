@@ -67,7 +67,7 @@
           <p class="codex-lead">
             Each pack contains <strong>1 Land</strong>,
             <strong>1 main Blueprint</strong>, and
-            <strong>soulbound EMP based on Land tier</strong>. Packs may also
+            <strong>EMP based on Land tier</strong>. Packs may also
             contain bonus drops.
           </p>
           <div class="codex-grid-2">
@@ -137,16 +137,19 @@
           <h3>Genesis Strategic Assets</h3>
           <ul>
             <li>
-              <strong>WRIT:</strong> 1 for every 10 packs opened in the same
-              order; tradable; holding one gives 5% faster required active days.
+              <strong>WRIT:</strong> Each group of 10 eligible Founder packs in
+              one purchase earns one tradable WRIT. Holding one or more Genesis
+              WRITs increases positive IA earned from Operations by 5%. The
+              bonus does not stack or shorten factory upgrade requirements.
             </li>
             <li>
-              <strong>Relic:</strong> 0.25% drop chance; +3% EP each; maximum 2
-              count for a 6% boost.
+              <strong>Relic:</strong> Drop chance is 0.25% for Founder packs and
+              0.10% for Expansion packs. Each eligible Genesis Relic adds 3%
+              to your EP for daily HIVE rewards, up to two Relics (+6%).
             </li>
             <li>
-              <strong>Founder boost:</strong> cumulative EP milestones apply at
-              50, 100, 150, 300, and 500 opened Genesis packs.
+              <strong>Bonus drops:</strong> Each pack has a 5% chance of an extra
+              Blueprint and a separate 10% chance of 50, 100, 150 or 200 bonus EMP.
             </li>
           </ul>
         </section>
@@ -199,9 +202,12 @@
             </p>
             <h3>Extra Blueprint Minting</h3>
             <ul>
-              <li>Only for eligible unused slots on L2 and L3 Land</li>
-              <li>Cost: 50% of current pack price, paid in EMP</li>
-              <li>Maximum cost: 250 EMP</li>
+              <li>Count empty slots across all your L1, L2 and L3 Land.
+                Occupied slots, including Imperial Mints, are unavailable.</li>
+              <li>Subtract Blueprints you hold or have reserved on the
+                Marketplace. Each remaining slot allows one extra mint.</li>
+              <li>Cost is half the current pack price in HIVE, converted at
+                100 EMP per HIVE, rounded to the nearest EMP and capped at 250 EMP.</li>
               <li>Uses the standard B1–B5 probability table</li>
             </ul>
           </section>
@@ -217,7 +223,7 @@
                 <li>L2 → 80 EMP</li>
                 <li>L3 → 150 EMP</li>
               </ul>
-              <p class="codex-note">Cost depends on Land tier.</p>
+              <p class="codex-note">The optional Relic build bonus makes construction instant and reduces the setup fee by 50%. You pay 20 EMP on L1, 40 EMP on L2 or 75 EMP on L3.</p>
             </div>
             <div class="codex-mini-card">
               <h3>Build Time</h3>
@@ -241,9 +247,10 @@
           </div>
           <h3>Empire Production (EP)</h3>
           <p>
-            EP is current production power, not a stored token. Active factories
-            generate EP from Land base, Blueprint tier, factory level, and
-            eligible boosts.
+            Empire Production (EP) measures the output of your active factories.
+            Multiply the Land base by the effective tier multiplier once.
+            Use the higher of the current Blueprint tier and factory level,
+            up to B5. There is no additional factory level multiplier.
           </p>
           <table class="codex-table">
             <thead>
@@ -258,15 +265,17 @@
                 <td>L1 10 · L2 20 · L3 35</td>
               </tr>
               <tr>
-                <td>Blueprint multiplier</td>
+                <td>Effective tier multiplier</td>
                 <td>B1 1.0 · B2 1.2 · B3 1.5 · B4 1.9 · B5 2.5</td>
-              </tr>
-              <tr>
-                <td>Factory level multiplier</td>
-                <td>Level 1–5: 1.0 · 1.25 · 1.5 · 1.75 · 2.0</td>
               </tr>
             </tbody>
           </table>
+          <p class="codex-note">
+            <strong>Placement example:</strong> With one factory on each Land,
+            B4 on L3 and B1 on L1 produce 35 × 1.9 + 10 × 1 = 76.5 EP/day.
+            Swapping the Blueprints gives 35 × 1 + 10 × 1.9 = 54 EP/day.
+            The first layout adds 22.5 EP/day before boosts.
+          </p>
         </section>
 
         <div class="codex-grid-2">
@@ -285,6 +294,12 @@
               <li>Renewal opens in the final 2 days</li>
               <li>An expired factory stops producing until restored</li>
             </ul>
+            <h3>Renovation</h3>
+            <p>When renovation is active, standard factories also have a
+              deadline measured in active days. Check the Land panel for
+              each factory’s due date, early renewal window and cost.
+              Overdue factories stop contributing EP until renovated.
+              Imperial Mints are exempt from renovation.</p>
           </section>
           <section id="upgrades" class="codex-card-block">
             <h2>Upgrades</h2>
@@ -320,7 +335,10 @@
               </tbody>
             </table>
             <p class="codex-note">
-              All upgrades remain subject to Land zoning limits.
+              Upgrades normally take 1, 2, 3 or 4 days respectively.
+              Holding a Genesis Relic makes the upgrade instant and reduces
+              its fee by 25%, rounded up to a whole EMP. Active-day requirements
+              and Land zoning limits still apply.
             </p>
           </section>
         </div>
@@ -332,8 +350,9 @@
               <h3>EMP</h3>
               <p>
                 Internal utility for construction, upgrades, maintenance,
-                crates, minting, trading, and other game actions. Pack EMP is
-                soulbound.
+                crates, minting, trading, and other game actions. Pack rewards
+                go into your EMP balance. Protected starter EMP cannot be
+                transferred or sold.
               </p>
             </div>
             <div class="codex-mini-card">
@@ -365,14 +384,14 @@
             00:00 UTC snapshot.
           </p>
           <div class="codex-flow-box">
-            Player Reward = (Player EP ÷ Global EP) × Daily Reward Pool
+            Player reward = (Your boosted EP ÷ Total boosted EP) × Daily reward pool
           </div>
           <ul>
             <li>Unclaimed rewards remain available for up to 7 days</li>
             <li>
               Rewards outside the claim window lapse and return to the treasury
             </li>
-            <li>Only eligible productive EP participates</li>
+            <li>Only active factories with valid maintenance and no enforced renovation block contribute. The reward split includes eligible Relic boosts.</li>
           </ul>
           <p class="codex-highlight-line">
             You are not earning tokens. You are earning a share.
@@ -397,11 +416,13 @@
               <h3>Claim Capacity</h3>
               <ul>
                 <li>Below 100 EP/day → not eligible</li>
-                <li>100–499 → 30% of factories</li>
-                <li>500–999 → 75%</li>
-                <li>1,000+ → 100%</li>
+                <li>100–499 EP/day → 30% of factories, up to 15 Goods</li>
+                <li>500–999 → 75%, up to 35 Goods</li>
+                <li>1,000–1,999 → 100%, up to 60 Goods</li>
+                <li>2,000–4,999 → 100%, up to 85 Goods</li>
+                <li>5,000+ → 100%, up to 110 Goods</li>
               </ul>
-              <p>Claims rotate factories and use a 24-hour timer.</p>
+              <p>These limits use your daily effective EP snapshot. Claims rotate through factories and have a 24-hour cooldown. Only ready factories produce Goods.</p>
             </div>
             <div class="codex-mini-card">
               <h3>Goods Value</h3>
@@ -426,7 +447,7 @@
           <h2>Daily Activity and Imperial Wheel</h2>
           <p>
             Normal empire actions award Activity Points (AP). Every 50 AP earns
-            one wheel spin. Rewards include EMP, SMP, and Imperial Fragments.
+            one wheel spin. Possible prizes include EMP, SMP, Imperial Fragments and Genesis Packs.
           </p>
           <table class="codex-table">
             <thead>
@@ -481,7 +502,7 @@
                 <td>5 / 8</td>
               </tr>
               <tr>
-                <td>Foundry: Craft B4 or B5</td>
+                <td>Foundry: Craft B3, B4 or B5</td>
                 <td>8 per craft</td>
               </tr>
             </tbody>
@@ -489,9 +510,9 @@
           <h3>Imperial Supply Crates</h3>
           <ul>
             <li>
-              First daily crate is free for eligible producers; otherwise 25 EMP
+              Your first crate each UTC day is free at a share of at least 1% on the Emperor leaderboard. Otherwise it costs 25 EMP.
             </li>
-            <li>Second and third crates cost 15 EMP each</li>
+            <li>Up to three crates per UTC day. The second and third cost 15 EMP each.</li>
             <li>4-hour cooldown between openings</li>
             <li>Possible EMP and Imperial Fragment rewards</li>
           </ul>
@@ -556,7 +577,8 @@
               <h3>Construction</h3>
               <ul>
                 <li>1 Mint Blueprint</li>
-                <li>1 Construction Ticket</li>
+                <li>1 Imperial Ticket</li>
+                <li>4 SMP, 1 Imperial Fragment and 100 EMP</li>
                 <li>1 unused L1 Land</li>
                 <li>Instant construction</li>
               </ul>
@@ -605,8 +627,14 @@
             <div class="codex-mini-card">
               <h3>Imperial Foundry</h3>
               <p>
-                Combine premium materials and EMP in fixed recipes to create
-                selected assets, including high-tier random Blueprints.
+                Choose a guaranteed Blueprint tier. The industry is random.
+              </p>
+              <ul>
+                <li>B3 requires 5 Fragments, 10 SMP and 200 EMP</li>
+                <li>B4 requires 10 Fragments, 15 SMP and 400 EMP</li>
+                <li>B5 requires 15 Fragments, 20 SMP and 600 EMP</li>
+              </ul>
+              <p>Check your material balances before crafting.
               </p>
             </div>
           </div>
