@@ -7,7 +7,7 @@
   let squareScript;
   if (user) {
     squareScript = document.createElement("script");
-    squareScript.src = "js/empire-square.js?v=20261223-event-colors";
+    squareScript.src = "js/empire-square.js?v=20261223-gold-extra";
     document.head.appendChild(squareScript);
   }
   const params = new URLSearchParams(window.location.search);
