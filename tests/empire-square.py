@@ -72,7 +72,7 @@ with sync_playwright() as pw:
                 golden=gift.get('live',{}).get('golden',False)
                 prize=dict(type='PACK',amount=1,label='1 Genesis Pack') if golden else dict(type='EMP',amount=25,label='25 EMP')
                 gift['winners'].append(dict(slot=claims[-1]['slot'],winner=user,claimed='07:10',reward=prize,golden=golden))
-                gift.update(live=None,wins=len(claims))
+                gift.update(live=None,wins=gift["wins"]+int(not golden))
                 result=dict(paid=prize['amount'],reward=prize,gift=gift)
             if url.endswith('/unread'):
                 pending=[m for m in messages if m.get('unread')]
@@ -228,7 +228,7 @@ with sync_playwright() as pw:
         else:
             assert find('#manage').is_hidden()
             find('#claim-gift').get_by_text('Open gift',exact=False).wait_for()
-            assert '0/2 wins' in find('#gift-detail').inner_text()
+            assert '0/2 regular wins' in find('#gift-detail').inner_text()
             assert 'AP, EMP, SMP or a Fragment' in find('#gift-detail').inner_text()
             assert '25 EMP' not in find('#gift-detail').inner_text()
             # The chat action must be available only on the official active drop.
@@ -270,9 +270,10 @@ with sync_playwright() as pw:
             find('#feed .chat-gift-result').get_by_text('You won 25 EMP',exact=False).wait_for()
             assert claims==[dict(day=gift['day'],slot=2)]
             assert not find('#open .gift').count()
+            gift['wins']=2  # Simulate another regular win in a second tab.
             gift['live']=dict(slot=3,seconds=500,golden=True)
             page.evaluate('window.minuteCheck()')
-            find('#gift-detail').get_by_text('1/2 wins',exact=False).wait_for()
+            find('#gift-detail').get_by_text('2/2 regular wins',exact=False).wait_for()
             assert find('#feed .chat-gift-claim').is_hidden()
             find('#back').click()
             find('#topics').get_by_text('Future mystery gift',exact=True).click()
@@ -280,7 +281,7 @@ with sync_playwright() as pw:
             assert 'Genesis Pack' in find('#gift-detail').inner_text()
             find('#feed .chat-gift-claim').click()
             find('#feed .chat-gift-result').get_by_text('You won 1 Genesis Pack',exact=False).wait_for()
-            find('#gift-title').get_by_text('Daily limit reached',exact=False).wait_for()
+            find('#gift-title').get_by_text('regular win count is unchanged',exact=False).wait_for()
             gift['live']=dict(slot=4,seconds=500)
             page.evaluate('window.minuteCheck()')
             assert find('#claim-gift').is_hidden() and not find('#open .gift').count()
