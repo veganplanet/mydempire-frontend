@@ -428,10 +428,12 @@
     const result = message.permlink?.endsWith("-result");
     const original = result ? message.permlink.slice(0,-7) : message.permlink;
     let label;
-    if (giftMessage({...message, permlink: original})) {
-      const gold = (message.body?.startsWith("🌟 Golden Mystery Gift") || message.body?.startsWith("🌟 Golden Gift"));
+    const event=giftMessage({...message, permlink: original});
+    if (event) {
+      const parent=result ? currentData?.items?.find(m=>m.permlink===original && m.author===message.author) : null;
+      const gold=event.slot===11 || [message.body,parent?.body].some(body=>body?.startsWith("🌟 Golden Mystery Gift")||body?.startsWith("🌟 Golden Gift"));
       container.dataset.event = gold ? "gold" : "gift";
-      label = result ? "Gift result" : gold ? "Golden gift" : "Gift drop";
+      label = result ? (gold ? "Golden gift result" : "Gift result") : gold ? "Golden gift" : "Gift drop";
     } else if (message.local && message.author === root?.author &&
                /^academy-\d+-(open|result)$/.test(message.permlink)) {
       container.dataset.event = "quiz";
@@ -481,7 +483,7 @@
     $("#gift-dismiss").hidden = !!(active || observing);
     if (observing) {
       $("#gift-title").textContent =
-        (activeGolden() ? "🌟 Golden Gift #" : gift.mystery ? "🎁 Imperial Mystery Gift #" : "🎁 Imperial Gift Drop #") + gift.activeSlot;
+        activeGolden() ? "🌟 Golden Gift #1" : (gift.mystery ? "🎁 Imperial Mystery Gift #" : "🎁 Imperial Gift Drop #") + gift.activeSlot;
       $("#gift-detail").textContent = "Open for players · Admin view";
     } else if (active) {
       $("#gift-title").textContent = activeGolden() ? "🌟 Golden Gift" : gift.mystery ? "🎁 Imperial Mystery Gift" : "🎁 Imperial Gift Drop";
@@ -508,7 +510,7 @@
         "p",
         (gift.regularDrops ?? gift.dailyDrops ?? 5) + " automated drops per UTC day · " +
           (gift.mystery ? "May contain AP, EMP, SMP or a Fragment" : gift.reward + " AP per drop") +
-          " · " + (gift.windowMinutes ?? 10) + " minutes each · 2 regular wins per UTC day + optional admin-scheduled Golden Gift",
+          " · " + (gift.windowMinutes ?? 10) + " minutes per regular gift · 2 regular wins per UTC day + optional 30-minute Golden Gift",
       );
       const toggle = add(
         box,
@@ -527,7 +529,7 @@
       );
       toggle.className = "primary";
       if (gift.activeSlot)
-        add(box, "p", "Drop #" + gift.activeSlot + " is open for players now.");
+        add(box, "p", (activeGolden() ? "Golden Gift #1" : "Drop #" + gift.activeSlot) + " is open for players now.");
       add(
         box,
         "p",
@@ -540,7 +542,7 @@
         add(
           box,
           "div",
-          "#" + win.slot + "   @" + win.winner + " · " + giftPrize(win, gift.reward) + " · " + win.claimed + " UTC",
+          (win.golden ? "🌟 Golden Gift #1" : "#" + win.slot) + "   @" + win.winner + " · " + giftPrize(win, gift.reward) + " · " + win.claimed + " UTC",
         );
     }
   }
