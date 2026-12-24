@@ -2421,7 +2421,7 @@ forkyishere,529"
           <div class="small" style="margin-bottom:12px">Private admin schedule · All times UTC. Tomorrow's times and rewards are saved in advance and become today's schedule at 00:00 UTC.</div>
           <section id="golden-editor" style="border:1px solid #dfbc60;border-radius:12px;padding:14px;margin:16px 0;background:#fff9e8;color:#634808">
             <h3 style="margin:0 0 8px">🌟 Golden Gift — manual schedule</h3>
-            <p class="small">Optional 11th gift. Choose today's or tomorrow's UTC time and reward. 15 minutes; no overlap with regular drops. Only upcoming gifts can be changed.</p>
+            <p class="small">Optional separate Golden Gift #1. Choose today's or tomorrow's UTC time and reward. 30 minutes; no overlap with regular drops. Only upcoming gifts can be changed.</p>
             <div class="row" style="flex-wrap:wrap;align-items:end;gap:12px">
               <label>UTC day <select id="gold-day"></select></label>
               <label>Start (UTC) <input id="gold-time" type="time" required></label>
@@ -9129,7 +9129,7 @@ Players snapshotted: ${data.players_snapshotted}
         goldTime.disabled=goldType.disabled=goldAmount.disabled=!editable;
         goldSave.disabled=!editable;
         goldCancel.disabled=!(drop?.slot===11 && drop.state==="Upcoming");
-        goldStatus.textContent=drop ? "Saved: "+drop.starts+" UTC · "+drop.reward?.label+" · "+drop.state : "No Golden Gift scheduled for this date.";
+        goldStatus.textContent=drop ? "Saved: "+drop.starts+" UTC · "+drop.reward?.label+" · "+(drop.windowMinutes || 15)+" min · "+drop.state : "No Golden Gift scheduled for this date.";
       }
       goldDay.onchange=()=>{goldDirty=false;refreshGoldenEditor(true)};
       for(const input of [goldTime,goldType,goldAmount]) input.addEventListener("input",()=>{goldDirty=true;goldAmount.max=goldType.value==="Genesis Pack"?"100":"10000"});
@@ -9169,7 +9169,7 @@ Players snapshotted: ${data.players_snapshotted}
           if (!response.ok || !Array.isArray(data.winners)) throw Error(data.error || "Gift status unavailable. Try Refresh.");
           giftDashboardData=data;
           refreshGoldenEditor(typeof enabled==="object");
-          message.textContent = data.enabled ? (data.activeSlot ? "Active · Drop #" + data.activeSlot + " is open now" : data.schedule?.some(d => d.state === "Upcoming") === false ? "Active · All drops finished for today" : "Active · Waiting for the next drop") : "Paused";
+          message.textContent = data.enabled ? (data.activeSlot ? "Active · " + (data.activeGolden ? "Golden Gift #1" : "Drop #" + data.activeSlot) + " is open now" : data.schedule?.some(d => d.state === "Upcoming") === false ? "Active · All drops finished for today" : "Active · Waiting for the next drop") : "Paused";
           giftSwitch.textContent = data.enabled ? "Pause gifts" : "Resume gifts";
           giftSwitch.onclick = () => loadGiftDashboard(!data.enabled);
           giftSwitch.disabled = false;
@@ -9188,7 +9188,7 @@ Players snapshotted: ${data.players_snapshotted}
               const row = document.createElement("li");
               row.dataset.state = drop.state;
               const number = document.createElement("b");
-              number.textContent = drop.golden ? "🌟 Gold" : "Drop " + drop.slot;
+              number.textContent = drop.golden ? "🌟 Gold #1" : "Drop " + drop.slot;
               if (drop.golden) row.classList.add("golden-schedule-row");
               const time = document.createElement("span");
               time.textContent = drop.starts + " – " + drop.ends;
@@ -9215,7 +9215,7 @@ Players snapshotted: ${data.players_snapshotted}
           for (const drop of next?.schedule || []) {
             const row = document.createElement("li");
             const number = document.createElement("b");
-            number.textContent = drop.golden ? "🌟 Gold" : "Drop " + drop.slot;
+            number.textContent = drop.golden ? "🌟 Gold #1" : "Drop " + drop.slot;
             if (drop.golden) row.classList.add("golden-schedule-row");
             const time = document.createElement("span");
             time.textContent = drop.starts + " – " + drop.ends;
