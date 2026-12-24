@@ -9,7 +9,7 @@ with sync_playwright() as pw:
   page=browser.new_page(viewport={"width":width,"height":750})
   page.add_init_script("window.MDEAuth={getUsername:()=> '%s'};" % ("mydempire" if admin else "alice"))
   page.on("dialog",lambda d:d.accept())
-  quiz=dict(id=1,category="Factory production",prompt="What is base EP?",options=["10","20","30","40"],selected=None,seconds=600,ap=1,emp=10)
+  quiz=dict(id=1,category="Factory production",prompt="What is base EP?",options=["10","20","30","40"],submitters=["bob","carol"],selected=None,seconds=600,ap=1,emp=10)
   gift=dict(enabled=True,day="2026-12-23",wins=0,reward=2,mystery=True,winners=[],live=dict(slot=1,seconds=600,golden=False))
   room=dict(id=1,monday="2026-12-21",author="mydempire",permlink="empire-square-2026-12-21",title="Room",local_only=True)
   calls=[]
@@ -21,9 +21,10 @@ with sync_playwright() as pw:
     return route.fulfill(content_type="application/javascript",body=(base/"js"/url.split("/")[-1]).read_text())
    if "/square/academy/archive/" in url:
     p=int(url.split("/")[-2]);calls.append(p)
-    results=[dict(quiz,id=i,prompt=f"Archived question {i}",closes="2026-12-22T12:00:00Z",correct=0,explanation="Educational explanation.",winner="alice",participants=3,correct_count=2) for i in range((p-1)*10+1,min(16,p*10+1))]
+    results=[dict(quiz,id=i,prompt=f"Archived question {i}",closes="2026-12-22T12:00:00Z",correct=0,explanation="Educational explanation.",submitters=["alice","bob","carol"],winner="alice",participants=3,correct_count=2) for i in range((p-1)*10+1,min(16,p*10+1))]
     data=dict(rows=results,total=15,categories=["Factory production"])
    elif url.endswith("/academy/answer"):
+    quiz["submitters"].insert(0,"alice")
     quiz["selected"]=route.request.post_data_json["choice"]
     data=dict(quiz=quiz,canAnswer=not admin)
    elif url.endswith("/academy"):data=dict(quiz=quiz,canAnswer=not admin)
@@ -41,6 +42,8 @@ with sync_playwright() as pw:
   assert h["x"]+h["width"]<g["x"],(h,g)
   hat.click()
   page.locator("mde-square #academy-options button").first.wait_for()
+  names=page.locator("mde-square #academy-submitters")
+  assert names.inner_text()=="Answered (2) · @bob, @carol"
   if admin:
    assert page.locator("mde-square #academy-options button").first.is_disabled()
    assert "Admin preview" in page.locator("mde-square #academy-feedback").inner_text()
@@ -49,12 +52,14 @@ with sync_playwright() as pw:
   page.locator("mde-square #academy-options button").first.click()
   page.wait_for_function("document.querySelector('mde-square').shadowRoot.querySelector('#academy-feedback').textContent.includes('Answer recorded')")
   assert page.locator("mde-square #academy-options button").first.is_disabled()
+  assert names.inner_text()=="Answered (3) · @alice, @bob, @carol"
   assert hat.count()==0
   page.locator("mde-square #close").click()
   drop.wait_for()
   page.evaluate("window.MDEAcademyArchive()")
   page.locator("#academy-list article").last.wait_for()
   assert page.locator("#academy-list article").count()==10
+  assert "Answered by @alice, @bob, @carol" in page.locator("#academy-list article").first.inner_text()
   page.locator("#academy-next").click()
   page.wait_for_function("document.querySelector('#academy-page').textContent==='Page 2 of 2'")
   assert page.locator("#academy-list article").count()==5

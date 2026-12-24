@@ -101,6 +101,7 @@
   #academy-options button:hover:not(:disabled){background:#d4e6ff}
   #academy-options button[aria-pressed=true]{background:#cfe3ff;border-color:#225aaa;opacity:1}
   #academy-live small{display:block}
+  #academy-submitters{margin-top:5px;overflow-wrap:anywhere;font-weight:600}
   @media(max-width:480px){#academy-options{grid-template-columns:1fr}#academy-live{padding:6px 8px}}
   #gift-dismiss{color:white;font-size:18px}
   #gift-admin{padding:14px;margin:15px 0;border-radius:12px;background:#f1f6ee}
@@ -305,7 +306,7 @@
   <button id="expand" type="button" aria-label="Open full screen">⛶ Full screen</button><button id="close" aria-label="Close Empire Square" title="Return to game" autofocus>×</button></header>
   <div id="pin" hidden></div>
   <div id="gift" hidden><div><b id="gift-title" role="status"></b><small id="gift-detail"></small></div><button id="claim-gift"></button><button id="gift-dismiss" aria-label="Dismiss gift result">×</button></div>
-  <section id="academy-live" hidden aria-label="Empire Academy quiz"><h3>🎓 Empire Academy</h3><small id="academy-time"></small><div id="academy-question"></div><div id="academy-options"></div><small id="academy-feedback" role="status"></small></section>
+  <section id="academy-live" hidden aria-label="Empire Academy quiz"><h3>🎓 Empire Academy</h3><small id="academy-time"></small><div id="academy-question"></div><div id="academy-options"></div><small id="academy-feedback" role="status"></small><small id="academy-submitters"></small></section>
   <div id="board">
   <aside hidden><div id="topic-tools"><button id="fold" aria-controls="topics"></button><b id="topic-count">Topics</b><button id="new-topic" class="primary" title="New topic" aria-label="New topic">+<span> New topic</span></button></div><div id="topics"></div></aside>
   <main><div id="threadbar" hidden><button id="back">‹ Topics</button><button id="mobile-new">+ New topic</button><span id="thread-label"></span></div>
@@ -623,6 +624,9 @@
     if(!showQuiz)return;
     const quiz=academyQuiz;
     $("#academy-question").textContent=quiz.prompt;
+    const names=quiz.submitters;
+    $("#academy-submitters").textContent=!names?"":names.length
+      ?"Answered ("+names.length+") · "+names.map(name=>"@"+name).join(", "):"No answers yet.";
     const remaining=Math.max(0,Math.ceil((academyUntil-Date.now())/60000));
     $("#academy-time").textContent=quiz.category+" · "+Math.floor(remaining/60)+"h "+remaining%60+"m remaining · "+quiz.ap+" AP / "+quiz.emp+" EMP lucky winner";
     const options=$("#academy-options");
@@ -640,7 +644,7 @@
       button.disabled=academyPending||quiz.selected!=null||!quiz.canAnswer;
       button.setAttribute("aria-pressed",String(quiz.selected===choice));
     });
-    $("#academy-feedback").textContent=!quiz.canAnswer?"Admin preview · participation disabled.":quiz.selected!=null?"Answer recorded. Results will be revealed when the quiz closes.":academyPending?"Submitting…":"Choose carefully: your answer is final.";
+    $("#academy-feedback").textContent=!quiz.canAnswer?"Admin preview · participation disabled.":quiz.selected!=null?"Answer recorded. Results will be revealed when the quiz closes.":academyPending?"Submitting…":"Other players will see your username. Your choice is private and final.";
   }
   function applyAcademy(result){
     clearTimeout(academyExpiry);

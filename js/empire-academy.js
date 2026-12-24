@@ -24,6 +24,7 @@ async function load(){
    const options=add(item,"ol","");options.type="A";
    q.options.forEach((o,i)=>{const li=add(options,"li",o);if(i===q.correct){li.className="academy-correct";li.append(" ✓");}});
    add(item,"p","Explanation: "+q.explanation);
+   if(q.submitters?.length) add(item,"p","Answered by "+q.submitters.map(name=>"@"+name).join(", ")).style.overflowWrap="anywhere";
    add(item,"small",q.correct_count+" of "+q.participants+" correct · "+(q.winner?"Winner: @"+q.winner:"No winner")+(q.selected!=null?" · Your answer: "+q.options[q.selected]:""));
   }
   if(!data.rows.length)add($("list"),"p","No completed quizzes yet.");
