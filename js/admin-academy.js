@@ -17,7 +17,7 @@ async function load(body){
   $("admin-status").textContent=data.control.enabled?"Enabled":"Paused";
   $("admin-schedule").replaceChildren();
   for(const q of data.schedule){
-   const row=add($("admin-schedule"),"p",q.day+" · "+new Date(q.opens).toISOString().slice(11,16)+"–"+new Date(q.closes).toISOString().slice(11,16)+" UTC · "+(q.settled?"Completed":Date.now()<Date.parse(q.opens)?"Upcoming":"Active")+" · "+q.participants+" answers · "+q.ap+" AP / "+q.emp+" EMP"+(q.winner?" · @"+q.winner:""));
+   const row=add($("admin-schedule"),"p",new Date(q.opens).toISOString().slice(0,16).replace("T"," ")+" – "+new Date(q.closes).toISOString().slice(0,16).replace("T"," ")+" UTC · "+(q.settled?"Completed":Date.now()<Date.parse(q.opens)?"Upcoming":"Active")+" · "+q.participants+" answers · "+q.ap+" AP / "+q.emp+" EMP"+(q.winner?" · @"+q.winner:""));
    add(row,"small"," — "+q.prompt);
   }
   if(!data.schedule.length)add($("admin-schedule"),"p","No scheduled quizzes.");
