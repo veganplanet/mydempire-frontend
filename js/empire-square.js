@@ -673,7 +673,7 @@
         b.title = text;
         parts.push(text);
       }
-      if(button===open && academyAvailable() && academyQuiz.selected==null && academyQuiz.canAnswer){
+      if(button===open && academyAvailable() && academyQuiz.selected==null && (academyQuiz.canAnswer || user==="mydempire")){
         const hat=add(button,"span","🎓");
         hat.className="academy-hat";hat.title="Empire Academy quiz available";
         parts.push("Empire Academy quiz available");
