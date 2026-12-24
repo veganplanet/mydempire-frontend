@@ -24,7 +24,7 @@ with sync_playwright() as browser:
                         target=gift if gift['day']==g['day'] else gift['tomorrow']
                         target['schedule']=[d for d in target['schedule'] if d['slot']!=11]
                         if not g.get('cancel'):
-                            target['schedule'].append(dict(slot=11,golden=True,starts=g['time'],ends='12:45',state='Upcoming',reward=dict(type=g['type'],amount=g['amount'],label=f"{g['amount']} {g['type']}")))
+                            target['schedule'].append(dict(slot=11,golden=True,starts=g['time'],ends='13:00',windowMinutes=30,state='Upcoming',reward=dict(type=g['type'],amount=g['amount'],label=f"{g['amount']} {g['type']}")))
                         target['dailyDrops']=len(target['schedule'])
                     else:
                         gift.update(payload)
@@ -81,6 +81,9 @@ with sync_playwright() as browser:
         page.fill('#gold-amount','125')
         page.click('#gold-save')
         expect(page.locator('#gift-tomorrow .golden-schedule-row')).to_have_count(1)
+        expect(page.locator('#gold-status')).to_contain_text('30 min')
+        expect(page.locator('#gift-tomorrow .golden-schedule-row')).to_contain_text('Gold #1')
+        expect(page.locator('#gift-tomorrow .golden-schedule-row')).to_contain_text('12:30 – 13:00')
         expect(page.locator('#gift-tomorrow')).to_contain_text('125 EMP')
         expect(page.locator('#gift-tomorrow-date')).to_contain_text('11 scheduled drops')
         page.click('#gold-cancel')
