@@ -83,6 +83,7 @@ with sync_playwright() as pw:
             if url.endswith('/unread'):
                 pending=[m for m in messages if m.get('unread')]
                 result=dict(gift=gift,count=len(pending),replies=sum(m.get('reply')==user for m in pending),
+                            mentions=sum(('@'+user) in m.get('body','') or m.get('broadcast_mention',False) for m in pending),
                             room=1,latest=max(p['id'] for p in posts if not p.get('monday')),updates=sum(not p.get('seen') and p['author']!=user for p in posts if not p.get('monday')))
             if url.endswith('/chat-read'):
                 receipts.append(route.request.post_data_json)
@@ -175,9 +176,9 @@ with sync_playwright() as pw:
         if not admin:
             find('#open .gift').wait_for()
             find('#open .direct').wait_for()
-            assert find('#open .unread').inner_text()=='2'
-            assert '1' in find('#open .direct').inner_text()
-            assert '1' in find('#open .official').inner_text()
+            assert find('#open .unread').inner_text()==''
+            assert find('#open .direct').inner_text()=='↩'
+            assert find('#open .official').inner_text()=='📢'
             assert not receipts
         find('#open').click()
         assert not find('dialog[open]:not(#panel)').count()
@@ -188,6 +189,10 @@ with sync_playwright() as pw:
             assert find('aside').bounding_box()['width']<80
             assert find('.topic-copy').first.is_hidden() and find('.topic .avatar').first.is_visible()
             find('.topic').last.click()
+            find('#message').fill('@pla')
+            find('#mention-list').get_by_text('@players · Notify all players',exact=True).wait_for()
+            find('#message').press('Tab')
+            assert find('#message').input_value()=='@players '
             find('#message').fill('Hi @al')
             find('#mention-list').get_by_text('@alice',exact=True).wait_for()
             find('#message').press('Tab')
@@ -314,14 +319,19 @@ with sync_playwright() as pw:
             assert set(receipts[0]['keys'])=={'alice/hello','carol/second'}
             find('#close').click()
             assert not find('#open .direct').count()
-            assert '1' in find('#open .official').inner_text()
+            assert find('#open .official').inner_text()=='📢'
             messages.append(dict(reply,author="dave",permlink="another",body="Just arrived",unread=True))
             page.evaluate("window.pollSquare()")
-            assert find('#open .unread').inner_text()=='1'
+            assert find('#open .unread').inner_text()==''
             assert not find('#open .direct').count()
             page.reload()
             find('#open .unread').wait_for()
-            assert find('#open .unread').inner_text()=='1'
+            assert find('#open .unread').inner_text()==''
+            messages[-1]['body']='Just arrived @bob'
+            page.evaluate('window.pollSquare()')
+            find('#open .mention-alert').wait_for()
+            assert find('#open .mention-alert').inner_text()=='@'
+            assert not find('#open .unread').count()
             find('#open').click()
             find('#back').click()
             find('#topics').get_by_text('Welcome',exact=True).click()
