@@ -10,7 +10,7 @@ room = dict(parent_author='', parent_permlink='hive-194283',id=1, author='mydemp
             title='Weekly room', published='2026-12-14T00:00:00Z')
 post = dict(id=2, author='mydempire', permlink='empire-update-abc123', title='Renovation',
             body='<img src=x onerror=alert(1)> [Join Discord](https://discord.com/invite/u7gJnR2uCd) https://mydempire.com. [Unsafe](javascript:alert(1))', published='2026-12-19T00:00:00Z', popup=True, seen=False)
-reply = dict(author='alice',permlink='hello',body='Welcome',created='2026-12-18T10:00:00')
+reply = dict(author='alice',permlink='hello',body='Welcome',created='2026-12-18T10:00:00Z')
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM") or shutil.which("chromium"),args=["--no-sandbox"])
     for admin in [False, True]:
@@ -34,7 +34,7 @@ with sync_playwright() as pw:
             };
             window.setInterval=(fn,ms)=>{if(ms===6000)window.refreshChat=fn;if(ms===30000)window.pollSquare=fn;return originalInterval(fn,ms)}""")
         posts = [post,dict(room,local_only=True)]
-        messages=[dict(reply,local=True),dict(reply,local=True,author="carol",permlink="second",body="Second message")]
+        messages=[dict(reply,local=True),dict(reply,local=True,author="carol",permlink="second",body="Second message",created="2026-12-18T09:59:59Z")]
         post['seen']=admin
         if not admin:
             posts.append(dict(post,id=4,popup=False,seen=False,title='Other news'))
@@ -88,7 +88,8 @@ with sync_playwright() as pw:
             if url.endswith('/chat-read'):
                 receipts.append(route.request.post_data_json)
                 for m in messages:
-                    m['unread']=False
+                    if m['author']+'/'+m['permlink'] in receipts[-1]['keys']:
+                        m['unread']=False
                 result=dict(ok=True)
             if url.endswith('/seen'):
                 post['seen']=True
@@ -188,6 +189,19 @@ with sync_playwright() as pw:
             find('#fold').click()
             assert find('aside').bounding_box()['width']<80
             assert find('.topic-copy').first.is_hidden() and find('.topic .avatar').first.is_visible()
+            find('.topic[title*="@alice"]').click()
+            find('#feed').get_by_text('Welcome',exact=True).wait_for()
+            messages.append(dict(reply,author="dave",permlink="desktop-child",parent_key="carol/second",
+                                body="Desktop reply",created="2026-12-24T14:00:00Z",unread=True))
+            page.evaluate("window.refreshChat()")
+            find('#topics .topic.has-unread').wait_for(timeout=10000)
+            assert find('#topics .topic').first.get_attribute('title').startswith('Unread activity · @carol')
+            find('#topics .topic').first.click()
+            find('#feed').get_by_text('Desktop reply',exact=True).wait_for()
+            find('#topics .has-unread').wait_for(state='detached')
+            messages.pop()
+            page.evaluate("window.refreshChat()")
+            find('#feed').get_by_text('Desktop reply',exact=True).wait_for(state='detached',timeout=10000)
             find('.topic').last.click()
             find('#message').fill('@pla')
             find('#mention-list').get_by_text('@players · Notify all players',exact=True).wait_for()
@@ -247,6 +261,14 @@ with sync_playwright() as pw:
             assert '0/2 regular wins' in find('#gift-detail').inner_text()
             assert 'AP, EMP, SMP or a Fragment' in find('#gift-detail').inner_text()
             assert '25 EMP' not in find('#gift-detail').inner_text()
+            find('#back').click()
+            find('#topics .has-unread').get_by_text('Second message',exact=True).wait_for()
+            find('#topics').get_by_text('Second message',exact=True).click()
+            find('#chat .unread').wait_for(state='detached')
+            assert set(receipts[0]['keys'])=={'alice/hello'}
+            assert any(set(r['keys'])=={'carol/second'} for r in receipts)
+            find('#back').click()
+            find('#topics').get_by_text('Welcome',exact=True).click()
             # The chat action must be available only on the official active drop.
             slug='imperial-gift-'+gift['day']+'-'
             announcements=[
@@ -316,7 +338,6 @@ with sync_playwright() as pw:
             assert find('#gift').is_hidden()
             find('.for-you').wait_for()
             find('#chat .unread').wait_for(state='detached')
-            assert set(receipts[0]['keys'])=={'alice/hello','carol/second'}
             find('#close').click()
             assert not find('#open .direct').count()
             assert find('#open .official').inner_text()=='📢'
@@ -368,11 +389,30 @@ with sync_playwright() as pw:
             find('#back').click()
             find('#topics').get_by_text('Welcome',exact=True).click()
             assert find('#message').input_value()=='Draft'
-            messages[1]['created']='2026-12-19T12:00:00'
+            # An old topic rises on a new nested reply, without stealing the active draft.
+            messages[1]['created']='2026-12-17T12:00:00Z'
+            messages.append(dict(reply,author="dave",permlink="new-child",parent_key="carol/second",
+                                body="New reply to old topic",created="2026-12-24T14:00:00Z",unread=True))
             page.evaluate("window.refreshChat()")
-            find('#topics .topic').first.get_by_text('Second message',exact=True).wait_for(state='attached')
+            first=find('#topics .topic').first
+            first.get_by_text('Second message',exact=True).wait_for(state='attached',timeout=10000)
+            find('#topics .topic.has-unread').filter(has_text='Second message').wait_for(state='attached',timeout=10000)
+            assert 'has-unread' in first.get_attribute('class')
+            assert 'rgb(192, 76, 45)' in first.evaluate('el=>getComputedStyle(el).boxShadow')
+            assert first.locator('time').get_attribute('datetime')=='2026-12-24T14:00:00Z'
             assert 'Welcome' in find('.topic[aria-pressed=true]').text_content()
             assert find('#message').input_value()=='Draft'
+            assert messages[-1]['unread']
+            find('#back').click()
+            assert 'has-unread' in first.get_attribute('class')
+            first.click()
+            find('#feed').get_by_text('New reply to old topic',exact=True).wait_for()
+            find('#topics .has-unread').filter(has_text='Second message').wait_for(state='detached')
+            assert not messages[-1]['unread']
+            find('#back').click()
+            find('#topics').get_by_text('Welcome',exact=True).click()
+            assert find('#message').input_value()=='Draft'
+            messages.pop()
             find('#message').fill('Hello')
             find('#send').click()
             find('#feed').get_by_text('Hello',exact=True).wait_for()
