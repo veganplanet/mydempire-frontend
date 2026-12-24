@@ -7,7 +7,7 @@
   let squareScript;
   if (user) {
     squareScript = document.createElement("script");
-    squareScript.src = "js/empire-square.js?v=20261224-quiz15";
+    squareScript.src = "js/empire-square.js?v=20261224-participants";
     document.head.appendChild(squareScript);
   }
   const params = new URLSearchParams(window.location.search);
@@ -164,7 +164,7 @@ ${
   if(user&&academyLink){
     academyLink.hidden=false;academyLink.style.removeProperty("display");
     const academyScript=document.createElement("script");
-    academyScript.src="js/empire-academy.js?v=2";
+    academyScript.src="js/empire-academy.js?v=3";
     document.head.appendChild(academyScript);
     academyLink.addEventListener("click",()=>{
       window.setActiveTab?.("academy");
