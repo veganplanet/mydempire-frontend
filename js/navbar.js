@@ -7,7 +7,7 @@
   let squareScript;
   if (user) {
     squareScript = document.createElement("script");
-    squareScript.src = "js/empire-square.js?v=20261224-participants";
+    squareScript.src = "js/empire-square.js?v=20261224-tall-square";
     document.head.appendChild(squareScript);
   }
   const params = new URLSearchParams(window.location.search);
