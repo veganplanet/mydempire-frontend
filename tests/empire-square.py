@@ -64,6 +64,9 @@ with sync_playwright() as pw:
             result=dict(community='hive-194283',admin=admin,updatePublisher="mydempire-admin" if admin else None,week=room['monday'],posts=posts,draft=room)
             if url.endswith('/academy'):
                 result=dict(quiz=quiz,canAnswer=not admin)
+            if '/mentions' in url:
+                prefix=url.split('/mentions',1)[1].lstrip('/').lower()
+                result=dict(users=[name for name in ['alice','carol','mydempire','myplayer'] if name.startswith(prefix) and name!=user])
             if url.endswith('/gifts'):
                 result=gift
             if url.endswith('/gifts/control'):
@@ -185,6 +188,11 @@ with sync_playwright() as pw:
             assert find('aside').bounding_box()['width']<80
             assert find('.topic-copy').first.is_hidden() and find('.topic .avatar').first.is_visible()
             find('.topic').last.click()
+            find('#message').fill('Hi @al')
+            find('#mention-list').get_by_text('@alice',exact=True).wait_for()
+            find('#message').press('Tab')
+            assert find('#message').input_value()=='Hi @alice '
+            find('#message').fill('')
             page.reload()
             find('#open').click()
             find('.topic').first.wait_for()
@@ -317,6 +325,25 @@ with sync_playwright() as pw:
             find('#open').click()
             find('#back').click()
             find('#topics').get_by_text('Welcome',exact=True).click()
+            find('#message').fill('@')
+            find('#mention-list').wait_for()
+            assert find('#mention-list [role="option"]').count()>=1
+            find('#message').fill('Hello @my')
+            find('#mention-list').get_by_text('@mydempire',exact=True).wait_for()
+            find('#mention-list').get_by_text('@mydempire',exact=True).click()
+            assert find('#message').input_value()=='Hello @mydempire '
+            assert find('#mention-list').is_hidden()
+            find('#message').fill('@my')
+            find('#mention-list').get_by_text('@myplayer',exact=True).wait_for()
+            find('#message').press('ArrowDown')
+            find('#message').press('Enter')
+            assert find('#message').input_value()=='@myplayer '
+            find('#message').fill('email@example')
+            assert find('#mention-list').is_hidden()
+            find('#message').fill('@al')
+            find('#mention-list').get_by_text('@alice',exact=True).wait_for()
+            find('#message').press('Escape')
+            assert find('#mention-list').is_hidden() and find('#panel').is_visible()
             find('#message').fill('Draft')
             find('#feed .heart').first.click()
             find('#feed .heart[aria-pressed=true]').wait_for()
