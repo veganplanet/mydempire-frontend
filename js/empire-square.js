@@ -198,6 +198,11 @@
   #feed>h3{margin-top:22px}
   input:not([type=checkbox]),textarea{width:100%;border:1px solid #b7c9bf;background:white;border-radius:9px;padding:9px;margin:5px 0;resize:vertical;font-size:16px}
   footer{padding:9px 18px calc(10px + env(safe-area-inset-bottom));border-top:1px solid var(--edge);background:#fafbf7}
+  footer{position:relative}
+  #mention-list{position:absolute;z-index:6;bottom:100%;left:12px;right:12px;max-width:390px;max-height:min(190px,calc(var(--viewport-height,100dvh)*.34));overflow:auto;overscroll-behavior:contain;background:white;border:1px solid #bdcec4;border-radius:10px;box-shadow:0 6px 20px #193c292e;padding:4px}
+  #mention-list button{display:flex;align-items:center;gap:8px;width:100%;min-height:32px;text-align:left;padding:6px 10px;border-radius:7px;color:#174c38}
+  #mention-list button[aria-selected=true],#mention-list button:hover{background:#e2f3e8}
+  #mention-list .mention-initial{width:25px;height:25px;flex:none;display:grid;place-items:center;border-radius:50%;background:#d8eae0;color:#165b45;font-size:11px;text-transform:uppercase}
   #composer{background:white;border:1px solid #bdcec4;border-radius:25px;padding:5px 6px 5px 12px}
   #composer:focus-within{border-color:#21835f;box-shadow:0 0 0 2px #22865f19}
   #message{padding:6px 3px;border:0;outline:0;resize:none;margin:0;max-height:94px;min-width:0;line-height:1.4}
@@ -328,8 +333,9 @@
   <div id="faces" hidden></div>
   <div id="attachment" hidden><img id="thumb" alt="Image preview"><button id="remove-photo">Remove image ×</button></div>
   <input id="photo-file" type="file" hidden accept="image/png,image/jpeg,image/webp">
+  <div id="mention-list" role="listbox" aria-label="Mention a player" hidden></div>
   <div id="composer"><button id="pick" hidden title="Insert image" aria-label="Insert image"><svg width="21" height="21" viewBox="0 0 24 24" stroke="currentColor" fill="none" stroke-width="1.8"><rect x="2" y="3" width="20" height="18" rx="4"/><circle cx="8" cy="9" r="2"/><path d="m3 18 5-5 4 4 5-6 5 6"/></svg></button><button id="emoji" aria-label="Choose emoji">☺</button>
-  <textarea id="message" aria-label="Message" rows="1" maxlength="500" placeholder="Write a message…"></textarea>
+  <textarea id="message" aria-label="Message" aria-autocomplete="list" aria-controls="mention-list" rows="1" maxlength="500" placeholder="Write a message…"></textarea>
   <button class="primary" id="send" aria-label="Send" title="Send"><svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"><path d="M21 3 3 10l8 3 3 8zM11 13 21 3"/></svg></button></div>
   <div class="row"><small id="scope"></small><small id="identity"></small></div></footer>
   </main></div>
@@ -956,6 +962,7 @@
     document.getElementById("empireSquareLink")?.setAttribute("aria-expanded", String(value && (inline || returnInline)));
   }
   function show(page, p, asInline = false) {
+    hideMentions();
     saveDraft();
     topic = null;
     selected = null;
@@ -1207,6 +1214,7 @@
     else drafts.delete(id);
   }
   function restoreDraft() {
+    hideMentions();
     const draft = drafts.get(root.id + ":" + selected);
     attach(draft?.image);
     input.value = draft?.body || "";
@@ -1308,7 +1316,7 @@
     if (id === "new") input.focus();
   }
   $("#mobile-new").onclick = $("#new-topic").onclick = () => selectTopic("new");
-  $("#back").onclick = () => board.classList.add("listing");
+  $("#back").onclick = () => {hideMentions();board.classList.add("listing")};
   const editDialog = $("#edit-dialog"), editBody = $("#edit-body"), editSave = $("#edit-save");
   let editTarget, editRevision = 0;
   function openEdit(m) {
@@ -1791,7 +1799,85 @@
     input.style.height = "auto";
     input.style.height = input.scrollHeight + "px";
   }
-  input.addEventListener("input", resizeMessage);
+  const mentionList=$("#mention-list");
+  let mentionTimer,mentionRevision=0,mentionUsers=[],mentionIndex=0;
+  function mentionToken(){
+    if(input.selectionStart!==input.selectionEnd) return null;
+    const cursor=input.selectionStart,before=input.value.slice(0,cursor);
+    const match=/(?:^|[\s(\[{"'!,;:])@([a-z0-9.-]{0,16})$/i.exec(before);
+    if(!match)return null;
+    return {prefix:match[1].toLowerCase(),start:cursor-match[1].length-1,end:cursor+(input.value.slice(cursor).match(/^[a-z0-9.-]*/i)?.[0].length||0)};
+  }
+  function hideMentions(){
+    clearTimeout(mentionTimer);
+    mentionRevision++;
+    mentionUsers=[];
+    mentionList.hidden=true;
+    mentionList.replaceChildren();
+    input.removeAttribute("aria-activedescendant");
+  }
+  function selectMention(index){
+    if(!mentionUsers.length)return;
+    mentionIndex=(index+mentionUsers.length)%mentionUsers.length;
+    for(const [i,b] of Array.from(mentionList.children).entries()) b.setAttribute("aria-selected",String(i===mentionIndex));
+    const selected=mentionList.children[mentionIndex];
+    input.setAttribute("aria-activedescendant",selected.id);
+    const top=selected.offsetTop,bottom=top+selected.offsetHeight;
+    if(top<mentionList.scrollTop)mentionList.scrollTop=top;
+    else if(bottom>mentionList.scrollTop+mentionList.clientHeight)mentionList.scrollTop=bottom-mentionList.clientHeight;
+  }
+  function insertMention(username){
+    const token=mentionToken();
+    if(!token || !mentionUsers.includes(username)){hideMentions();return;}
+    const suffix=input.value.slice(token.end);
+    const value="@"+username+(/^\s/.test(suffix)?"":" ");
+    if(input.value.length-(token.end-token.start)+value.length>input.maxLength)return;
+    input.setRangeText(value,token.start,token.end,"end");
+    hideMentions();
+    input.focus();
+    resizeMessage();
+  }
+  function showMentions(names,token){
+    const prior=mentionUsers[mentionIndex];
+    mentionUsers=[...new Set(names)].filter(name=>typeof name==="string" && /^[a-z][a-z0-9.-]{2,15}$/.test(name) && name!==user && name!==publisher && name!=="mydempire-admin" && name.startsWith(token.prefix)).slice(0,8);
+    mentionList.replaceChildren();
+    mentionList.hidden=!mentionUsers.length;
+    if(!mentionUsers.length){input.removeAttribute("aria-activedescendant");return;}
+    for(const [i,name] of mentionUsers.entries()){
+      const btn=add(mentionList,"button","",()=>insertMention(name));
+      btn.type="button";btn.id="mention-option-"+i;btn.tabIndex=-1;btn.setAttribute("role","option");
+      add(btn,"span",name.slice(0,2)).className="mention-initial";
+      add(btn,"span","@"+name);
+      btn.addEventListener("pointerdown",e=>e.preventDefault());
+    }
+    selectMention(Math.max(0,mentionUsers.indexOf(prior)));
+  }
+  function refreshMentions(){
+    clearTimeout(mentionTimer);
+    const revision=++mentionRevision,token=mentionToken();
+    if(!token || input.disabled || panel.hidden || $("footer").hidden || ui.activeElement!==input){hideMentions();return;}
+    // Recent conversation participants appear immediately; search other game accounts after a short debounce.
+    const recent=[reply?.author,topic?.author,...(currentData?.items||[]).slice().reverse().map(m=>m.author)];
+    showMentions(recent,token);
+    mentionTimer=setTimeout(async()=>{
+      try{
+        const data=await request("/mentions"+(token.prefix?"/"+encodeURIComponent(token.prefix):""));
+        const current=mentionToken();
+        if(revision===mentionRevision && ui.activeElement===input && !panel.hidden && !input.disabled && current?.prefix===token.prefix && current?.start===token.start)
+          showMentions([...recent,...(Array.isArray(data.users)?data.users:[])],current);
+      }catch{/* Recent participants still work if lookup is offline. */}
+    },160);
+  }
+  input.addEventListener("input",()=>{resizeMessage();refreshMentions()});
+  input.addEventListener("click",refreshMentions);
+  input.addEventListener("blur",hideMentions);
+  input.addEventListener("keyup",e=>{if(["ArrowLeft","ArrowRight","Home","End"].includes(e.key))refreshMentions()});
+  input.addEventListener("keydown",e=>{
+    if(mentionList.hidden || e.isComposing)return;
+    if(e.key==="ArrowDown"||e.key==="ArrowUp"){e.preventDefault();selectMention(mentionIndex+(e.key==="ArrowDown"?1:-1));}
+    else if(e.key==="Enter"||e.key==="Tab"){e.preventDefault();insertMention(mentionUsers[mentionIndex]);}
+    else if(e.key==="Escape"){e.preventDefault();e.stopPropagation();hideMentions();}
+  });
   $("#emoji").onclick = () => ($("#faces").hidden = !$("#faces").hidden);
   for (const symbol of ["😊", "😂", "❤️", "🎉", "👍", "👑", "🏭", "🎁"]) {
     add($("#faces"), "button", symbol, () => {
@@ -1948,6 +2034,7 @@
       const fingerprint = JSON.stringify([root.id, parent, body, relay, image]);
       if (lastAttempt?.fingerprint !== fingerprint)
         lastAttempt = { fingerprint, token: unique() };
+      hideMentions();
       sending = true;
       $("#send").disabled = true;
       input.disabled = true;
@@ -2200,6 +2287,7 @@
   $("#expand").onclick = () => enter($("#expand"));
   function close(leaving = false) {
     if (panel.hidden) return;
+    hideMentions();
     saveDraft();
     if (!inline) document.documentElement.style.overflow = previousOverflow || "";
     if (returnInline && embeddedActive() && !leaving) {
