@@ -94,8 +94,20 @@
   }
   #open .academy-hat{position:absolute;left:-5px;top:-23px;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;font-size:24px;line-height:1;background:linear-gradient(#fff7cd,#e9ac2f);border:2px solid #fff7de;box-shadow:0 3px 9px #49240055;padding:0}
   @media(prefers-reduced-motion:no-preference){#open .academy-hat{animation:academy-pulse 2s ease-in-out infinite}@keyframes academy-pulse{50%{box-shadow:0 0 0 4px #ffd05b65}}}
-  #academy-live{flex:none;padding:9px 16px;background:#eaf2ff;border-bottom:1px solid #91b6ec;color:#14386d;max-height:40vh;overflow:auto}
-  #academy-live h3{font-size:15px;margin:0 0 4px}
+  #academy-live{flex:none;display:flex;flex-direction:column;min-height:0;padding:7px 16px;background:#eaf2ff;border-bottom:1px solid #91b6ec;color:#14386d;max-height:40vh;overflow:hidden}
+  #academy-summary{display:flex;align-items:center;gap:8px;justify-content:space-between;flex:none}
+  #academy-live h3{font-size:14px;margin:0;line-height:1.3}
+  #academy-toggle{flex:none;border:1px solid #91b6ec;border-radius:8px;background:#fff;color:#174879;padding:5px 10px;white-space:nowrap}
+  #academy-toggle:hover{background:#d4e6ff}
+  #academy-time{flex:none;font-size:12px;line-height:1.35}
+  #academy-question,#academy-full-question{font-size:14px;margin:2px 0;overflow-wrap:anywhere}
+  #academy-live[data-collapsed] #academy-question{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;flex:none}
+  #academy-content{flex:1;min-height:0;overflow:auto;overscroll-behavior:contain}
+  #panel:not([data-inline]) #academy-live{max-height:calc(var(--viewport-height,100dvh)*.38)}
+  #panel:not([data-inline]) #academy-live[data-collapsed]{max-height:none;padding-block:4px}
+  #panel.compact #academy-live:not([data-collapsed]){max-height:calc(var(--viewport-height,100dvh)*.32)}
+  #panel.compact #academy-live[data-collapsed] #academy-question{display:none}
+  #panel.compact #academy-live[data-collapsed] #academy-time{font-size:11px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
   #academy-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;margin:5px 0}
   #academy-options button{border:1px solid #9db7da;background:white;color:#173a6b;text-align:left;padding:6px 9px;border-radius:7px}
   #academy-options button:hover:not(:disabled){background:#d4e6ff}
@@ -306,7 +318,7 @@
   <button id="expand" type="button" aria-label="Open full screen">⛶ Full screen</button><button id="close" aria-label="Close Empire Square" title="Return to game" autofocus>×</button></header>
   <div id="pin" hidden></div>
   <div id="gift" hidden><div><b id="gift-title" role="status"></b><small id="gift-detail"></small></div><button id="claim-gift"></button><button id="gift-dismiss" aria-label="Dismiss gift result">×</button></div>
-  <section id="academy-live" hidden aria-label="Empire Academy quiz"><h3>🎓 Empire Academy</h3><small id="academy-time"></small><div id="academy-question"></div><div id="academy-options"></div><small id="academy-feedback" role="status"></small><small id="academy-submitters"></small></section>
+  <section id="academy-live" hidden aria-label="Empire Academy quiz"><div id="academy-summary"><h3>🎓 Empire Academy</h3><button type="button" id="academy-toggle" aria-expanded="false" aria-controls="academy-content">Show quiz ▾</button></div><small id="academy-time"></small><div id="academy-question" hidden></div><div id="academy-content" hidden><div id="academy-full-question"></div><div id="academy-options"></div><small id="academy-feedback" role="status"></small><small id="academy-submitters"></small></div></section>
   <div id="board">
   <aside hidden><div id="topic-tools"><button id="fold" aria-controls="topics"></button><b id="topic-count">Topics</b><button id="new-topic" class="primary" title="New topic" aria-label="New topic">+<span> New topic</span></button></div><div id="topics"></div></aside>
   <main><div id="threadbar" hidden><button id="back">‹ Topics</button><button id="mobile-new">+ New topic</button><span id="thread-label"></span></div>
@@ -617,6 +629,22 @@
   }
   let academyQuiz=null, academyUntil=0, academyRevision=0, academyPending=false, academyExpiry;
   const academyAvailable=()=>academyQuiz && Date.now()<academyUntil;
+  // Keep preferences separate when switching between the tall dashboard and
+  // the viewport-limited floating view. Refreshes must not reopen a hidden quiz.
+  const academyExpanded={inline:true,modal:false};
+  function fitAcademy(){
+    const expanded=academyExpanded[inline?"inline":"modal"];
+    $("#academy-live").toggleAttribute("data-collapsed",!expanded);
+    $("#academy-content").hidden=!expanded;
+    $("#academy-question").hidden=expanded;
+    $("#academy-toggle").setAttribute("aria-expanded",String(expanded));
+    $("#academy-toggle").textContent=expanded?"Hide quiz ▴":"Show quiz ▾";
+  }
+  $("#academy-toggle").onclick=()=>{
+    const mode=inline?"inline":"modal";
+    academyExpanded[mode]=!academyExpanded[mode];
+    fitAcademy();
+  };
   function renderAcademy() {
     const section=$("#academy-live");
     const showQuiz=tab==="chat" && academyAvailable();
@@ -624,6 +652,8 @@
     if(!showQuiz)return;
     const quiz=academyQuiz;
     $("#academy-question").textContent=quiz.prompt;
+    $("#academy-full-question").textContent=quiz.prompt;
+    fitAcademy();
     const names=quiz.submitters;
     $("#academy-submitters").textContent=!names?"":names.length
       ?"Answered ("+names.length+") · "+names.map(name=>"@"+name).join(", "):"No answers yet.";
@@ -902,6 +932,7 @@
     setExpanded(true);
     open.hidden = !inline;
     fitPanel();
+    fitAcademy();
   }
   function fitPanel() {
     if (panel.hidden) return;

@@ -546,7 +546,8 @@ with sync_playwright() as pw:
         assert find('#panel').evaluate('p=>p.open&&!p.matches(":modal")&&p.hasAttribute("data-inline")')
         assert find('#panel').bounding_box()['height'] >= (880 if admin else 780)
         find('#academy-live').wait_for()
-        assert find('#academy-question').inner_text()==quiz['prompt']
+        assert find('#academy-full-question').inner_text()==quiz['prompt']
+        assert find('#academy-content').is_visible()
         assert find('#board').bounding_box()['height'] >= (400 if admin else 320)
         assert find('#panel header').evaluate('el=>el.getBoundingClientRect().height') <= (54 if admin else 80)
         find('.topic').first.wait_for(state='attached')
@@ -555,6 +556,30 @@ with sync_playwright() as pw:
         assert find('#open').is_visible()
         assert page.evaluate('document.documentElement.style.overflow')!='hidden'
         assert find('[data-tab-panel="overview"]').is_hidden()
+        # A long-lived question no longer consumes the modal conversation area.
+        find('#open').click()
+        assert find('#panel').evaluate('p=>p.matches(":modal")')
+        assert find('#academy-content').is_hidden()
+        assert find('#academy-question').is_visible()
+        assert find('#academy-toggle').get_attribute('aria-expanded')=='false'
+        collapsed=find('#board').bounding_box()['height']
+        assert collapsed>=440, collapsed
+        find('#academy-toggle').click()
+        assert find('#academy-content').is_visible()
+        assert find('#academy-options button').count()==4
+        assert find('#academy-submitters').inner_text().endswith('@alice, @carol')
+        expanded=find('#board').bounding_box()['height']
+        assert collapsed>expanded+50, (collapsed,expanded)
+        find('#academy-toggle').click()
+        assert find('#academy-content').is_hidden()
+        assert find('#board').bounding_box()['height']>=collapsed-1
+        # Polling the active 12h quiz cannot reopen the collapsed card.
+        page.evaluate('window.pollSquare()')
+        assert find('#academy-content').is_hidden()
+        assert find('#close').is_visible()
+        find('#close').click()
+        assert find('#academy-content').is_visible()
+        assert find('#panel').evaluate('p=>p.open&&!p.matches(":modal")')
         find('#updates').click()
         find('#open').click()
         assert find('#panel').evaluate('p=>p.matches(":modal")')
