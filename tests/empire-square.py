@@ -45,6 +45,7 @@ with sync_playwright() as pw:
         photos={}
         setting={}
         gift=dict(enabled=True,day="2026-12-23",dailyDrops=10,windowMinutes=15,wins=0,reward=2,mystery=True,winners=[],live=None)
+        quiz=None
         claims=[]
         submitted_updates=[]
         def handler(route):
@@ -61,6 +62,8 @@ with sync_playwright() as pw:
             if '/square' not in url:
                 return route.abort()
             result=dict(community='hive-194283',admin=admin,updatePublisher="mydempire-admin" if admin else None,week=room['monday'],posts=posts,draft=room)
+            if url.endswith('/academy'):
+                result=dict(quiz=quiz,canAnswer=not admin)
             if url.endswith('/gifts'):
                 result=gift
             if url.endswith('/gifts/control'):
@@ -537,10 +540,14 @@ with sync_playwright() as pw:
         # expands the same component, and closing returns to that section.
         page.set_viewport_size(dict(width=1280 if admin else 360,height=680))
         assert not find('#mobileNavMenu #empireSquareLink').count()
+        quiz=dict(id=42,prompt='Which factory level has the highest maintenance cost?',category='Factories',seconds=43200,ap=2,emp=5,options=['Level 1','Level 2','Level 3','Level 4'],submitters=['alice','carol'])
         find('#empireSquareLink').click()
         find('#square-embedded mde-square').wait_for()
         assert find('#panel').evaluate('p=>p.open&&!p.matches(":modal")&&p.hasAttribute("data-inline")')
-        assert find('#panel').bounding_box()['height'] >= (600 if admin else 580)
+        assert find('#panel').bounding_box()['height'] >= (880 if admin else 780)
+        find('#academy-live').wait_for()
+        assert find('#academy-question').inner_text()==quiz['prompt']
+        assert find('#board').bounding_box()['height'] >= (400 if admin else 320)
         assert find('#panel header').evaluate('el=>el.getBoundingClientRect().height') <= (54 if admin else 80)
         find('.topic').first.wait_for(state='attached')
         assert find('.topic').first.evaluate('el=>parseFloat(getComputedStyle(el).paddingTop)')<=8
