@@ -317,6 +317,9 @@
   #panel #feed article[data-event]{padding:10px;margin-block:5px}
   #panel .topic[data-event]:hover,#panel .topic[data-event][aria-pressed=true]{
     box-shadow:inset 0 0 0 1px var(--accent);border-color:var(--accent)}
+  #panel .topic.has-unread,#panel .topic.has-unread[data-event]{
+    border-color:#c04c2d;box-shadow:inset 0 0 0 2px #c04c2d}
+  #panel .topic.has-unread .preview{font-weight:700}
   .event-kind{display:block;color:var(--ink);font-weight:750;font-size:12px;line-height:1.4}
   </style>
   <button id="open" aria-haspopup="dialog" aria-expanded="false" hidden>💬 Empire Square</button>
@@ -769,35 +772,46 @@
         )
           show("chat");
       }
-      if (panel.hidden || tab !== "chat") counts = result;
+      counts = result;
       updateCount = result.updates;
       renderCounts();
     } catch {
       /* Retain the last successful counts during a connection failure. */
     }
   }
-  async function acknowledge(id, keys) {
-    if (
-      !keys.length ||
-      document.hidden ||
-      panel.hidden ||
-      tab !== "chat" ||
-      root?.id !== id
-    )
-      return;
+  // Only acknowledge the conversation actually visible to the player.
+  // Other conversations retain their unread state across polling and sessions.
+  const readingTopics = new Set();
+  async function acknowledgeVisible() {
+    if (document.hidden || panel.hidden || tab !== "chat" ||
+        !root || !currentData || !feed.getClientRects().length) return;
+    const id = root.id, v = version;
+    const active = threads.find(t => t.id === selected);
+    if (!active || currentData.closed) return;
+    const lock = id + ":" + active.id;
+    if (readingTopics.has(lock)) return;
+    const keys = active.rows.filter(n => n.m.unread && n.m.author !== user).map(n => n.id);
+    if (!keys.length) return;
+    readingTopics.add(lock);
     ++pollTicket;
     try {
-      for (let i = 0; i < keys.length; i += 150)
-        await request("/chat-read", { id, keys: keys.slice(i, i + 150) });
-      ++pollTicket;
-      if (room()?.id === id) {
-        counts = { count: 0, replies: 0, mentions: 0 };
-        renderCounts();
+      for (let i = 0; i < keys.length; i += 150) {
+        const result = await request("/chat-read", { id, keys: keys.slice(i, i + 150) });
+        if (!result.ok) throw Error("Read receipt unavailable");
       }
-      if (panel.hidden || tab !== "chat") void checkCounts();
+      ++pollTicket;
+      if (version === v && root?.id === id && currentData) {
+        const read = new Set(keys);
+        for (const m of currentData.items)
+          if (read.has(messageKey(m))) m.unread = false;
+        drawList();
+      }
+      void checkCounts();
     } catch {
-      signature = "";
-    } // retry on the next successful visible chat refresh
+      signature = ""; // Retry while the conversation remains visible.
+    } finally {
+      readingTopics.delete(lock);
+    }
   }
   function badges() {
     updateCount = undefined;
@@ -1321,6 +1335,7 @@
     renderDiscussion(true);
     restoreDraft();
     if (id === "new") input.focus();
+    else void acknowledgeVisible();
   }
   $("#mobile-new").onclick = $("#new-topic").onclick = () => selectTopic("new");
   $("#back").onclick = () => {hideMentions();board.classList.add("listing")};
@@ -1589,15 +1604,17 @@
     if (!threads.length) add(topics, "p", "No topics yet.");
     for (const t of threads.slice(0, limit)) {
       const btn = add(topics, "button", "", () => selectTopic(t.id));
-      btn.className = "topic";
+      const unread = t.rows.some(n => n.m.unread && n.m.author !== user);
+      btn.className = "topic" + (unread ? " has-unread" : "");
       btn.setAttribute("aria-pressed", String(selected === t.id));
-      btn.title = "@" + t.m.author + " · " + excerpt(t.m).slice(0, 120);
+      btn.title = (unread ? "Unread activity · " : "") + "@" + t.m.author + " · " + excerpt(t.m).slice(0, 120);
       btn.setAttribute("aria-label", btn.title);
       avatar(btn, t.m.author);
       const copy = add(btn, "span", "");
       copy.className = "topic-copy";
       markEvent(btn, copy, t.m);
-      byline(copy, t.m);
+      byline(copy, { ...t.m, created: t.latest.created });
+      copy.querySelector("time").title = "Latest activity · " + date(t.latest);
       add(copy, "span", excerpt(t.m)).className = "preview";
       const opening = giftMessage(t.m);
       if (opening) {
@@ -1762,19 +1779,26 @@
       data.items.map((m) => [messageKey(m), { m, id: messageKey(m) }]),
     );
     const groups = new Map();
+    let order = 0;
     for (const node of nodes.values()) {
       node.parent = nodes.get(node.m.parent_key);
       let first = node;
       for (let i = 0; i < nodes.size && nodes.has(first.m.parent_key); i++)
         first = nodes.get(first.m.parent_key);
       if (!groups.has(first.id))
-        groups.set(first.id, { ...first, rows: [], time: 0 });
+        groups.set(first.id, { ...first, rows: [], time: -Infinity, latest: first.m, order: 0 });
       const t = groups.get(first.id);
       t.rows.push(node);
-      t.time = Math.max(t.time, Date.parse(node.m.created));
+      const timestamp = Date.parse(node.m.created);
+      if (timestamp >= t.time) {
+        t.time = timestamp;
+        t.latest = node.m;
+        t.order = order;
+      }
+      order++;
       if (highlights.has(node.id)) t.direct = true;
     }
-    threads = [...groups.values()].sort((a, b) => b.time - a.time);
+    threads = [...groups.values()].sort((a, b) => b.time - a.time || b.order - a.order);
     for (const t of threads)
       t.rows.sort((a, b) =>
         a === b
@@ -1956,17 +1980,18 @@
       for (const m of unread)
         if (m.parent_key?.startsWith(user + "/")) highlights.add(messageKey(m));
       const key = JSON.stringify(data);
-      if (key === signature) return;
+      if (key === signature) {
+        await acknowledgeVisible();
+        return;
+      }
       signature = key;
       $("aside").hidden = tab !== "chat";
       $("#threadbar").hidden = tab !== "chat";
       present(data);
       if (tab === "chat") {
-        if (unread.length) await acknowledge(root.id, unread.map(messageKey));
-        else if (!data.offline) {
-          counts = { count: 0, replies: 0, mentions: 0 };
-          renderCounts();
-        }
+        await acknowledgeVisible();
+        // Other topics may still have unread activity.
+        void checkCounts();
       }
     } finally {
       if (polling === v) polling = false;
