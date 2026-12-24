@@ -5,9 +5,9 @@ import os,json,shutil
 base=Path(__file__).resolve().parents[1]
 with sync_playwright() as pw:
  browser=pw.chromium.launch(executable_path=os.getenv("CHROMIUM") or shutil.which("chromium"),args=["--no-sandbox"])
- for width in [360,1280]:
+ for width,admin in [(360,False),(1280,False),(360,True),(1280,True)]:
   page=browser.new_page(viewport={"width":width,"height":750})
-  page.add_init_script("window.MDEAuth={getUsername:()=> 'alice'};")
+  page.add_init_script("window.MDEAuth={getUsername:()=> '%s'};" % ("mydempire" if admin else "alice"))
   page.on("dialog",lambda d:d.accept())
   quiz=dict(id=1,category="Factory production",prompt="What is base EP?",options=["10","20","30","40"],selected=None,seconds=600,ap=1,emp=10)
   gift=dict(enabled=True,day="2026-12-23",wins=0,reward=2,mystery=True,winners=[],live=dict(slot=1,seconds=600,golden=False))
@@ -25,8 +25,8 @@ with sync_playwright() as pw:
     data=dict(rows=results,total=15,categories=["Factory production"])
    elif url.endswith("/academy/answer"):
     quiz["selected"]=route.request.post_data_json["choice"]
-    data=dict(quiz=quiz,canAnswer=True)
-   elif url.endswith("/academy"):data=dict(quiz=quiz,canAnswer=True)
+    data=dict(quiz=quiz,canAnswer=not admin)
+   elif url.endswith("/academy"):data=dict(quiz=quiz,canAnswer=not admin)
    elif url.endswith("/gifts"):data=gift
    elif url.endswith("/unread"):data=dict(gift=gift,count=0,replies=0,room=1,latest=0,updates=0)
    elif url.endswith("/square"):data=dict(admin=False,week=room["monday"],posts=[room],community="hive-194283")
@@ -41,6 +41,11 @@ with sync_playwright() as pw:
   assert h["x"]+h["width"]<g["x"],(h,g)
   hat.click()
   page.locator("mde-square #academy-options button").first.wait_for()
+  if admin:
+   assert page.locator("mde-square #academy-options button").first.is_disabled()
+   assert "Admin preview" in page.locator("mde-square #academy-feedback").inner_text()
+   page.close()
+   continue
   page.locator("mde-square #academy-options button").first.click()
   page.wait_for_function("document.querySelector('mde-square').shadowRoot.querySelector('#academy-feedback').textContent.includes('Answer recorded')")
   assert page.locator("mde-square #academy-options button").first.is_disabled()
