@@ -267,6 +267,9 @@
   #open{display:flex;align-items:center;gap:5px;max-width:calc(100vw - 24px);flex-wrap:wrap}
   #open:has(.badge){background:#152237;color:#ffdf9e;border:1px solid #526079}
   .badge{display:inline-block;min-width:20px;padding:2px 6px;text-align:center;border-radius:14px;font:bold 12px/17px system-ui;color:white;background:#c92d40}
+  .badge.unread{display:inline-block;width:10px;height:10px;min-width:10px;padding:0;vertical-align:middle;border-radius:50%;background:#e34454;box-shadow:0 0 0 2px #e3445433}
+  .badge.mention-alert{background:#814ac8;color:#fff;font-size:15px;line-height:18px;font-weight:800;min-width:22px;padding:1px 5px;vertical-align:middle}
+  @media(prefers-reduced-motion:no-preference){.badge.unread,.badge.mention-alert{animation:square-notice-pulse 1.5s ease-in-out infinite}@keyframes square-notice-pulse{50%{opacity:.45}}}
   .direct{background:#067449}.official{background:#f3c773;color:#142032}
   @media(max-width:540px){#open{font-size:12px;padding:8px 10px;bottom:calc(10px + env(safe-area-inset-bottom))}}
   /* Keep the reading area dense without reducing the message type size. */
@@ -403,7 +406,7 @@
     activeNotice;
   const updates = () => state.posts.filter((p) => !p.monday);
   const room = () => state.posts.find((p) => p.monday);
-  let counts = { count: 0, replies: 0 },
+  let counts = { count: 0, replies: 0, mentions: 0 },
     pollTicket = 0,
     updateCount;
   const highlights = new Set();
@@ -710,7 +713,8 @@
       function badge(value, symbol, style, unit) {
         if (!value) return;
         const text = label(value, unit);
-        const b = add(button, "span", symbol + (value > 99 ? "99+" : value));
+        const b = add(button, "span", symbol);
+        b.setAttribute("aria-hidden","true");
         b.className = "badge " + style;
         b.title = text;
         parts.push(text);
@@ -729,10 +733,13 @@
         );
       }
       if (chat) {
-        badge(counts.count, "", "unread", "unread chat message");
-        badge(counts.replies, "↩ ", "direct", "reply to you");
+        if(counts.mentions){
+          if(counts.count)parts.push(label(counts.count,"unread chat message"));
+          badge(counts.mentions,"@","mention-alert","mention");
+        }else badge(counts.count, "", "unread", "unread chat message");
+        badge(counts.replies, "↩", "direct", "reply to you");
       }
-      if (news) badge(n, "📢 ", "official", "official update");
+      if (news) badge(n, "📢", "official", "official update");
       button.title = parts.join(" · ");
       button.setAttribute("aria-label", button.title);
     }
@@ -784,7 +791,7 @@
         await request("/chat-read", { id, keys: keys.slice(i, i + 150) });
       ++pollTicket;
       if (room()?.id === id) {
-        counts = { count: 0, replies: 0 };
+        counts = { count: 0, replies: 0, mentions: 0 };
         renderCounts();
       }
       if (panel.hidden || tab !== "chat") void checkCounts();
@@ -1839,7 +1846,7 @@
   }
   function showMentions(names,token){
     const prior=mentionUsers[mentionIndex];
-    mentionUsers=[...new Set(names)].filter(name=>typeof name==="string" && /^[a-z][a-z0-9.-]{2,15}$/.test(name) && name!==user && name!==publisher && name!=="mydempire-admin" && name.startsWith(token.prefix)).slice(0,8);
+    mentionUsers=[...new Set([...(state?.admin?["players"]:[]),...names])].filter(name=>typeof name==="string" && /^[a-z][a-z0-9.-]{2,15}$/.test(name) && name!==user && name!==publisher && name!=="mydempire-admin" && (name!=="players"||state?.admin) && name.startsWith(token.prefix)).slice(0,8);
     mentionList.replaceChildren();
     mentionList.hidden=!mentionUsers.length;
     if(!mentionUsers.length){input.removeAttribute("aria-activedescendant");return;}
@@ -1847,7 +1854,7 @@
       const btn=add(mentionList,"button","",()=>insertMention(name));
       btn.type="button";btn.id="mention-option-"+i;btn.tabIndex=-1;btn.setAttribute("role","option");
       add(btn,"span",name.slice(0,2)).className="mention-initial";
-      add(btn,"span","@"+name);
+      add(btn,"span","@"+name+(name==="players"?" · Notify all players":""));
       btn.addEventListener("pointerdown",e=>e.preventDefault());
     }
     selectMention(Math.max(0,mentionUsers.indexOf(prior)));
@@ -1957,7 +1964,7 @@
       if (tab === "chat") {
         if (unread.length) await acknowledge(root.id, unread.map(messageKey));
         else if (!data.offline) {
-          counts = { count: 0, replies: 0 };
+          counts = { count: 0, replies: 0, mentions: 0 };
           renderCounts();
         }
       }
@@ -2027,6 +2034,8 @@
         return status(
           "Image uploads are unavailable. Remove the image or try later.",
         );
+      const universal=state?.admin && [...body.matchAll(/(?:^|[\s(\[{"\x27!,;:])@([a-z][a-z0-9.-]+)/gi)].some(m=>m[1].replace(/\.+$/,"").toLowerCase()==="players");
+      if(universal && !window.confirm("Notify all MydEmpire players with @players?"))return;
       const parent = reply || topic ? messageKey(reply || topic) : null;
       const v = version,
         relay = destination();
