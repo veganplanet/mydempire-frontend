@@ -7,7 +7,7 @@
   let squareScript;
   if (user) {
     squareScript = document.createElement("script");
-    squareScript.src = "js/empire-square.js?v=20261224-compact-quiz";
+    squareScript.src = "js/empire-square.js?v=20261224-golden30";
     document.head.appendChild(squareScript);
   }
   const params = new URLSearchParams(window.location.search);

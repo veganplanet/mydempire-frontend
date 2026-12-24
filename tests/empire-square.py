@@ -193,7 +193,7 @@ with sync_playwright() as pw:
             assert find('.topic-copy').first.is_visible()
             find('#manage').click()
             assert '/10 claimed' in find('#gift-admin').inner_text()
-            assert '15 minutes each' in find('#gift-admin').inner_text()
+            assert '15 minutes per regular gift' in find('#gift-admin').inner_text()
             find('#gift-admin').get_by_text('Pause gifts').click()
             find('#gift-admin').get_by_text('Resume gifts').click()
             find('#gift-admin').get_by_text('Pause gifts').wait_for()
@@ -242,6 +242,7 @@ with sync_playwright() as pw:
                 dict(reply,author='mydempire-admin',permlink=slug+'1',body='🌟 Golden Mystery Gift #1',local=True),
                 dict(reply,author='mydempire-admin',permlink=slug+'2',body='Official mystery gift',local=True,publisher='mydempire-admin',sent=True),
                 dict(reply,author='mydempire-admin',permlink=slug+'11',body='🌟 Golden Gift #11',local=True,publisher='mydempire-admin',sent=True),
+                dict(reply,author='mydempire-admin',permlink=slug+'11-result',parent_key='mydempire-admin/'+slug+'11',body='⌛ Drop #11 expired at 08:38 UTC without a claim.',local=True,publisher='mydempire-admin',sent=True),
                 dict(reply,author='visitor',permlink=slug+'2',body='Copied gift announcement')
             ]
             messages.extend(announcements)
@@ -259,6 +260,9 @@ with sync_playwright() as pw:
             find('#back').click()
             find('#topics').get_by_text('🌟 Golden Gift #11',exact=True).click()
             assert find('#feed .chat-gift-claim').is_hidden()
+            assert find('#feed article[data-event="gold"]').count()==2
+            assert find('#feed article[data-event="gold"]').nth(0).evaluate("el=>getComputedStyle(el).backgroundColor")==find('#feed article[data-event="gold"]').nth(1).evaluate("el=>getComputedStyle(el).backgroundColor")
+            find('#feed').get_by_text('Golden gift result',exact=True).wait_for()
             find('#back').click()
             find('#topics .gift-topic-marker:visible').wait_for()
             find('#topics').get_by_text('Official mystery gift',exact=True).click()
