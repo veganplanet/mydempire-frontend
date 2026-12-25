@@ -4385,6 +4385,7 @@ function getFactoryFulfillmentCooldownText(endsAtRaw) {
   window.factoryFulfillmentCooldownTimer = setInterval(tick, 1000);
 }
 function renderFactoryFulfillmentBoard(area, username, configData, playerData) {
+  clearInterval(window.fulfillmentRotationTimer);
   const active = playerData.activeFulfillment;
   const progress = playerData.activeProgress;
   const credits = Number(playerData.fulfillmentCredits || 0);
@@ -4459,23 +4460,6 @@ let html = `
       </button>
     </div>
   `;
-  if (active) {
-    const manifest = Array.isArray(active.manifest_json)
-      ? active.manifest_json
-      : [];
-
-    const progressValue = Number(progress?.progress || 0);
-    const targetValue = Number(progress?.target || active.target_points || 0);
-    const percent = Number(progress?.percent || 0);
-
-    const canClaim = progress?.isTargetComplete === true;
-        const estimatedCompletion = formatFulfillmentEstimatedTime(
-      targetValue,
-      Number(active.industry_ep_per_day || 0)
-    );
-        const cycleEndsAt = active.cycle_ends_at
-      ? new Date(active.cycle_ends_at).toLocaleString()
-      : "--";
 html += `
   <div
     style="
@@ -4497,7 +4481,11 @@ html += `
       singleIndustryMode
         ? `You have only one producing industry, so repeat fulfillment is allowed.`
         : `
-          Use each producing industry once before repeating any used industry.<br>
+          Use each producing industry once before repeating.<br>
+          ${rotationStatus.resetAt
+            ? `<div style="color:#92400e;margin:6px 0">Remaining industries need over 10 days for a Standard Batch. If they remain ineligible, the rotation resets 72 hours after your last claim.<br>
+                Time remaining: <strong id="rotation-reset-countdown"></strong></div>`
+            : ""}
           ✅ Remaining this cycle:
           <strong>
             ${
@@ -4515,6 +4503,23 @@ html += `
     }
   </div>
 `;
+  if (active) {
+    const manifest = Array.isArray(active.manifest_json)
+      ? active.manifest_json
+      : [];
+
+    const progressValue = Number(progress?.progress || 0);
+    const targetValue = Number(progress?.target || active.target_points || 0);
+    const percent = Number(progress?.percent || 0);
+
+    const canClaim = progress?.isTargetComplete === true;
+        const estimatedCompletion = formatFulfillmentEstimatedTime(
+      targetValue,
+      Number(active.industry_ep_per_day || 0)
+    );
+        const cycleEndsAt = active.cycle_ends_at
+      ? new Date(active.cycle_ends_at).toLocaleString()
+      : "--";
     html += `
       <div
         style="
@@ -4761,6 +4766,21 @@ html += `
     html += renderFulfillmentHistory(fulfillmentHistory);
 
   area.innerHTML = html;
+  clearInterval(window.fulfillmentRotationTimer);
+  const resetTimer = area.querySelector("#rotation-reset-countdown");
+  if (resetTimer) {
+    const tickRotation = () => {
+      const time = getFactoryFulfillmentCooldownText(rotationStatus.resetAt);
+      if (time === "Available now") {
+        clearInterval(window.fulfillmentRotationTimer);
+        resetTimer.textContent = "Refresh the board to check eligibility";
+        return;
+      }
+      resetTimer.textContent = time;
+    };
+    window.fulfillmentRotationTimer = setInterval(tickRotation, 1000);
+    tickRotation();
+  }
     if (fulfillmentCooldown.active) {
     const buttons = area.querySelectorAll("button");
 
