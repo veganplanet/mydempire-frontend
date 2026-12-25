@@ -2456,7 +2456,7 @@ forkyishere,529"
             <label>Status <select id="academy-admin-enabled"><option value="false">Paused</option><option value="true">Enabled</option></select></label>
             <label>AP per correct answer <input id="academy-admin-ap" type="number" min="0" max="10" value="1"></label>
             <label>Winner EMP <input id="academy-admin-emp" type="number" min="0" max="100" value="10"></label>
-            <label>Duration (hours) <input id="academy-admin-hours" type="number" min="1" max="12" value="12"></label>
+            <input id="academy-admin-hours" type="hidden" value="12">
             <button type="button" id="academy-admin-save" disabled>Save settings</button>
             <button type="button" id="academy-admin-refresh">Refresh</button>
           </div>
@@ -2465,6 +2465,7 @@ forkyishere,529"
         </section>
         <section class="section">
           <h2>Schedule and recent results</h2>
+          <p class="small">Quizzes start on the hour UTC and stay open for 12 hours. The next quiz starts after a 3-hour break.</p>
           <div id="academy-admin-schedule"></div>
         </section>
         <section class="section">
