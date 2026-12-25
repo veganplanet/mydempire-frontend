@@ -515,17 +515,18 @@
         border:0;border-radius:8px;white-space:normal;font-weight:650;margin:0; }
       #admin-results button:hover,#admin-results button:focus { background:#eaf2ff; }
       .gift-buttons {display:flex;gap:10px;flex-wrap:wrap;margin:15px 0;}
-      .gift-schedules {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,365px),1fr));gap:18px;align-items:start}
+      .gift-schedules {display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,300px),1fr));gap:18px;align-items:start}
       .gift-schedules section {min-width:0;border:1px solid #e2e8f0;border-radius:12px;padding:12px}
       .gift-schedules h3 {margin:0 0 8px}
       .golden-schedule-row {background:#fff4cc;color:#805700;border-radius:8px}
-      #gift-winners,#gift-tomorrow {list-style:none;margin:0;padding:0;font-variant-numeric:tabular-nums}
+      :is(#gift-yesterday,#gift-winners),#gift-tomorrow {list-style:none;margin:0;padding:0;font-variant-numeric:tabular-nums}
       #gift-tomorrow li {display:grid;grid-template-columns:78px 1fr;gap:10px;padding:12px 8px;border-bottom:1px solid #e2e8f0;align-items:center}
-      #gift-winners li {display:grid;grid-template-columns:62px 120px 1fr;align-items:center;gap:10px;padding:12px 8px;border-bottom:1px solid #e2e8f0}
-      #gift-winners li[data-state="Open"] {background:#e0f7eb;color:#075d43;border-radius:8px}
-      #gift-winners li[data-state="Expired"] {color:#64748b}
-      #gift-winners small {display:block;font-size:13px}
-      @media(max-width:560px){#gift-winners li{grid-template-columns:55px 1fr;font-size:14px}#gift-winners li>span:last-child{grid-column:2}}
+      :is(#gift-yesterday,#gift-winners) li {display:grid;grid-template-columns:68px minmax(0,1fr);overflow-wrap:anywhere;align-items:center;gap:10px;padding:12px 8px;border-bottom:1px solid #e2e8f0}
+      :is(#gift-yesterday,#gift-winners) li>span:last-child {grid-column:2}
+      :is(#gift-yesterday,#gift-winners) li[data-state="Open"] {background:#e0f7eb;color:#075d43;border-radius:8px}
+      :is(#gift-yesterday,#gift-winners) li[data-state="Expired"] {color:#64748b}
+      :is(#gift-yesterday,#gift-winners) small {display:block;font-size:13px}
+      @media(max-width:560px){:is(#gift-yesterday,#gift-winners) li{grid-template-columns:55px 1fr;font-size:14px}:is(#gift-yesterday,#gift-winners) li>span:last-child{grid-column:2}}
       @media(max-width:1040px){
         .control-search {flex:1 1 100%}
         .admin-navigation.expanded{max-height:80dvh}
@@ -2435,6 +2436,11 @@ forkyishere,529"
             <p id="gold-status" role="status" class="small"></p>
           </section>
           <div class="gift-schedules">
+            <section>
+              <h3>Yesterday's drop results</h3>
+              <p id="gift-yesterday-date" class="small"></p>
+              <ul id="gift-yesterday"></ul>
+            </section>
             <section>
               <h3>Today's drop schedule</h3>
               <p id="gift-totals"></p>
@@ -9159,6 +9165,8 @@ Players snapshotted: ${data.players_snapshotted}
         const message = document.getElementById("gift-state");
         const totals = document.getElementById("gift-totals");
         const list = document.getElementById("gift-winners");
+        const yesterdayList = document.getElementById("gift-yesterday");
+        const yesterdayDate = document.getElementById("gift-yesterday-date");
         const tomorrowList = document.getElementById("gift-tomorrow");
         const tomorrowDate = document.getElementById("gift-tomorrow-date");
         message.textContent = "Loading gift status…";
@@ -9174,39 +9182,48 @@ Players snapshotted: ${data.players_snapshotted}
           giftSwitch.textContent = data.enabled ? "Pause gifts" : "Resume gifts";
           giftSwitch.onclick = () => loadGiftDashboard(!data.enabled);
           giftSwitch.disabled = false;
-          const prizeLabel = item => item?.reward?.label || (data.reward ?? 2) + " AP";
-          const awarded = {};
-          for (const win of data.winners) {
-            const type = win.reward?.type || "AP";
-            awarded[type] = (awarded[type] || 0) + (win.reward?.amount ?? data.reward ?? 2);
-          }
-          const summary = Object.entries(awarded).map(([type,amount]) => amount + " " + type).join(" · ");
-          totals.textContent = data.day + " UTC · " + data.winners.length + "/" + (data.dailyDrops ?? data.schedule?.length ?? 5) + " claimed" + (summary ? " · " + summary + " awarded" : "") + " · " + (data.windowMinutes ?? 10) + " min window";
-          list.replaceChildren();
-          if (data.schedule?.length) {
-            for (const drop of data.schedule) {
-              const win = data.winners.find(item => item.slot === drop.slot);
-              const row = document.createElement("li");
-              row.dataset.state = drop.state;
-              const number = document.createElement("b");
-              number.textContent = drop.golden ? "🌟 Gold #1" : "Drop " + drop.slot;
-              if (drop.golden) row.classList.add("golden-schedule-row");
-              const time = document.createElement("span");
-              time.textContent = drop.starts + " – " + drop.ends;
-              const detail = document.createElement("span");
-              detail.textContent = prizeLabel(drop) + " · " + drop.state;
-              if (win) {
-                const label = document.createElement("small");
-                label.textContent = "@" + win.winner + " · " + win.claimed + " UTC · +" + prizeLabel(win);
-                detail.append(label);
+          function renderResults(data, list, totals) {
+            const prizeLabel = item => item?.reward?.label || (data.reward ?? 2) + " AP";
+            const awarded = {};
+            for (const win of data.winners) {
+              const type = win.reward?.type || "AP";
+              awarded[type] = (awarded[type] || 0) + (win.reward?.amount ?? data.reward ?? 2);
+            }
+            const summary = Object.entries(awarded).map(([type,amount]) => amount + " " + type).join(" · ");
+            totals.textContent = data.day + " UTC · " + data.winners.length + "/" + (data.dailyDrops ?? data.schedule?.length ?? 5) + " claimed" + (summary ? " · " + summary + " awarded" : "") + (data.windowMinutes ? " · " + data.windowMinutes + " min window" : "");
+            list.replaceChildren();
+            if (data.schedule?.length) {
+              for (const drop of data.schedule) {
+                const win = data.winners.find(item => item.slot === drop.slot);
+                const row = document.createElement("li");
+                row.dataset.state = drop.state;
+                const number = document.createElement("b");
+                number.textContent = drop.golden ? "🌟 Gold #1" : "Drop " + drop.slot;
+                if (drop.golden) row.classList.add("golden-schedule-row");
+                const time = document.createElement("span");
+                time.textContent = drop.starts + " – " + drop.ends;
+                const detail = document.createElement("span");
+                detail.textContent = prizeLabel(drop) + " · " + drop.state;
+                if (win) {
+                  const label = document.createElement("small");
+                  label.textContent = "@" + win.winner + " · " + win.claimed + " UTC · +" + prizeLabel(win);
+                  detail.append(label);
+                }
+                row.append(number, time, detail);
+                list.append(row);
               }
-              row.append(number, time, detail);
+            } else for (const win of data.winners) {
+              const row = document.createElement("li");
+              row.textContent = "Drop #" + win.slot + " · @" + win.winner + " · " + win.claimed + " UTC · +" + prizeLabel(win);
               list.append(row);
             }
-          } else for (const win of data.winners) {
-            const row = document.createElement("li");
-            row.textContent = "Drop #" + win.slot + " · @" + win.winner + " · " + win.claimed + " UTC · +" + prizeLabel(win);
-            list.append(row);
+          }
+          renderResults(data, list, totals);
+          if (data.yesterday?.schedule?.length) {
+            renderResults(data.yesterday, yesterdayList, yesterdayDate);
+          } else {
+            yesterdayList.replaceChildren();
+            yesterdayDate.textContent = (data.yesterday?.day ? data.yesterday.day + " UTC · " : "") + "No recorded drops.";
           }
           tomorrowList.replaceChildren();
           const next = data.tomorrow;
@@ -9221,7 +9238,7 @@ Players snapshotted: ${data.players_snapshotted}
             const time = document.createElement("span");
             time.textContent = drop.starts + " – " + drop.ends;
             const prize = document.createElement("small");
-            prize.textContent = prizeLabel(drop);
+            prize.textContent = drop.reward?.label || (data.reward ?? 2) + " AP";
             time.append(prize);
             row.append(number, time);
             tomorrowList.append(row);
@@ -9232,6 +9249,8 @@ Players snapshotted: ${data.players_snapshotted}
           totals.textContent = "";
           list.replaceChildren();
           tomorrowList.replaceChildren();
+          yesterdayList.replaceChildren();
+          yesterdayDate.textContent = "Previous-day results unavailable.";
           tomorrowDate.textContent = "Next-day schedule unavailable.";
         } finally { giftRefresh.disabled = giftBusy = false; }
       }
