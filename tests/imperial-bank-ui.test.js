@@ -76,3 +76,46 @@ test("mature claim displays all 3 earned draws, while locked status explains ear
   assert.match(h.content.innerHTML,/after withdrawal/);
   assert.doesNotMatch(h.content.innerHTML,/expected return|projected earnings|\bROI\b/i);
 });
+
+test("legacy active cycle keeps every new deposit preview visible without allowing a new cycle",async()=>{
+  const active={qualifying_emp:5000,total_draws:10,ends_at:"2027-01-08T00:00:00Z"};
+  const h=makeHarness({success:true,config,activeCycle:active,cooldownActive:true,todayDrawAvailable:true,nextDrawNumber:2,
+    drawsConsumed:1,drawsRemaining:9,balances:{bankEmp:5000,liquidEmp:40000},recentDraws:[]});
+  await h.window.loadImperialBankState();
+  const html=h.content.innerHTML;
+  assert.match(html,/Active Treasury Cycle/);
+  assert.match(html,/1 of 10 regular draws consumed/);
+  assert.match(html,/Next Cycle — Deposit Options/);
+  assert.match(html,/Preview only during the current cycle/);
+  for(const amount of config.deposit.allowedAmounts) assert.match(html,new RegExp('data-amount="'+amount+'"'));
+  assert.match(html,/id="ib-start-btn"[^>]*disabled>Start 14-Day Cycle/);
+  assert.match(html,/id="ib-draw-btn"[^>]*>🎁 Make Treasury Draw/);
+  assert.doesNotMatch(html,/id="ib-draw-btn"[^>]*disabled/);
+  assert.equal((html.match(/id="ib-withdraw-btn"/g)||[]).length,1);
+  h.options[1].click();
+  assert.match(h.preview.innerHTML,/30×/);
+  assert.match(h.preview.innerHTML,/3 Premium Draws at maturity/);
+  assert.match(h.preview.innerHTML,/1 Imperial Ticket/);
+  assert.match(h.preview.innerHTML,/View regular draw probabilities/);
+  assert.match(h.content.innerHTML,/id="ib-start-btn"[^>]*disabled/);
+  // Even if an event is invoked programmatically, the active-cycle guard must not prompt or post.
+  let prompts=0;
+  h.window.confirm=()=>{prompts++;return false;};
+  h.start.click();
+  assert.equal(prompts,0);
+});
+
+test("deposit preview remains available during cooldown and Start is enabled only after cooldown",async()=>{
+  const h=makeHarness({success:true,config,activeCycle:null,cooldownActive:true,nextCycleAt:"2027-01-08T00:00:00Z",balances:{bankEmp:5000},recentDraws:[]});
+  await h.window.loadImperialBankState();
+  assert.match(h.content.innerHTML,/Next Cycle — Deposit Options/);
+  assert.match(h.content.innerHTML,/id="ib-start-btn"[^>]*disabled/);
+  h.options[0].click();
+  assert.match(h.preview.innerHTML,/20×/);
+  assert.match(h.preview.innerHTML,/2 Premium Draws at maturity/);
+  h.setState({success:true,config,activeCycle:null,cooldownActive:false,balances:{bankEmp:5000},recentDraws:[]});
+  await h.window.loadImperialBankState();
+  assert.match(h.content.innerHTML,/Start a Treasury Cycle/);
+  assert.doesNotMatch(h.content.innerHTML,/id="ib-start-btn"[^>]*disabled/);
+  assert.match(h.content.innerHTML,/id="ib-start-btn"[^>]*data-amount="5000"/);
+});
