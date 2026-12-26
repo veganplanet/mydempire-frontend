@@ -133,3 +133,11 @@ test("reward odds tables fit their card and retain the chance column",async()=>{
   assert.match(h.styles,/#imperial-bank-root \.ib-odds-table\s*\{[^}]*min-width:0 !important;[^}]*table-layout:fixed/);
   assert.match(h.styles,/#imperial-bank-root \.ib-odds-table th[^}]*white-space:normal !important/);
 });
+
+test("premium Chance column is wide enough and never breaks its heading or percentages",async()=>{
+  const h=makeHarness({success:true,config,balances:{liquidEmp:40000,bankEmp:0},recentDraws:[]});
+  await h.window.loadImperialBankState();
+  assert.match(h.styles,/\.ib-premium-odds-table th:last-child\s*\{\s*width:92px; letter-spacing:normal;/);
+  assert.match(h.styles,/\.ib-premium-odds-table th:last-child,#imperial-bank-root \.ib-premium-odds-table td:last-child\s*\{[^}]*white-space:nowrap !important; overflow-wrap:normal;/);
+  assert.match(h.styles,/\.ib-premium-odds-table th:last-child\{width:78px\}/);
+});

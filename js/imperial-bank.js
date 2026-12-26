@@ -113,11 +113,11 @@
       #imperial-bank-root .ib-odds-table th,#imperial-bank-root .ib-odds-table td { padding:8px 10px; border-bottom:1px solid #e2e8f0; text-align:left; vertical-align:top; white-space:normal !important; overflow-wrap:anywhere; }
       .ib-odds-table th { background:#f1f5f9; color:#334155; }
       .ib-odds-table td:last-child { font-variant-numeric:tabular-nums; }
-      #imperial-bank-root .ib-premium-odds-table th:last-child { width:76px; }
-      #imperial-bank-root .ib-premium-odds-table th:last-child,#imperial-bank-root .ib-premium-odds-table td:last-child { text-align:right; }
+      #imperial-bank-root .ib-premium-odds-table th:last-child { width:92px; letter-spacing:normal; }
+      #imperial-bank-root .ib-premium-odds-table th:last-child,#imperial-bank-root .ib-premium-odds-table td:last-child { text-align:right; white-space:nowrap !important; overflow-wrap:normal; }
       #imperial-bank-root .ib-regular-odds-table th:first-child { width:50px; }
       .ib-regular-odds span { display:inline-block; max-width:100%; box-sizing:border-box; margin:2px 4px 2px 0; padding:4px 6px; border-radius:6px; background:#f1f5f9; white-space:normal; overflow-wrap:anywhere; }
-      @media(max-width:520px){ .ib-tier-summary{grid-template-columns:1fr} #imperial-bank-root .ib-odds-table th,#imperial-bank-root .ib-odds-table td{padding:8px 6px} #imperial-bank-root .ib-premium-odds-table th:last-child{width:62px} }
+      @media(max-width:520px){ .ib-tier-summary{grid-template-columns:1fr} #imperial-bank-root .ib-odds-table th,#imperial-bank-root .ib-odds-table td{padding:8px 6px} #imperial-bank-root .ib-premium-odds-table th:last-child{width:78px} }
       .ib-option { padding:10px 14px; border:2px solid #dbe4f0; border-radius:12px; background:#fff; color:#334155; font-weight:900; cursor:pointer; }
       .ib-option:hover,.ib-option.selected { border-color:#d59b22; background:#fffbeb; color:#854d0e; }
       .ib-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:17px; }
