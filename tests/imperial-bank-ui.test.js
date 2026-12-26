@@ -23,6 +23,7 @@ function makeHarness(initialState) {
   let state=initialState;
   const content={innerHTML:""};
   const preview={innerHTML:""};
+  let styles="";
   function fakeButton(amount) {
     return {dataset:{amount:String(amount)},classList:{add(){},remove(){}},
       setAttribute(){},addEventListener(name,fn){this[name]=fn;}};
@@ -31,7 +32,7 @@ function makeHarness(initialState) {
   const start=fakeButton(1000);
   const document={
     getElementById(id){return {"imperial-bank-content":content,"ib-deposit-preview":preview,"ib-start-btn":start}[id]||null;},
-    createElement(){return {};},head:{appendChild(){}},
+    createElement(){return {};},head:{appendChild(style){styles=style.textContent;}},
     querySelectorAll(selector){return selector===".ib-option"?options:[];},
   };
   const window={location:{hostname:"localhost",search:""}};
@@ -39,7 +40,7 @@ function makeHarness(initialState) {
     window,document,localStorage:{getItem:()=>"alice"},URLSearchParams,console,
     fetch:async()=>({ok:true,json:async()=>state}),
   });
-  return {content,preview,options,start,window,setState(v){state=v;}};
+  return {content,preview,options,start,window,get styles(){return styles;},setState(v){state=v;}};
 }
 
 test("deposit options display 20K and 30K with proportional regular prizes and 2/3 fixed premium draws",async()=>{
@@ -118,4 +119,17 @@ test("deposit preview remains available during cooldown and Start is enabled onl
   assert.match(h.content.innerHTML,/Start a Treasury Cycle/);
   assert.doesNotMatch(h.content.innerHTML,/id="ib-start-btn"[^>]*disabled/);
   assert.match(h.content.innerHTML,/id="ib-start-btn"[^>]*data-amount="5000"/);
+});
+
+test("reward odds tables fit their card and retain the chance column",async()=>{
+  const h=makeHarness({success:true,config,balances:{liquidEmp:40000,bankEmp:0},recentDraws:[]});
+  await h.window.loadImperialBankState();
+  h.options[0].click();
+  assert.match(h.preview.innerHTML,/class="ib-odds-wrap"><table class="ib-odds-table ib-premium-odds-table"/);
+  assert.match(h.preview.innerHTML,/<th scope="col">Chance<\/th>/);
+  assert.match(h.preview.innerHTML,/<td>1 Imperial Ticket<\/td><td>1%<\/td>/);
+  assert.match(h.preview.innerHTML,/ib-regular-odds-table/);
+  assert.doesNotMatch(h.preview.innerHTML,/ib-odds-scroll/);
+  assert.match(h.styles,/#imperial-bank-root \.ib-odds-table\s*\{[^}]*min-width:0 !important;[^}]*table-layout:fixed/);
+  assert.match(h.styles,/#imperial-bank-root \.ib-odds-table th[^}]*white-space:normal !important/);
 });

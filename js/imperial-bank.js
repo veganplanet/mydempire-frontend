@@ -97,7 +97,7 @@
       .ib-stat-label { color:#64748b; font-size:12px; font-weight:900; letter-spacing:.055em; text-transform:uppercase; }
       .ib-stat-value { margin-top:7px; color:#102a56; font-size:23px; font-weight:950; }
       .ib-layout { display:grid; grid-template-columns:minmax(0,1.2fr) minmax(320px,.8fr); gap:18px; }
-      .ib-card { padding:21px; background:#fff; border:1px solid #dbe4f0; border-radius:18px; box-shadow:0 8px 22px rgba(15,23,42,.06); }
+      .ib-card { min-width:0; padding:21px; background:#fff; border:1px solid #dbe4f0; border-radius:18px; box-shadow:0 8px 22px rgba(15,23,42,.06); }
       .ib-card h3 { margin:0 0 8px; color:#102a56; font-size:20px; }
       .ib-muted { color:#64748b; line-height:1.5; }
       .ib-options { display:flex; flex-wrap:wrap; gap:9px; margin:17px 0; }
@@ -108,13 +108,16 @@
       .ib-premium-summary { border:1px solid #e8c66b; background:#fffdf6; border-radius:12px; padding:14px; margin:12px 0; color:#854d0e; }
       .ib-odds-details { margin:12px 0; }
       .ib-odds-details summary { cursor:pointer; font-weight:800; color:#1d4ed8; padding:8px 0; }
-      .ib-odds-scroll { overflow-x:auto; margin:10px 0; }
-      .ib-odds-table { border-collapse:collapse; width:100%; font-size:13px; background:#fff; color:#172033; }
-      .ib-odds-table th,.ib-odds-table td { padding:8px 10px; border-bottom:1px solid #e2e8f0; text-align:left; vertical-align:top; }
+      .ib-odds-wrap { min-width:0; max-width:100%; margin:10px 0; }
+      #imperial-bank-root .ib-odds-table { border-collapse:collapse; width:100% !important; min-width:0 !important; max-width:100% !important; table-layout:fixed; box-sizing:border-box; font-size:13px; background:#fff; color:#172033; }
+      #imperial-bank-root .ib-odds-table th,#imperial-bank-root .ib-odds-table td { padding:8px 10px; border-bottom:1px solid #e2e8f0; text-align:left; vertical-align:top; white-space:normal !important; overflow-wrap:anywhere; }
       .ib-odds-table th { background:#f1f5f9; color:#334155; }
       .ib-odds-table td:last-child { font-variant-numeric:tabular-nums; }
-      .ib-regular-odds span { display:inline-block; margin:2px 4px 2px 0; padding:4px 6px; border-radius:6px; background:#f1f5f9; white-space:nowrap; }
-      @media(max-width:520px){ .ib-tier-summary{grid-template-columns:1fr} }
+      #imperial-bank-root .ib-premium-odds-table th:last-child { width:76px; }
+      #imperial-bank-root .ib-premium-odds-table th:last-child,#imperial-bank-root .ib-premium-odds-table td:last-child { text-align:right; }
+      #imperial-bank-root .ib-regular-odds-table th:first-child { width:50px; }
+      .ib-regular-odds span { display:inline-block; max-width:100%; box-sizing:border-box; margin:2px 4px 2px 0; padding:4px 6px; border-radius:6px; background:#f1f5f9; white-space:normal; overflow-wrap:anywhere; }
+      @media(max-width:520px){ .ib-tier-summary{grid-template-columns:1fr} #imperial-bank-root .ib-odds-table th,#imperial-bank-root .ib-odds-table td{padding:8px 6px} #imperial-bank-root .ib-premium-odds-table th:last-child{width:62px} }
       .ib-option { padding:10px 14px; border:2px solid #dbe4f0; border-radius:12px; background:#fff; color:#334155; font-weight:900; cursor:pointer; }
       .ib-option:hover,.ib-option.selected { border-color:#d59b22; background:#fffbeb; color:#854d0e; }
       .ib-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:17px; }
@@ -187,8 +190,8 @@
 
   function renderPremiumOdds(outcomes) {
     if (!Array.isArray(outcomes) || !outcomes.length) return "";
-    return `<div class="ib-odds-scroll"><table class="ib-odds-table">
-      <thead><tr><th>Possible reward per Premium Draw</th><th>Chance</th></tr></thead>
+    return `<div class="ib-odds-wrap"><table class="ib-odds-table ib-premium-odds-table">
+      <thead><tr><th scope="col">Possible reward per Premium Draw</th><th scope="col">Chance</th></tr></thead>
       <tbody>${outcomes.map(o => `<tr><td>${escapeHtml(prizeLabel(o.type, Number(o.amount)))}</td><td>${number(o.chance)}%</td></tr>`).join("")}</tbody>
     </table></div>`;
   }
@@ -210,7 +213,7 @@
     });
     return `<details class="ib-odds-details"><summary>View regular draw probabilities</summary>
       <p class="ib-muted">Quantities shown for ${number(depositAmount)} EMP. One prize per regular draw, maximum one regular draw per UTC day.</p>
-      <div class="ib-odds-scroll"><table class="ib-odds-table"><thead><tr><th>Draw</th><th>Possible rewards and chances</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>
+      <div class="ib-odds-wrap"><table class="ib-odds-table ib-regular-odds-table"><thead><tr><th scope="col">Draw</th><th scope="col">Possible rewards and chances</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>
     </details>`;
   }
 
