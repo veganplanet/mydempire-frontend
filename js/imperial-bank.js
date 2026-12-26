@@ -154,7 +154,7 @@
               <div class="ib-history-title">${escapeHtml(row.reward_label || "Treasury Draw")}</div>
               <div class="ib-history-date">${escapeHtml(formatDate(row.created_at))}</div>
             </div>
-            <div class="ib-history-number">Draw #${number(row.draw_number)}</div>
+            <div class="ib-history-number">${row.is_premium ? "Premium" : `Draw #${number(row.draw_number)}`}</div>
           </div>`,
       )
       .join("")}</div>`;
@@ -172,6 +172,10 @@
     const allowed = Array.isArray(deposit.allowedAmounts)
       ? deposit.allowedAmounts
       : [1000, 2000, 3000, 4000, 5000];
+    const premiumChances = config.premium?.ticketChanceByDeposit || {};
+    const readyPremiumDraws = Array.isArray(state.readyPremiumDraws) ? state.readyPremiumDraws : [];
+    const currentPremium = state.currentPremium;
+    const premiumEnabled = Object.keys(premiumChances).length > 0;
     const defaultAmount = allowed[0] || 1000;
     const totalDraws = Number(active?.total_draws || cycleConfig.totalDraws || 10);
     const used = Number(state.drawsConsumed || 0);
@@ -191,8 +195,26 @@
     } else if (state.todayUsed && active) {
       notice = '<div class="ib-alert ib-alert-info">Today\'s Treasury Draw is complete. Your next draw becomes available after 00:00 UTC.</div>';
     } else if (!active && state.cooldownActive) {
-      notice = `<div class="ib-alert ib-alert-warning">This Treasury Cycle has ended or was withdrawn. A new cycle can start after ${escapeHtml(formatDate(state.nextCycleAt))}.</div>`;
+      notice = `<div class="ib-alert ib-alert-warning">Regular draws have ended or were withdrawn. A new cycle can start after ${escapeHtml(formatDate(state.nextCycleAt))}.</div>`;
     }
+
+    const premiumPanel = premiumEnabled ? `
+      <div class="ib-card" style="margin-top:18px">
+        <h3>🏅 Premium Treasury Draw</h3>
+        <p class="ib-muted">Deposit at a premium tier and retain it until the end of the 14-day UTC cycle. The extra draw is independent of your ten regular draws. It awards one Imperial Ticket if the ticket roll succeeds, otherwise EMP.</p>
+        <ul class="ib-rules">
+          ${Object.entries(premiumChances).map(([amount, chance]) => `<li><strong>${number(amount)} EMP:</strong> ${number(chance)}% Imperial Ticket chance per premium draw</li>`).join("")}
+        </ul>
+        ${currentPremium?.status === "WAITING" ? `<div class="ib-alert ib-alert-info">Your Premium Draw unlocks at ${escapeHtml(formatDate(currentPremium.endsAt))}. Early withdrawal forfeits it.</div>` : ""}
+        ${currentPremium?.status === "FORFEITED" ? '<div class="ib-alert ib-alert-warning">The Premium Draw for your latest cycle was forfeited by early withdrawal.</div>' : ""}
+        ${currentPremium?.status === "CLAIMED" ? '<div class="ib-alert ib-alert-info">The Premium Draw for your latest cycle has been claimed.</div>' : ""}
+        ${readyPremiumDraws.map((item) => `<div class="ib-meta" style="margin-top:10px">
+          <strong>${number(item.qualifyingEmp)} EMP cycle • Ready to claim</strong>
+          Matured ${escapeHtml(formatDate(item.endsAt))} · ${number(item.ticketChance)}% ticket chance
+          <div class="ib-actions"><button type="button" class="ib-btn ib-btn-gold ib-premium-btn" data-cycle-id="${escapeHtml(item.cycleId)}" ${enabled && owner ? "" : "disabled"}>Claim Premium Draw</button></div>
+        </div>`).join("")}
+        <p class="ib-muted">After maturity, the draw remains claimable even if you withdraw or start another cycle.</p>
+      </div>` : "";
 
     const cycleBody = active
       ? `
@@ -212,7 +234,7 @@
         <h3>Start a Treasury Cycle</h3>
         <div class="ib-muted">Choose an EMP deposit. Every deposit receives 10 draws; EMP rewards scale with the deposited amount.</div>
         <div class="ib-options" id="ib-deposit-options">
-          ${allowed.map((amount, index) => `<button type="button" class="ib-option${index === 0 ? " selected" : ""}" data-amount="${Number(amount)}">${number(amount)} EMP</button>`).join("")}
+          ${allowed.map((amount, index) => `<button type="button" class="ib-option${index === 0 ? " selected" : ""}" data-amount="${Number(amount)}">${number(amount)} EMP${premiumChances[amount] ? " ★" : ""}</button>`).join("")}
         </div>
         <div class="ib-muted">Available liquid balance: <strong>${number(liquidEmp)} EMP</strong></div>
         <div class="ib-actions">
@@ -239,15 +261,16 @@
         <div class="ib-card">
           <h3>How it works</h3>
           <ul class="ib-rules">
-            <li>Deposit ${number(deposit.minimumEmp || 1000)}–${number(deposit.maximumEmp || 5000)} EMP.</li>
+            <li>Choose one of the listed EMP deposit amounts.</li>
             <li>Receive ${number(cycleConfig.totalDraws || 10)} draws across ${number(cycleConfig.durationUtcDays || 14)} UTC days.</li>
-            <li>Maximum one draw per UTC day.</li>
+            <li>Maximum one regular draw per UTC day.</li>
             <li>Missed days do not add extra daily draws.</li>
             <li>Withdraw anytime, but unused draws are forfeited.</li>
             <li>The original 14-day window still controls when another cycle may begin.</li>
           </ul>
         </div>
       </div>
+      ${premiumPanel}
       <div class="ib-card ib-history">
         <h3>Recent Treasury Draws</h3>
         ${renderHistory(state.recentDraws)}
@@ -301,15 +324,17 @@
   }
 
   async function startCycle(amount) {
-    if (!window.confirm(`Deposit ${number(amount)} EMP and start a 14-day Treasury Cycle?`)) return;
+    const premiumChance = bankState?.config?.premium?.ticketChanceByDeposit?.[amount];
+    const premiumNote = premiumChance ? ` Your additional Premium Draw unlocks at maturity (${number(premiumChance)}% Imperial Ticket chance) and is lost if you withdraw early.` : "";
+    if (!window.confirm(`Deposit ${number(amount)} EMP and start a 14-day Treasury Cycle?${premiumNote}`)) return;
     try {
       showActionMessage("Starting your Treasury Cycle...");
       await postAction("start", { amount: Number(amount) });
       await loadImperialBankState();
       showActionMessage(`Treasury Cycle started with ${number(amount)} EMP.`, "info");
     } catch (error) {
+      if (bankState) renderState(bankState);
       showActionMessage(error.message || "Unable to start Treasury Cycle.", "error");
-      if (bankState) bindControls();
     }
   }
 
@@ -321,26 +346,41 @@
       const label = result?.draw?.reward_label || result?.reward?.type || "Treasury Draw complete";
       showActionMessage(`🎉 ${label}`, "info");
     } catch (error) {
+      if (bankState) renderState(bankState);
       showActionMessage(error.message || "Treasury Draw failed.", "error");
-      if (bankState) bindControls();
+    }
+  }
+
+  async function claimPremium(cycleId) {
+    try {
+      showActionMessage("Opening the Premium Treasury Draw...");
+      const result = await postAction("draw", { premiumCycleId: cycleId });
+      if (!result) return;
+      await loadImperialBankState();
+      showActionMessage(`🎉 ${result.draw?.reward_label || "Premium Draw complete"}`, "info");
+    } catch (error) {
+      if (bankState) renderState(bankState);
+      showActionMessage(error.message || "Premium Draw failed.", "error");
     }
   }
 
   async function withdraw() {
     const bankEmp = Number(bankState?.balances?.bankEmp || 0);
     const remaining = Number(bankState?.drawsRemaining || 0);
-    const warning = remaining > 0
-      ? `Withdraw ${number(bankEmp)} EMP now? Your remaining ${remaining} Treasury Draw${remaining === 1 ? "" : "s"} will be permanently forfeited.`
-      : `Withdraw ${number(bankEmp)} EMP from the Imperial Bank?`;
+    const waitingPremium = bankState?.currentPremium?.status === "WAITING";
+    const warnings = [];
+    if (remaining > 0) warnings.push(`Your remaining ${remaining} regular Treasury Draw${remaining === 1 ? "" : "s"} will be permanently forfeited.`);
+    if (waitingPremium) warnings.push("Your unearned Premium Draw will also be permanently forfeited.");
+    const warning = `Withdraw ${number(bankEmp)} EMP from the Imperial Bank? ${warnings.join(" ")}`;
     if (!window.confirm(warning)) return;
     try {
       showActionMessage("Returning banked EMP to your liquid balance...");
       const result = await postAction("withdraw");
       await loadImperialBankState();
-      showActionMessage(`${number(result.withdrawnEmp)} EMP withdrawn successfully.`, "info");
+      showActionMessage(`${number(result.withdrawnEmp)} EMP withdrawn successfully.${result.forfeitedPremium ? " Premium Draw forfeited." : ""}`, "info");
     } catch (error) {
+      if (bankState) renderState(bankState);
       showActionMessage(error.message || "Withdrawal failed.", "error");
-      if (bankState) bindControls();
     }
   }
 
@@ -357,6 +397,9 @@
     startButton?.addEventListener("click", () => startCycle(startButton.dataset.amount));
     document.getElementById("ib-draw-btn")?.addEventListener("click", makeDraw);
     document.getElementById("ib-withdraw-btn")?.addEventListener("click", withdraw);
+    document.querySelectorAll(".ib-premium-btn").forEach((button) => {
+      button.addEventListener("click", () => claimPremium(button.dataset.cycleId));
+    });
   }
 
   async function loadImperialBankState() {
