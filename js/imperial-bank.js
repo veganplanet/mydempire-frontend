@@ -284,7 +284,9 @@
         <p class="ib-muted">Earned Premium Draws stay claimable after maturity, even after withdrawal or another cycle. Each draw awards one independent prize.</p>
       </div>` : "";
 
-    const cycleBody = active
+    // Current cycle actions and future deposit previews are separate.
+    // The chooser is always visible, but an ongoing cycle cannot be replaced.
+    const activeCycleBody = active
       ? `
         <h3>Active Treasury Cycle</h3>
         <div class="ib-muted">Your deposited EMP remains withdrawable at any time.</div>
@@ -300,9 +302,14 @@
           <button id="ib-withdraw-btn" class="ib-btn ib-btn-danger" ${canWithdraw ? "" : "disabled"}>Withdraw ${number(bankEmp)} EMP</button>
         </div>
         ${renderRegularOdds(config, active.qualifying_emp)}`
-      : `
-        <h3>Start a Treasury Cycle</h3>
-        <div class="ib-muted">Choose a deposit. All tiers receive ten regular draws; premium tiers unlock extra draws at maturity.</div>
+      : "";
+
+    const cycleLocked = Boolean(active || state.cooldownActive);
+    const cycleUnlocksAt = active?.ends_at || state.nextCycleAt || cycle?.ends_at;
+    const depositBody = `
+        <h3>${cycleLocked ? "Next Cycle — Deposit Options" : "Start a Treasury Cycle"}</h3>
+        <div class="ib-muted">Choose a deposit to compare regular reward amounts, premium draws and reward probabilities. All tiers receive ten regular draws.</div>
+        ${cycleLocked ? `<div class="ib-alert ib-alert-info"><strong>Preview only during the current cycle.</strong> You can compare every tier now. A new cycle cannot start until ${escapeHtml(formatDate(cycleUnlocksAt))}.</div>` : ""}
         <div class="ib-options" id="ib-deposit-options">
           ${allowed.map(amount => `<button type="button" class="ib-option${amount === defaultAmount ? " selected" : ""}" aria-pressed="${amount === defaultAmount}" data-amount="${Number(amount)}">${number(amount)} EMP${premiumTiers[amount] ? ` · ★${premiumTiers[amount].draws}` : ""}</button>`).join("")}
         </div>
@@ -311,7 +318,7 @@
         ${bankEmp ? '<div class="ib-muted">Reuse the banked deposit at renewal, or withdraw first to choose a different tier.</div>' : ""}
         <div class="ib-actions">
           <button id="ib-start-btn" class="ib-btn ib-btn-primary" data-amount="${Number(defaultAmount)}" ${canStart ? "" : "disabled"}>Start 14-Day Cycle</button>
-          ${canWithdraw ? `<button id="ib-withdraw-btn" class="ib-btn ib-btn-danger">Withdraw ${number(bankEmp)} EMP</button>` : ""}
+          ${!active && canWithdraw ? `<button id="ib-withdraw-btn" class="ib-btn ib-btn-danger">Withdraw ${number(bankEmp)} EMP</button>` : ""}
         </div>`;
 
     setContent(`
@@ -328,8 +335,9 @@
         <div class="ib-stat"><div class="ib-stat-label">Regular Draws Remaining</div><div class="ib-stat-value">${active ? remaining : "--"}</div></div>
         <div class="ib-stat"><div class="ib-stat-label">Cycle Status</div><div class="ib-stat-value">${escapeHtml(active ? "Active" : state.cooldownActive ? "Cooldown" : "Ready")}</div></div>
       </div>
+      ${activeCycleBody ? `<div class="ib-card ib-current-cycle" style="margin-bottom:18px">${activeCycleBody}</div>` : ""}
       <div class="ib-layout">
-        <div class="ib-card">${cycleBody}</div>
+        <div class="ib-card">${depositBody}</div>
         <div class="ib-card">
           <h3>How it works</h3>
           <ul class="ib-rules">
@@ -397,6 +405,7 @@
   }
 
   async function startCycle(amount) {
+    if (!bankState?.config?.enabled || !isOwnerView() || bankState.activeCycle || bankState.cooldownActive) return;
     const count = Number(bankState?.config?.premium?.tiers?.[amount]?.draws || 0);
     const premiumNote = count ? ` Your ${premiumLabel(count)} ${count === 1 ? "unlocks" : "unlock"} at maturity and ${count === 1 ? "is" : "are"} forfeited if you withdraw early.` : "";
     if (!window.confirm(`Deposit ${number(amount)} EMP and start a 14-day Treasury Cycle?${premiumNote}`)) return;
@@ -474,7 +483,9 @@
         if (preview && bankState) preview.innerHTML = renderSelectionPreview(bankState.config || {}, Number(button.dataset.amount));
       });
     });
-    startButton?.addEventListener("click", () => startCycle(startButton.dataset.amount));
+    startButton?.addEventListener("click", () => {
+      if (!startButton.disabled) startCycle(startButton.dataset.amount);
+    });
     document.getElementById("ib-draw-btn")?.addEventListener("click", makeDraw);
     document.getElementById("ib-withdraw-btn")?.addEventListener("click", withdraw);
     document.querySelectorAll(".ib-premium-btn").forEach((button) => {
