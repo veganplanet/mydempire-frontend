@@ -101,6 +101,20 @@
       .ib-card h3 { margin:0 0 8px; color:#102a56; font-size:20px; }
       .ib-muted { color:#64748b; line-height:1.5; }
       .ib-options { display:flex; flex-wrap:wrap; gap:9px; margin:17px 0; }
+      .ib-tier-summary { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:8px; margin:12px 0; }
+      .ib-tier-summary div { background:#f8fafc; border:1px solid #dbe4f0; border-radius:10px; padding:10px; }
+      .ib-tier-summary span { display:block; font-size:12px; color:#64748b; line-height:1.3; }
+      .ib-tier-summary strong { display:block; font-size:20px; color:#102a56; margin-top:5px; }
+      .ib-premium-summary { border:1px solid #e8c66b; background:#fffdf6; border-radius:12px; padding:14px; margin:12px 0; color:#854d0e; }
+      .ib-odds-details { margin:12px 0; }
+      .ib-odds-details summary { cursor:pointer; font-weight:800; color:#1d4ed8; padding:8px 0; }
+      .ib-odds-scroll { overflow-x:auto; margin:10px 0; }
+      .ib-odds-table { border-collapse:collapse; width:100%; font-size:13px; background:#fff; color:#172033; }
+      .ib-odds-table th,.ib-odds-table td { padding:8px 10px; border-bottom:1px solid #e2e8f0; text-align:left; vertical-align:top; }
+      .ib-odds-table th { background:#f1f5f9; color:#334155; }
+      .ib-odds-table td:last-child { font-variant-numeric:tabular-nums; }
+      .ib-regular-odds span { display:inline-block; margin:2px 4px 2px 0; padding:4px 6px; border-radius:6px; background:#f1f5f9; white-space:nowrap; }
+      @media(max-width:520px){ .ib-tier-summary{grid-template-columns:1fr} }
       .ib-option { padding:10px 14px; border:2px solid #dbe4f0; border-radius:12px; background:#fff; color:#334155; font-weight:900; cursor:pointer; }
       .ib-option:hover,.ib-option.selected { border-color:#d59b22; background:#fffbeb; color:#854d0e; }
       .ib-actions { display:flex; flex-wrap:wrap; gap:10px; margin-top:17px; }
@@ -154,10 +168,66 @@
               <div class="ib-history-title">${escapeHtml(row.reward_label || "Treasury Draw")}</div>
               <div class="ib-history-date">${escapeHtml(formatDate(row.created_at))}</div>
             </div>
-            <div class="ib-history-number">Draw #${number(row.draw_number)}</div>
+            <div class="ib-history-number">${row.is_premium ? "Premium" : `Draw #${number(row.draw_number)}`}</div>
           </div>`,
       )
       .join("")}</div>`;
+  }
+
+  function prizeLabel(type, amount) {
+    if (type === "IMPERIAL_FRAGMENT") return `${number(amount)} Imperial Fragment${amount === 1 ? "" : "s"}`;
+    if (type === "TICKET") return `${number(amount)} Imperial Ticket${amount === 1 ? "" : "s"}`;
+    if (type === "IMPERIAL_MINT_BLUEPRINT") return `${number(amount)} Imperial Mint Blueprint`;
+    return `${number(amount)} ${String(type || "")}`;
+  }
+
+  function premiumLabel(count) {
+    return `${number(count)} Premium Draw${Number(count) === 1 ? "" : "s"}`;
+  }
+
+  function renderPremiumOdds(outcomes) {
+    if (!Array.isArray(outcomes) || !outcomes.length) return "";
+    return `<div class="ib-odds-scroll"><table class="ib-odds-table">
+      <thead><tr><th>Possible reward per Premium Draw</th><th>Chance</th></tr></thead>
+      <tbody>${outcomes.map(o => `<tr><td>${escapeHtml(prizeLabel(o.type, Number(o.amount)))}</td><td>${number(o.chance)}%</td></tr>`).join("")}</tbody>
+    </table></div>`;
+  }
+
+  function renderRegularOdds(config, depositAmount) {
+    const rules = config.regularRewards;
+    if (!Array.isArray(rules?.matrix)) return "";
+    const multiplier = Number(depositAmount) / Number(config.deposit?.minimumEmp || 1000);
+    const rows = rules.matrix.map(row => {
+      const listed = row.outcomes || [];
+      const fallback = Math.max(0, 100 - listed.reduce((sum, o) => sum + Number(o.chance), 0));
+      const outcomes = [...listed, {type:"EMP", amount:rules.fallbackEmp, chance:fallback}];
+      return `<tr><td>${number(row.drawNumber)}</td><td class="ib-regular-odds">${outcomes.map(o => {
+        let amount = Number(o.amount);
+        if (o.type === "EMP") amount *= multiplier;
+        if (o.type === "AP") amount = Math.min(Number(rules.maximumApPerDraw || 10), Math.ceil(amount * Math.sqrt(multiplier)));
+        return `<span>${escapeHtml(prizeLabel(o.type, amount))} <strong>${number(o.chance)}%</strong></span>`;
+      }).join("")}</td></tr>`;
+    });
+    return `<details class="ib-odds-details"><summary>View regular draw probabilities</summary>
+      <p class="ib-muted">Quantities shown for ${number(depositAmount)} EMP. One prize per regular draw, maximum one regular draw per UTC day.</p>
+      <div class="ib-odds-scroll"><table class="ib-odds-table"><thead><tr><th>Draw</th><th>Possible rewards and chances</th></tr></thead><tbody>${rows.join("")}</tbody></table></div>
+    </details>`;
+  }
+
+  function renderSelectionPreview(config, amount) {
+    const tier = config.premium?.tiers?.[amount];
+    const count = Number(tier?.draws || 0);
+    const multiplier = Number(amount) / Number(config.deposit?.minimumEmp || 1000);
+    return `<div class="ib-tier-summary">
+      <div><span>Regular draws</span><strong>${number(config.cycle?.totalDraws || 10)}</strong></div>
+      <div><span>Regular EMP multiplier</span><strong>${number(multiplier)}×</strong></div>
+      <div><span>Premium draws at maturity</span><strong>${number(count)}</strong></div>
+    </div>
+    ${count ? `<div class="ib-premium-summary"><strong>🏆 ${premiumLabel(count)} at maturity</strong>
+      <p class="ib-muted">One reward per independent draw. Premium amounts are fixed, not multiplied. Early withdrawal forfeits all Premium Draws.</p>
+      ${renderPremiumOdds(tier.outcomes)}</div>` :
+      Object.keys(config.premium?.tiers || {}).length ? '<p class="ib-muted">Premium Draws are available with deposits of 7,500 EMP and above.</p>' : ""}
+    ${renderRegularOdds(config, amount)}`;
   }
 
   function renderState(state) {
@@ -172,13 +242,17 @@
     const allowed = Array.isArray(deposit.allowedAmounts)
       ? deposit.allowedAmounts
       : [1000, 2000, 3000, 4000, 5000];
-    const defaultAmount = allowed[0] || 1000;
+    const premiumTiers = config.premium?.tiers || {};
+    const readyPremiumDraws = Array.isArray(state.readyPremiumDraws) ? state.readyPremiumDraws : [];
+    const currentPremium = state.currentPremium;
+    const premiumEnabled = Object.keys(premiumTiers).length > 0;
     const totalDraws = Number(active?.total_draws || cycleConfig.totalDraws || 10);
     const used = Number(state.drawsConsumed || 0);
     const remaining = Number(state.drawsRemaining || 0);
     const progress = totalDraws ? Math.min(100, (used / totalDraws) * 100) : 0;
     const bankEmp = Number(state.balances?.bankEmp || 0);
     const liquidEmp = Number(state.balances?.liquidEmp || 0);
+    const defaultAmount = allowed.includes(bankEmp) ? bankEmp : (allowed[0] || 1000);
     const canStart = enabled && owner && !active && !state.cooldownActive;
     const canDraw = enabled && owner && Boolean(state.todayDrawAvailable);
     const canWithdraw = owner && bankEmp > 0;
@@ -191,15 +265,32 @@
     } else if (state.todayUsed && active) {
       notice = '<div class="ib-alert ib-alert-info">Today\'s Treasury Draw is complete. Your next draw becomes available after 00:00 UTC.</div>';
     } else if (!active && state.cooldownActive) {
-      notice = `<div class="ib-alert ib-alert-warning">This Treasury Cycle has ended or was withdrawn. A new cycle can start after ${escapeHtml(formatDate(state.nextCycleAt))}.</div>`;
+      notice = `<div class="ib-alert ib-alert-warning">Regular draws have ended or were withdrawn. A new cycle can start after ${escapeHtml(formatDate(state.nextCycleAt))}.</div>`;
     }
+
+    const premiumPanel = premiumEnabled && (currentPremium || readyPremiumDraws.length) ? `
+      <div class="ib-card ib-premium-panel" style="margin-top:18px">
+        <h3>🏅 Premium Treasury Draws</h3>
+        ${currentPremium?.status === "WAITING" ? `<div class="ib-alert ib-alert-info"><strong>${premiumLabel(currentPremium.remaining)} locked</strong><br>Unlocks at ${escapeHtml(formatDate(currentPremium.endsAt))}. Early withdrawal forfeits all remaining Premium Draws.</div>
+          <details class="ib-odds-details"><summary>View premium reward probabilities</summary>${renderPremiumOdds(currentPremium.outcomes)}</details>` : ""}
+        ${currentPremium?.status === "FORFEITED" ? `<div class="ib-alert ib-alert-warning">${premiumLabel(currentPremium.total)} for the latest cycle forfeited by early withdrawal.</div>` : ""}
+        ${currentPremium?.status === "CLAIMED" ? `<div class="ib-alert ib-alert-info">All ${premiumLabel(currentPremium.total)} for your latest cycle have been claimed.</div>` : ""}
+        ${readyPremiumDraws.map(item => `<div class="ib-meta" style="margin-top:10px">
+          <strong>${number(item.qualifyingEmp)} EMP cycle · ${premiumLabel(item.remaining)} ready</strong>
+          Matured ${escapeHtml(formatDate(item.endsAt))} · ${number(item.ticketChance)}% Imperial Ticket chance per draw
+          <details class="ib-odds-details"><summary>View premium reward probabilities</summary>${renderPremiumOdds(item.outcomes)}</details>
+          <div class="ib-actions"><button type="button" class="ib-btn ib-btn-gold ib-premium-btn" data-cycle-id="${escapeHtml(item.cycleId)}" ${enabled && owner ? "" : "disabled"}>Claim ${premiumLabel(item.remaining)}</button></div>
+        </div>`).join("")}
+        <p class="ib-muted">Earned Premium Draws stay claimable after maturity, even after withdrawal or another cycle. Each draw awards one independent prize.</p>
+      </div>` : "";
 
     const cycleBody = active
       ? `
         <h3>Active Treasury Cycle</h3>
         <div class="ib-muted">Your deposited EMP remains withdrawable at any time.</div>
         <div class="ib-progress"><span style="width:${progress}%"></span></div>
-        <div class="ib-muted">${used} of ${totalDraws} draws consumed</div>
+        <div class="ib-muted">${used} of ${totalDraws} regular draws consumed</div>
+        <div class="ib-muted">Deposit: <strong>${number(active.qualifying_emp)} EMP</strong> · Regular EMP multiplier: <strong>${number(Number(active.qualifying_emp) / Number(deposit.minimumEmp || 1000))}×</strong>${currentPremium ? ` · ${premiumLabel(currentPremium.total)} at maturity` : ""}</div>
         <div class="ib-cycle-meta">
           <div class="ib-meta">Next draw<strong>${state.todayDrawAvailable ? `Draw #${number(state.nextDrawNumber)} available now` : "After 00:00 UTC"}</strong></div>
           <div class="ib-meta">Cycle ends<strong>${escapeHtml(formatDate(active.ends_at))}</strong></div>
@@ -207,14 +298,17 @@
         <div class="ib-actions">
           <button id="ib-draw-btn" class="ib-btn ib-btn-gold" ${canDraw ? "" : "disabled"}>🎁 Make Treasury Draw</button>
           <button id="ib-withdraw-btn" class="ib-btn ib-btn-danger" ${canWithdraw ? "" : "disabled"}>Withdraw ${number(bankEmp)} EMP</button>
-        </div>`
+        </div>
+        ${renderRegularOdds(config, active.qualifying_emp)}`
       : `
         <h3>Start a Treasury Cycle</h3>
-        <div class="ib-muted">Choose an EMP deposit. Every deposit receives 10 draws; EMP rewards scale with the deposited amount.</div>
+        <div class="ib-muted">Choose a deposit. All tiers receive ten regular draws; premium tiers unlock extra draws at maturity.</div>
         <div class="ib-options" id="ib-deposit-options">
-          ${allowed.map((amount, index) => `<button type="button" class="ib-option${index === 0 ? " selected" : ""}" data-amount="${Number(amount)}">${number(amount)} EMP</button>`).join("")}
+          ${allowed.map(amount => `<button type="button" class="ib-option${amount === defaultAmount ? " selected" : ""}" aria-pressed="${amount === defaultAmount}" data-amount="${Number(amount)}">${number(amount)} EMP${premiumTiers[amount] ? ` · ★${premiumTiers[amount].draws}` : ""}</button>`).join("")}
         </div>
+        <div id="ib-deposit-preview">${renderSelectionPreview(config, defaultAmount)}</div>
         <div class="ib-muted">Available liquid balance: <strong>${number(liquidEmp)} EMP</strong></div>
+        ${bankEmp ? '<div class="ib-muted">Reuse the banked deposit at renewal, or withdraw first to choose a different tier.</div>' : ""}
         <div class="ib-actions">
           <button id="ib-start-btn" class="ib-btn ib-btn-primary" data-amount="${Number(defaultAmount)}" ${canStart ? "" : "disabled"}>Start 14-Day Cycle</button>
           ${canWithdraw ? `<button id="ib-withdraw-btn" class="ib-btn ib-btn-danger">Withdraw ${number(bankEmp)} EMP</button>` : ""}
@@ -224,14 +318,14 @@
       <div class="ib-hero">
         <h2>Imperial Bank</h2>
         <p>Temporarily place unused EMP in the Imperial Treasury and unlock 10 progressive reward draws across a 14-day UTC cycle.</p>
-        <span class="ib-pill">Treasury Draw • No APY • No fixed interest</span>
+        <span class="ib-pill">Treasury Draws · 14-day UTC cycle</span>
       </div>
       ${notice}
       <div id="ib-action-message"></div>
       <div class="ib-grid">
         <div class="ib-stat"><div class="ib-stat-label">Liquid EMP</div><div class="ib-stat-value">${number(liquidEmp)}</div></div>
         <div class="ib-stat"><div class="ib-stat-label">Banked EMP</div><div class="ib-stat-value">${number(bankEmp)}</div></div>
-        <div class="ib-stat"><div class="ib-stat-label">Draws Remaining</div><div class="ib-stat-value">${active ? remaining : "--"}</div></div>
+        <div class="ib-stat"><div class="ib-stat-label">Regular Draws Remaining</div><div class="ib-stat-value">${active ? remaining : "--"}</div></div>
         <div class="ib-stat"><div class="ib-stat-label">Cycle Status</div><div class="ib-stat-value">${escapeHtml(active ? "Active" : state.cooldownActive ? "Cooldown" : "Ready")}</div></div>
       </div>
       <div class="ib-layout">
@@ -239,15 +333,17 @@
         <div class="ib-card">
           <h3>How it works</h3>
           <ul class="ib-rules">
-            <li>Deposit ${number(deposit.minimumEmp || 1000)}–${number(deposit.maximumEmp || 5000)} EMP.</li>
+            <li>Choose one of the listed EMP deposit amounts.</li>
             <li>Receive ${number(cycleConfig.totalDraws || 10)} draws across ${number(cycleConfig.durationUtcDays || 14)} UTC days.</li>
-            <li>Maximum one draw per UTC day.</li>
+            <li>Maximum one regular draw per UTC day.</li>
             <li>Missed days do not add extra daily draws.</li>
-            <li>Withdraw anytime, but unused draws are forfeited.</li>
+            <li>Withdraw anytime. Early withdrawal forfeits unused regular draws and any unearned Premium Draws.</li>
             <li>The original 14-day window still controls when another cycle may begin.</li>
+            ${premiumEnabled ? "<li>Premium draws: 7,500 and 10,000 EMP = 1; 20,000 EMP = 2; 30,000 EMP = 3.</li>" : ""}
           </ul>
         </div>
       </div>
+      ${premiumPanel}
       <div class="ib-card ib-history">
         <h3>Recent Treasury Draws</h3>
         ${renderHistory(state.recentDraws)}
@@ -301,15 +397,17 @@
   }
 
   async function startCycle(amount) {
-    if (!window.confirm(`Deposit ${number(amount)} EMP and start a 14-day Treasury Cycle?`)) return;
+    const count = Number(bankState?.config?.premium?.tiers?.[amount]?.draws || 0);
+    const premiumNote = count ? ` Your ${premiumLabel(count)} ${count === 1 ? "unlocks" : "unlock"} at maturity and ${count === 1 ? "is" : "are"} forfeited if you withdraw early.` : "";
+    if (!window.confirm(`Deposit ${number(amount)} EMP and start a 14-day Treasury Cycle?${premiumNote}`)) return;
     try {
       showActionMessage("Starting your Treasury Cycle...");
       await postAction("start", { amount: Number(amount) });
       await loadImperialBankState();
       showActionMessage(`Treasury Cycle started with ${number(amount)} EMP.`, "info");
     } catch (error) {
+      if (bankState) renderState(bankState);
       showActionMessage(error.message || "Unable to start Treasury Cycle.", "error");
-      if (bankState) bindControls();
     }
   }
 
@@ -321,26 +419,42 @@
       const label = result?.draw?.reward_label || result?.reward?.type || "Treasury Draw complete";
       showActionMessage(`🎉 ${label}`, "info");
     } catch (error) {
+      if (bankState) renderState(bankState);
       showActionMessage(error.message || "Treasury Draw failed.", "error");
-      if (bankState) bindControls();
+    }
+  }
+
+  async function claimPremium(cycleId) {
+    try {
+      showActionMessage("Opening your Premium Treasury Draws...");
+      const result = await postAction("draw", { premiumCycleId: cycleId });
+      if (!result) return;
+      await loadImperialBankState();
+      const draws = Array.isArray(result.draws) ? result.draws : [result.draw].filter(Boolean);
+      showActionMessage(`🎉 ${draws.map(draw => draw.reward_label).join(" · ") || "Premium Draws complete"}`, "info");
+    } catch (error) {
+      if (bankState) renderState(bankState);
+      showActionMessage(error.message || "Premium Draw failed.", "error");
     }
   }
 
   async function withdraw() {
     const bankEmp = Number(bankState?.balances?.bankEmp || 0);
     const remaining = Number(bankState?.drawsRemaining || 0);
-    const warning = remaining > 0
-      ? `Withdraw ${number(bankEmp)} EMP now? Your remaining ${remaining} Treasury Draw${remaining === 1 ? "" : "s"} will be permanently forfeited.`
-      : `Withdraw ${number(bankEmp)} EMP from the Imperial Bank?`;
+    const waitingPremium = bankState?.currentPremium?.status === "WAITING";
+    const warnings = [];
+    if (remaining > 0) warnings.push(`Your remaining ${remaining} regular Treasury Draw${remaining === 1 ? "" : "s"} will be permanently forfeited.`);
+    if (waitingPremium) warnings.push(`Your ${premiumLabel(bankState.currentPremium.remaining)} will also be permanently forfeited.`);
+    const warning = `Withdraw ${number(bankEmp)} EMP from the Imperial Bank? ${warnings.join(" ")}`;
     if (!window.confirm(warning)) return;
     try {
       showActionMessage("Returning banked EMP to your liquid balance...");
       const result = await postAction("withdraw");
       await loadImperialBankState();
-      showActionMessage(`${number(result.withdrawnEmp)} EMP withdrawn successfully.`, "info");
+      showActionMessage(`${number(result.withdrawnEmp)} EMP withdrawn successfully.${result.forfeitedPremiumDraws ? ` ${premiumLabel(result.forfeitedPremiumDraws)} forfeited.` : ""}`, "info");
     } catch (error) {
+      if (bankState) renderState(bankState);
       showActionMessage(error.message || "Withdrawal failed.", "error");
-      if (bankState) bindControls();
     }
   }
 
@@ -349,14 +463,23 @@
     const startButton = document.getElementById("ib-start-btn");
     optionButtons.forEach((button) => {
       button.addEventListener("click", () => {
-        optionButtons.forEach((item) => item.classList.remove("selected"));
+        optionButtons.forEach((item) => {
+          item.classList.remove("selected");
+          item.setAttribute("aria-pressed", "false");
+        });
         button.classList.add("selected");
+        button.setAttribute("aria-pressed", "true");
         if (startButton) startButton.dataset.amount = button.dataset.amount;
+        const preview = document.getElementById("ib-deposit-preview");
+        if (preview && bankState) preview.innerHTML = renderSelectionPreview(bankState.config || {}, Number(button.dataset.amount));
       });
     });
     startButton?.addEventListener("click", () => startCycle(startButton.dataset.amount));
     document.getElementById("ib-draw-btn")?.addEventListener("click", makeDraw);
     document.getElementById("ib-withdraw-btn")?.addEventListener("click", withdraw);
+    document.querySelectorAll(".ib-premium-btn").forEach((button) => {
+      button.addEventListener("click", () => claimPremium(button.dataset.cycleId));
+    });
   }
 
   async function loadImperialBankState() {
