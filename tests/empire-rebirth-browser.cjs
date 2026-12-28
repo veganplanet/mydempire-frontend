@@ -1,7 +1,7 @@
 const {chromium}=require("playwright"),fs=require("fs"),assert=require("assert/strict");
 const root=process.cwd();
 const R={
- ACTIVITIES:[["LOGIN","Daily login",2],["HIVE_CLAIM","Claim HIVE reward",3],["GOODS","Collect Factory Goods",5],["OPERATION","Complete Empire Operation",10],["FULFILLMENT","Complete Fulfillment",10],["RAT","Rat Cleanup",10],["CRATE","Open Daily Crate",5],["REPORT","Claim Empire Report",5],["MAINTENANCE","Factory Maintenance",5],["BANK","Imperial Bank Treasury Draw",5],["REDEMPTION","Submit 100 PV in regular Goods Redemption",5],["BUILD","Complete construction",10],["UPGRADE","Complete upgrade",10],["FOUNDRY","Craft blueprint",10],["PACK","Open Pack",10],["ACADEMY","Correct Empire Academy answer",3],["GIFT","Claim regular Imperial Gift Drop",5]].map(([code,label,re])=>({code,label,re})),
+ ACTIVITIES:[["LOGIN","Daily login",2],["HIVE_CLAIM","Claim HIVE reward",3],["GOODS","Collect Factory Goods",5],["OPERATION","Complete Empire Operation",10],["FULFILLMENT","Complete Fulfillment",10],["RAT","Rat Cleanup",10],["CRATE","Open Daily Crate",5],["REPORT","Claim Empire Report",5],["MAINTENANCE","Factory Maintenance",5],["BANK","Imperial Bank Treasury Draw",5],["REDEMPTION","Submit 100 PV in regular Goods Redemption",5],["BUILD","Complete construction",10],["UPGRADE","Complete upgrade",10],["FOUNDRY","Craft blueprint",10],["PACK","Open Pack",10],["ACADEMY","Correct Empire Academy answer",3],["GIFT","Claim regular Imperial Gift Drop",5],["GOLDEN_GIFT","Claim Golden Gift",7]].map(([code,label,re])=>({code,label,re})),
  MILESTONES:[70,140,210,280,350,420,490].map((re,i)=>({re,emp:[25,50,100,200,250,350,500][i],ap:[5,10,15,25,35,40,50][i],smp:re>=210?1:0,fragment:re>=350?1:0})),
  PRIZES:[["HIVE_3","3 HIVE"],["HIVE_5","5 HIVE"],["B4","B4 Blueprint"],["PACK","Genesis Pack"],["MINT","Imperial Mint Blueprint"]].map(([key,label],i)=>({key,label,re:1200*(i+1)})),
  DISTRICTS:["Food","Textile","Pharma","Chemical","Supermarket"],
@@ -27,10 +27,11 @@ for(const width of [390,1280]){
  const introOrder=await page.locator("main.rb > section").evaluateAll(sections=>sections.slice(0,5).map(s=>s.id||s.className));
  assert.deepEqual(introOrder,["hero","rb-district-overview","rb-how-it-works","rb-registration","rb-live"]);
  await page.getByText("365 / 490", {exact:true}).waitFor();await page.getByText("Qualified",{exact:true}).waitFor();
- assert.equal(await page.locator("#rb-activities .live-line").count(),17);
+ assert.equal(await page.locator("#rb-activities .live-line").count(),18);
  assert.equal(await page.locator("#rb-activities .live-line").filter({hasText:"Correct Empire Academy answer"}).locator("strong").textContent(),"3 RE");
  assert.equal(await page.locator("#rb-activities .live-line").filter({hasText:"Claim regular Imperial Gift Drop"}).locator("strong").textContent(),"5 RE");
- assert.equal(await page.getByText("Golden Gifts do not count.",{exact:false}).count(),1);
+ assert.equal(await page.locator("#rb-activities .live-line").filter({hasText:"Claim Golden Gift"}).locator("strong").textContent(),"7 RE");
+ assert.equal(await page.getByText("A Golden Gift does not also count as a regular gift.",{exact:false}).count(),1);
  assert.equal(await page.getByText("RE counts on the UTC day the quiz result is published",{exact:false}).count(),1);
  assert.equal(await page.locator("#rb-community .live-card").count(),5);
  assert.equal(await page.locator("#rb-milestones .live-line").count(),7);
