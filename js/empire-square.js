@@ -55,7 +55,7 @@
 
   #panel::backdrop{background:#fffefa}
   #panel header{padding-top:calc(12px + env(safe-area-inset-top));min-height:64px}
-  #panel[data-topic-view] main{background:#fffefa}
+  #panel[data-topic-view] main{background:#fff}
   #panel:not([data-topic-view]) #feed{width:100%;max-width:1050px;align-self:center}
   @media(min-width:741px){#panel aside{flex-basis:clamp(300px,29%,420px)}
     #panel .folded aside{flex-basis:72px}
@@ -162,8 +162,8 @@
   #topics{padding:0 10px 14px}
   .topic{display:flex;align-items:flex-start;gap:10px;background:white;border:1px solid #dce4da;border-radius:11px;
     width:100%;text-align:left;margin:0 0 8px;padding:13px 11px;color:#263c33;font-weight:400}
-  .topic:hover{border-color:#89bca5;background:#fafffb}
-  .topic[aria-pressed=true]{background:#dff2e7;border-color:#80b99f;box-shadow:inset 3px 0 #168257}
+  .topic:hover{border-color:#89bca5;background:#fff}
+  .topic[aria-pressed=true]{background:#fff;border-color:#80b99f;box-shadow:inset 3px 0 #168257}
   .topic-copy,.content{min-width:0;flex:1}
   .preview{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;line-height:1.45;margin:4px 0 7px;overflow-wrap:anywhere}
   .byline{flex-wrap:wrap;gap:3px 8px}
