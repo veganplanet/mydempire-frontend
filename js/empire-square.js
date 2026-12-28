@@ -830,7 +830,7 @@
     pin.hidden = !latest;
     pin.replaceChildren();
     if (latest)
-      add(pin, "button", "📌 " + latest.title, () => show("updates", latest));
+      add(pin, "button", "📌 " + plainBold(latest.title), () => show("updates", latest));
   }
   async function sync() {
     state = await request();
@@ -856,7 +856,7 @@
     )
       return;
     activeNotice = p;
-    popup.querySelector("h3").textContent = p.title;
+    popup.querySelector("h3").textContent = plainBold(p.title);
     $("#date").textContent = date(p);
     renderBody(popup.querySelector("p"), p.body);
     $("#notice").textContent = "";
@@ -917,7 +917,7 @@
       "small",
       p.monday ? "WEEKLY CHAT · Week of " + p.monday : "OFFICIAL UPDATE · " + date(p),
     );
-    add(card, "h3", p.title);
+    add(card, "h3", plainBold(p.title));
     if (!p.monday) {
       if (p.local_only)
         add(
@@ -1266,7 +1266,7 @@
     { root: feed, rootMargin: "150px" },
   );
   const excerpt = (m) =>
-    m.body ? (m.image ? "Photo · " : "") + m.body : "Photo";
+    m.body ? (m.image ? "Photo · " : "") + plainBold(m.body) : "Photo";
   function saveDraft() {
     if (!root) return;
     const id = root.id + ":" + selected;
@@ -1314,15 +1314,23 @@
     time.dateTime = m.created;
     time.title = date(m);
   }
+  function plainBold(value) {
+    return String(value || "").replace(/\*\*([^\s*](?:[^*\r\n]*?[^\s*])?)\*\*/g, "$1");
+  }
   function renderBody(p, body) {
     p.replaceChildren();
-    // Render only HTTP(S) links and mentions. All labels remain plain text.
+    // Allow Markdown bold, HTTP(S) links and mentions using DOM text nodes.
+    // Never interpret user-provided content as HTML.
     const tokens =
-      /\[([^\]\r\n]+)\]\((https?:\/\/[^\s<>"']+?)\)|<?(https?:\/\/[^\s<>"']+)>?|(@[a-z][a-z0-9.-]{2,15})/gi;
+      /\[([^\]\r\n]+)\]\((https?:\/\/[^\s<>"']+?)\)|<?(https?:\/\/[^\s<>"']+)>?|(@[a-z][a-z0-9.-]{2,15})|\*\*([^\s*](?:[^*\r\n]*?[^\s*])?)\*\*/gi;
     let end = 0;
     for (const match of String(body || "").matchAll(tokens)) {
       p.append(String(body).slice(end, match.index));
       end = match.index + match[0].length;
+      if (match[5]) {
+        renderBody(add(p, "strong", ""), match[5]);
+        continue;
+      }
       if (match[4]) {
         add(p, "span", match[4]).className = "mention";
         continue;
@@ -1355,7 +1363,7 @@
         p.append(match[0]);
         continue;
       }
-      const a = add(p, "a", match[1] || href);
+      const a = add(p, "a", match[1] ? plainBold(match[1]) : href);
       a.className = "message-link";
       a.href = url.href;
       a.target = "_blank";
