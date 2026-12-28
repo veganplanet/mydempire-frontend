@@ -8,8 +8,8 @@ import base64
 base = Path(__file__).resolve().parents[1]
 room = dict(parent_author='', parent_permlink='hive-194283',id=1, author='mydempire', permlink='empire-square-2026-12-14', monday='2026-12-14',
             title='Weekly room', published='2026-12-14T00:00:00Z')
-post = dict(id=2, author='mydempire', permlink='empire-update-abc123', title='Renovation',
-            body='<img src=x onerror=alert(1)> [Join Discord](https://discord.com/invite/u7gJnR2uCd) https://mydempire.com. [Unsafe](javascript:alert(1))', published='2026-12-19T00:00:00Z', popup=True, seen=False)
+post = dict(id=2, author='mydempire', permlink='empire-update-abc123', title='**Renovation**',
+            body='**<img src=x onerror=alert(1)>** **January 1–7, 2027** **[Join Discord](https://discord.com/invite/u7gJnR2uCd)** https://mydempire.com. [Unsafe](javascript:alert(1))', published='2026-12-19T00:00:00Z', popup=True, seen=False)
 old_room = dict(room,id=3,permlink='empire-square-2026-12-07',monday='2026-12-07',title='Empire Square • Week of 2026-12-07',published='2026-12-07T00:00:00Z')
 old_messages = [
     dict(author='alice',permlink='old-topic',body='Old welcome',created='2026-12-08T10:00:00Z',local=True),
@@ -156,6 +156,9 @@ with sync_playwright() as pw:
         if not admin:
             find('dialog[open]').wait_for()
             assert not find('dialog[open] img').count()
+            assert find('dialog[open] h3').inner_text()=='Renovation'
+            assert find('dialog[open] strong').get_by_text('January 1–7, 2027',exact=True).count()==1 or find('dialog[open] strong').filter(has_text='January 1–7, 2027').count()==1
+            assert '**' not in find('dialog[open] p').inner_text()
             links=find('dialog[open] a.message-link')
             assert links.count()==2
             assert links.first.inner_text()=='Join Discord'
@@ -477,6 +480,9 @@ with sync_playwright() as pw:
             assert messages[-1]['image'] and len(photos)==2
             find('#updates').click()
             find('#feed').get_by_role('link',name='Join Discord',exact=True).first.wait_for()
+            assert find('#feed h3').filter(has_text='Renovation').first.inner_text()=='Renovation' 
+            assert find('#feed strong').filter(has_text='January 1–7, 2027').count()>=1
+            assert not find('#feed img[src="x"]').count()
             assert find('#feed a.message-link').first.get_attribute('href')=='https://discord.com/invite/u7gJnR2uCd'
             find('#archive').click()
             find('#week-mode').click()

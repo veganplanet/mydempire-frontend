@@ -7,7 +7,7 @@
   let squareScript;
   if (user) {
     squareScript = document.createElement("script");
-    squareScript.src = "js/empire-square.js?v=20261228-white-player-topics";
+    squareScript.src = "js/empire-square.js?v=20261228-markdown-bold";
     document.head.appendChild(squareScript);
   }
   const params = new URLSearchParams(window.location.search);
