@@ -10,6 +10,13 @@ room = dict(parent_author='', parent_permlink='hive-194283',id=1, author='mydemp
             title='Weekly room', published='2026-12-14T00:00:00Z')
 post = dict(id=2, author='mydempire', permlink='empire-update-abc123', title='Renovation',
             body='<img src=x onerror=alert(1)> [Join Discord](https://discord.com/invite/u7gJnR2uCd) https://mydempire.com. [Unsafe](javascript:alert(1))', published='2026-12-19T00:00:00Z', popup=True, seen=False)
+old_room = dict(room,id=3,permlink='empire-square-2026-12-07',monday='2026-12-07',title='Empire Square • Week of 2026-12-07',published='2026-12-07T00:00:00Z')
+old_messages = [
+    dict(author='alice',permlink='old-topic',body='Old welcome',created='2026-12-08T10:00:00Z',local=True),
+    dict(author='carol',permlink='old-reply',parent_key='alice/old-topic',body='Old reply',created='2026-12-09T10:00:00Z',local=True),
+    dict(author='dave',permlink='old-nested',parent_key='carol/old-reply',body='Nested old reply',created='2026-12-10T10:00:00Z',local=True),
+    dict(author='bob',permlink='other-old',body='Another old topic',created='2026-12-09T11:00:00Z',local=True),
+]
 reply = dict(author='alice',permlink='hello',body='Welcome',created='2026-12-18T10:00:00Z')
 with sync_playwright() as pw:
     browser = pw.chromium.launch(executable_path=os.getenv("CHROMIUM") or shutil.which("chromium"),args=["--no-sandbox"])
@@ -62,6 +69,12 @@ with sync_playwright() as pw:
             if '/square' not in url:
                 return route.abort()
             result=dict(community='hive-194283',admin=admin,updatePublisher="mydempire-admin" if admin else None,week=room['monday'],posts=posts,draft=room)
+            if '/archive/' in url:
+                before=int(url.split('/archive/')[-1])
+                result=dict(posts=sorted([p for p in posts+[old_room] if p['id']<before],key=lambda p:p['id'],reverse=True)[:30])
+            if url.endswith('/thread/3'):
+                assert route.request.method=='GET'
+                return route.fulfill(json=dict(items=old_messages,closed=True,commentPercent=10,images=True,muted=False,publisher=None))
             if url.endswith('/academy'):
                 result=dict(quiz=quiz,canAnswer=not admin)
             if '/mentions' in url:
@@ -463,6 +476,7 @@ with sync_playwright() as pw:
             find('#feed').get_by_role('link',name='Join Discord',exact=True).first.wait_for()
             assert find('#feed a.message-link').first.get_attribute('href')=='https://discord.com/invite/u7gJnR2uCd'
             find('#archive').click()
+            find('#week-mode').click()
             page.get_by_text('Open discussion').first.click()
             find('#feed article').first.wait_for()
             # Public chat consent survives a fresh tab session. Cancellation
@@ -588,6 +602,32 @@ with sync_playwright() as pw:
         assert find('#panel').evaluate('(p)=>p.scrollWidth<=p.clientWidth')
         find("#chat").click()
         find("#threadbar").wait_for()
+        # Previous-week conversations retain the same topic/reply layout.
+        assert 'Week of 2026-12-14' in find('#week-label').inner_text()
+        find('#week-previous').click()
+        find('#feed').get_by_text(old_room['title'],exact=True).wait_for()
+        assert not find('#feed').get_by_text('Weekly room',exact=True).count()
+        assert not find('#feed').get_by_text('Renovation',exact=True).count()
+        find('#feed').get_by_text('View topics & replies',exact=True).click()
+        find('#topics .topic').first.wait_for()
+        assert '2026-12-07' in find('#week-label').inner_text()
+        assert 'Read-only' in find('#week-label').inner_text()
+        assert find('#new-topic').is_hidden() and find('footer').is_hidden()
+        assert find('#topic-count').inner_text()=='2 topics'
+        find('#topics').get_by_text('Old welcome',exact=True).click()
+        find('#feed').get_by_text('Nested old reply',exact=True).wait_for()
+        assert find('#feed').get_by_text('Old reply',exact=True).is_visible()
+        assert not find('#feed').get_by_text('Another old topic',exact=True).count()
+        assert not find('#feed .actions').get_by_text('Reply',exact=True).count()
+        if not admin:
+            find('#back').click()
+        find('#topics').get_by_text('Another old topic',exact=True).click()
+        find('#feed').get_by_text('Another old topic',exact=True).wait_for()
+        assert not find('#feed').get_by_text('Nested old reply',exact=True).count()
+        find('#week-current').click()
+        find('#threadbar').wait_for()
+        assert not find('footer').is_hidden()
+        assert '2026-12-14' in find('#week-label').inner_text()
         # Test a fixed navbar above the old panel stacking level. Chromium
         # desktop zoom changes the CSS viewport by the inverse zoom factor.
         for width,height,zoom in [(1366,768,1),(1366,768,1.25),(1366,768,1.5),(360,640,1),(740,360,1)]:
