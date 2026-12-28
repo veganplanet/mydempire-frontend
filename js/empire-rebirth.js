@@ -21,6 +21,9 @@
     const draw=byId("rb-draw");
     draw.replaceChildren(make("h3","Verifiable Hive draw"),make("p","8 January 2027, 13:00 UTC • 350 RE required • one equal entry per eligible player • maximum one prize."));
     draw.append(make("p","The first irreversible Hive block at or after the scheduled time seeds SHA-256(block ID:username). Ascending hash order wins the unlocked prizes, highest prize first."));
+    if(event.frozen_eligible_players){
+      const frozen=make("details");frozen.append(make("summary","Frozen eligible list ("+event.frozen_eligible_players.length+" players)"),make("p","Frozen at "+new Date(event.closed_at).toUTCString()),make("pre",event.frozen_eligible_players.map(u=>"@"+u).join("\n")||"No eligible players","proof-code"));draw.append(frozen);
+    }
     if(event.proof){const proof=event.proof;draw.append(make("p","Hive block #"+proof.block.number+" • "+proof.block.id+" • "+proof.block.time));
       const winners=make("div",undefined,"live-list");
       for(const w of proof.winners){const payout=event.payouts.find(p=>p.reward_key===w.key);winners.append(line(w.label+" — @"+w.username,payout?.status||"PENDING",payout?.status==="PAID"));}
