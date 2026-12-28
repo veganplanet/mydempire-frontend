@@ -44,7 +44,10 @@
     }else personal.replaceChildren(make("h3","Your Restoration Energy"),make("p",p?"Register to earn RE.":user?"Your progress is unavailable; please refresh or sign in again.":"Sign in to see your progress."));
     const list=make("div",undefined,"live-list");
     for(const a of event.activities){const done=p?.daily.find(d=>d.activity===a.code);list.append(line(a.label+(a.code==="REDEMPTION"&&p?.registered?" ("+Math.min(100,p.pv)+"/100 PV)":""),done?done.re+" RE credited":a.re+" RE",!!done));}
-    activity.replaceChildren(make("h3","Daily activities"),make("p","Each activity counts once per UTC day. Earn up to 70 RE daily and 490 for the event. Excess RE does not roll over."),list);
+    const notes=[make("p","Each activity counts once per UTC day. Earn up to 70 RE daily and 490 for the event. Excess RE does not roll over.")];
+    if(event.activities.some(a=>a.code==="ACADEMY"))notes.push(make("p","Your correct Academy answer must be submitted after registration and during the event. RE counts on the UTC day the quiz result is published, within the event."));
+    if(event.activities.some(a=>a.code==="GIFT"))notes.push(make("p","Only the first successful regular Imperial Gift Drop claim of each UTC day earns RE. Golden Gifts do not count."));
+    activity.replaceChildren(make("h3","Daily activities"),...notes,list);
   }
   window.addEventListener("rebirth-state",e=>render(e.detail).catch(()=>{byId("rb-live-state").textContent="Unable to render event progress.";}));
 })();
