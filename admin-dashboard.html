@@ -645,6 +645,7 @@
               <button class="admin-tab-btn" type="button" data-admin-tab="activity-wheel">League &amp; activity wheel</button>
               <button class="admin-tab-btn" type="button" data-admin-tab="seasons">Seasons &amp; referrals</button>
               <button class="admin-tab-btn" type="button" data-admin-tab="trade-fair">Trade Fair</button>
+              <button class="admin-tab-btn" type="button" data-admin-tab="empire-rebirth">Empire Rebirth 2027</button>
               <button type="button" data-event="christmas-2026">Christmas Bonanza</button>
               <button type="button" data-event="diwali-controls">Diwali Festival</button>
             </div>
@@ -3277,6 +3278,41 @@ forkyishere,529"
               </div>
             </div>
           </div>
+        </div>
+      </div>
+      <div class="admin-tab-panel" data-admin-panel="empire-rebirth">
+        <div class="section">
+          <h2>Empire Rebirth 2027 — Controls</h2>
+          <p id="rb-admin-phase">Loading event status…</p>
+          <div class="row">
+            <button id="rb-admin-refresh" class="primary" type="button">Refresh</button>
+            <button id="rb-admin-registration" type="button" disabled>Registration control</button>
+            <button id="rb-admin-hold" class="danger" type="button" disabled>Reward distribution hold</button>
+          </div>
+          <p class="small">The event opens and closes at the fixed UTC times. A reward hold blocks new event payouts, not gameplay, draw selection, or normal HIVE withdrawals. Already reserved HIVE transfers may finish.</p>
+          <p id="rb-admin-status" role="status" class="status">Open this tab to load monitoring.</p>
+          <div class="metrics" id="rb-admin-metrics"></div>
+        </div>
+        <div class="section">
+          <h2>Player-wise RE and milestones</h2>
+          <div class="row"><input id="rb-admin-search" type="search" placeholder="Search player username" aria-label="Search player username"><span id="rb-admin-player-count" class="small"></span></div>
+          <div style="overflow-x:auto"><table><thead><tr id="rb-admin-player-head"></tr></thead><tbody id="rb-admin-player-rows"></tbody></table></div>
+          <div class="row"><button id="rb-admin-prev" type="button">Previous</button><span id="rb-admin-page"></span><button id="rb-admin-next" type="button">Next</button></div>
+        </div>
+        <div class="section">
+          <h2>Community restoration and draw</h2>
+          <div id="rb-admin-districts" class="metrics"></div>
+          <div id="rb-admin-draw"></div>
+        </div>
+        <div class="section">
+          <h2>Reward liabilities and distribution</h2>
+          <div id="rb-admin-liabilities" class="metrics"></div>
+          <p id="rb-admin-wallet"></p>
+          <div style="overflow-x:auto"><table><thead><tr><th>Player</th><th>Reward</th><th>Status</th><th>Transaction / issue</th><th>Paid UTC</th></tr></thead><tbody id="rb-admin-rewards"></tbody></table></div>
+        </div>
+        <div class="section">
+          <h2>Control change history</h2>
+          <div style="overflow-x:auto"><table><thead><tr><th>UTC</th><th>Registration</th><th>Reward distribution</th></tr></thead><tbody id="rb-admin-audit"></tbody></table></div>
         </div>
       </div>
       <div class="admin-tab-panel" data-admin-panel="imperial-bank">
@@ -9120,6 +9156,7 @@ Players snapshotted: ${data.players_snapshotted}
         };
         if (tabName === "gifts") loadGiftDashboard();
         if (tabName === "academy") window.MDEAdminAcademy?.();
+        if (tabName === "empire-rebirth") window.MDEAdminRebirth?.();
         if (tabName === "imperial-bank") loadImperialBankAdmin();
         if (tabName === "trade-fair") loadTradeFairAdminStatus();
         if (tabName === "goods") {
@@ -12212,5 +12249,6 @@ document.addEventListener("DOMContentLoaded", loadDiwaliAdminSettings);
 <script src="js/christmas2026.js?v=gift-total"></script>
 <script src="js/admin-academy.js?v=1"></script>
 <script src="js/admin-player-hive-wallets.js?v=1"></script>
+<script src="js/admin-empire-rebirth.js?v=20261228"></script>
   </body>
 </html>
