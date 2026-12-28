@@ -55,8 +55,8 @@
 
   #panel::backdrop{background:#fffefa}
   #panel header{padding-top:calc(12px + env(safe-area-inset-top));min-height:64px}
-  #panel[data-page=chat] main{background:#fffefa}
-  #panel:not([data-page=chat]) #feed{width:100%;max-width:1050px;align-self:center}
+  #panel[data-topic-view] main{background:#fffefa}
+  #panel:not([data-topic-view]) #feed{width:100%;max-width:1050px;align-self:center}
   @media(min-width:741px){#panel aside{flex-basis:clamp(300px,29%,420px)}
     #panel .folded aside{flex-basis:72px}
     #feed{padding-inline:clamp(22px,3vw,56px)}
@@ -71,6 +71,11 @@
   nav{gap:3px;flex-wrap:wrap}
   nav button{padding:8px 11px;color:#51685e}
   nav button[aria-current=true]{background:#dcefe3;color:#10523c;border-radius:9px}
+  #weekbar{display:flex;align-items:center;flex:none;gap:6px;padding:3px 16px;background:#f0f5ee;border-bottom:1px solid var(--edge);font-size:12px}
+  #week-label{flex:1;font-weight:650;color:#385a48;min-width:0}
+  #weekbar button{padding:4px 8px;border:1px solid #c4d8ca;border-radius:6px;white-space:nowrap;background:#fff}
+  #weekbar button:hover{background:#e4f1e8}
+  @media(max-width:740px){#weekbar{padding:3px 8px;gap:4px}#weekbar button{padding:3px 5px;font-size:11px}}
   #close{margin-left:auto;line-height:1;font-size:27px;width:42px;height:42px;flex:none}
   #gift{display:flex;align-items:center;justify-content:space-between;gap:6px;flex:none;padding:8px 16px;background:linear-gradient(108deg,#103f33,#16664c);color:#fff4cf;font-size:14px}
   #gift-detail{display:block;color:#e0f2e4}
@@ -327,6 +332,7 @@
   <header><b>Empire Square</b>
   <nav><button id="chat">Chat</button><button id="updates">Updates</button><button id="archive">Archives</button><button id="manage" hidden>Manage</button></nav>
   <button id="expand" type="button" aria-label="Open full screen">⛶ Full screen</button><button id="close" aria-label="Close Empire Square" title="Return to game" autofocus>×</button></header>
+  <div id="weekbar" hidden><span id="week-label"></span><button id="week-previous" type="button">‹ Previous weeks</button><button id="week-current" type="button">Current week</button><button id="week-mode" type="button">All posts</button></div>
   <div id="pin" hidden></div>
   <div id="gift" hidden><div><b id="gift-title" role="status"></b><small id="gift-detail"></small></div><button id="claim-gift"></button><button id="gift-dismiss" aria-label="Dismiss gift result">×</button></div>
   <section id="academy-live" hidden aria-label="Empire Academy quiz"><div id="academy-summary"><h3>🎓 Empire Academy</h3><button type="button" id="academy-toggle" aria-expanded="false" aria-controls="academy-content">Show quiz ▾</button></div><small id="academy-time"></small><div id="academy-question" hidden></div><div id="academy-content" hidden><div id="academy-full-question"></div><div id="academy-options"></div><small id="academy-feedback" role="status"></small><small id="academy-submitters"></small></div></section>
@@ -409,6 +415,8 @@
     activeNotice;
   const updates = () => state.posts.filter((p) => !p.monday);
   const room = () => state.posts.find((p) => p.monday);
+  const topicView = () => tab === "chat" || (tab === "archive" && Boolean(root?.monday));
+  const archivedWeek = () => tab === "archive" && Boolean(root?.monday);
   let counts = { count: 0, replies: 0, mentions: 0 },
     pollTicket = 0,
     updateCount;
@@ -907,7 +915,7 @@
     add(
       card,
       "small",
-      (p.monday ? "WEEKLY CHAT" : "OFFICIAL UPDATE") + " · " + date(p),
+      p.monday ? "WEEKLY CHAT · Week of " + p.monday : "OFFICIAL UPDATE · " + date(p),
     );
     add(card, "h3", p.title);
     if (!p.monday) {
@@ -924,17 +932,44 @@
     link(card, p);
     return card;
   }
+  let archiveAll = false;
+  function paintWeekNav() {
+    const browsing = tab === "archive";
+    $("#weekbar").hidden = tab !== "chat" && !browsing;
+    $("#week-label").textContent = browsing
+      ? root?.monday ? "Week of " + root.monday + " · Read-only"
+        : root ? "Archived post" : archiveAll ? "Archived posts" : "Previous weeks"
+      : "Week of " + state.week;
+    $("#week-previous").hidden = browsing && !root;
+    $("#week-current").hidden = !browsing;
+    $("#week-mode").hidden = !browsing || Boolean(root);
+    $("#week-mode").textContent = archiveAll ? "Weekly rooms" : "All posts";
+  }
+  $("#week-previous").onclick = () => show("archive");
+  $("#week-current").onclick = () => show("chat");
+  $("#week-mode").onclick = () => show("archive", null, false, !archiveAll);
   async function archive(before = 2147483647) {
-    const v = version;
-    const { posts } = await request("/archive/" + before);
-    if (version !== v) return;
+    const v = version, all = archiveAll;
+    $("#older")?.setAttribute("disabled", "");
+    let posts, visible, pages = 0;
+    do {
+      ({ posts } = await request("/archive/" + before));
+      if (version !== v || root) return;
+      visible = posts.filter(p => all || (p.monday && p.monday < state.week));
+      before = posts.at(-1)?.id ?? 0;
+      // Skip pages of updates, but bound each request to a few pages.
+    } while (!visible.length && posts.length === 30 && ++pages < 3);
     $("#older")?.remove();
-    if (!posts.length) add(feed, "small", "No more posts.");
-    for (const p of posts)
-      add(summary(p), "button", "Open discussion", () => show("archive", p));
-    if (posts.length === 30)
-      add(feed, "button", "Older posts", () => archive(posts.at(-1).id)).id =
-        "older";
+    for (const p of visible) {
+      const card = summary(p);
+      add(card, "button", p.monday ? "View topics & replies" : "Open discussion", () =>
+        p.monday === state.week ? show("chat") : show("archive", p));
+    }
+    if (posts.length === 30) {
+      add(feed, "button", all ? "Older posts" : "Older weeks", () => archive(before)).id = "older";
+    } else if (!feed.querySelector("article")) {
+      add(feed, "p", all ? "No archived posts yet." : "No previous weekly rooms yet.");
+    }
   }
   // A native modal lives above the site's sticky navbar and blocks
   // interaction with the game while retaining the underlying page and scroll.
@@ -982,7 +1017,7 @@
     open.setAttribute("aria-expanded", String(value && !inline));
     document.getElementById("empireSquareLink")?.setAttribute("aria-expanded", String(value && (inline || returnInline)));
   }
-  function show(page, p, asInline = false) {
+  function show(page, p, asInline = false, allPosts = false) {
     hideMentions();
     saveDraft();
     topic = null;
@@ -1018,6 +1053,11 @@
     const next = p || (page === "chat" ? room() : null);
     if (root?.id !== next?.id) input.value = "";
     root = next;
+    archiveAll = page === "archive" && !p && allPosts;
+    panel.toggleAttribute("data-topic-view", topicView());
+    if (archivedWeek() && window.matchMedia("(max-width:740px)").matches)
+      board.classList.add("listing");
+    paintWeekNav();
     attach();
     if (root && tab !== "chat") restoreDraft();
     status("");
@@ -1653,21 +1693,21 @@
   function renderDiscussion(changed = false) {
     const scroll = feed.scrollTop,
       bottom = feed.scrollHeight - scroll - feed.clientHeight < 45;
-    const split = tab === "chat";
+    const split = topicView();
     const t = threads.find((t) => t.id === selected);
     topic = split ? t?.m : null;
     photoObserver.disconnect();
     feed.replaceChildren();
     const bar = $("#vote-bar");
     bar.querySelector(".hive-vote")?.remove();
-    bar.hidden = !split || currentData.commentPercent === undefined;
-    if (split && !root.local_only)
+    bar.hidden = tab !== "chat" || currentData.commentPercent === undefined;
+    if (tab === "chat" && !root.local_only)
       voteButton(bar, root, true, currentData.weeklyVote);
     if (split) {
       drawList();
       $("#thread-label").textContent = topic
         ? "Conversation with @" + topic.author
-        : "Start a new topic";
+        : archivedWeek() ? "Archived topics" : "Start a new topic";
       $("#threadbar a")?.remove();
       link($("#threadbar"), root);
       if (!topic) {
@@ -1812,13 +1852,13 @@
     const previous = selected;
     const sent =
       focusKey && threads.find((t) => t.rows.some((n) => n.id === focusKey));
-    if (tab === "chat") {
+    if (topicView()) {
       if (sent) selected = sent.id;
       else if (!selected)
-        selected = (threads.find((t) => t.direct) || threads[0])?.id || "new";
+        selected = (threads.find((t) => t.direct) || threads[0])?.id || (archivedWeek() ? null : "new");
       else if (selected !== "new" && !groups.has(selected)) {
         saveDraft();
-        selected = threads[0]?.id || "new";
+        selected = threads[0]?.id || (archivedWeek() ? null : "new");
         status("The previous topic is unavailable.");
       }
       limit = Math.max(limit, threads.findIndex((t) => t.id === selected) + 1);
@@ -1961,11 +2001,11 @@
         status("");
       $("footer").hidden =
         data.muted ||
-        data.closed ||
+        data.closed || archivedWeek() ||
         Boolean(root.monday && root.monday !== state.week);
       pick.hidden = !data.images;
       if (data.muted) status("Your chat access is muted.");
-      if (data.closed) status("Archived discussion");
+      if (data.closed || archivedWeek()) status("Archived discussion");
       if (input.value.trim() && publisher !== (data.publisher || null)) {
         status("Publishing changed. Review the destination before sending.");
         lastAttempt = null;
@@ -1985,8 +2025,8 @@
         return;
       }
       signature = key;
-      $("aside").hidden = tab !== "chat";
-      $("#threadbar").hidden = tab !== "chat";
+      $("aside").hidden = !topicView();
+      $("#threadbar").hidden = !topicView();
       present(data);
       if (tab === "chat") {
         await acknowledgeVisible();
