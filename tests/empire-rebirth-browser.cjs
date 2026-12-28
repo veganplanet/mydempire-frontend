@@ -23,6 +23,9 @@ for(const width of [390,1280]){
   return fulfill("");
  });
  await page.goto("http://localhost/empire-rebirth.html");
+ // Introductory sections stay immediately below the event hero, before the potentially long live dashboard.
+ const introOrder=await page.locator("main.rb > section").evaluateAll(sections=>sections.slice(0,5).map(s=>s.id||s.className));
+ assert.deepEqual(introOrder,["hero","rb-district-overview","rb-how-it-works","rb-registration","rb-live"]);
  await page.getByText("365 / 490", {exact:true}).waitFor();await page.getByText("Qualified",{exact:true}).waitFor();
  assert.equal(await page.locator("#rb-activities .live-line").count(),15);
  assert.equal(await page.locator("#rb-community .live-card").count(),5);
