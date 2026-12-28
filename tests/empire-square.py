@@ -304,6 +304,8 @@ with sync_playwright() as pw:
             find('#back').click()
             find('#topics').get_by_text('Copied gift announcement',exact=True).click()
             assert not find('#feed article[data-event]').count()
+            assert find('#topics .topic[aria-pressed=true]').evaluate("el=>getComputedStyle(el).backgroundColor")=='rgb(255, 255, 255)'
+            assert find('#panel main').evaluate("el=>getComputedStyle(el).backgroundColor")=='rgb(255, 255, 255)'
             assert find('#feed .chat-gift-claim').count()==0
             find('#back').click()
             find('#topics').get_by_text('🌟 Golden Gift #11',exact=True).click()
@@ -317,6 +319,7 @@ with sync_playwright() as pw:
             inline=find('#feed .chat-gift-claim')
             inline.wait_for()
             assert find('#feed article[data-event="gift"]').evaluate("el=>getComputedStyle(el).backgroundColor")!=quiz_color
+            assert find('#topics .topic[aria-pressed=true][data-event="gift"]').evaluate("el=>getComputedStyle(el).backgroundColor")!='rgb(255, 255, 255)'
             assert 'Claim gift' in inline.inner_text()
             assert inline.evaluate("el=>getComputedStyle(el).animationName")=='claim-pulse'
             inline.click()
