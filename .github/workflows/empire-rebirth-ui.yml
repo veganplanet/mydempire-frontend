@@ -2,6 +2,9 @@ name: Empire Rebirth dashboard browser tests
 on:
   pull_request:
     paths:
+      - 'admin-dashboard.html'
+      - 'js/admin-empire-rebirth.js'
+      - 'tests/empire-rebirth-admin-browser.cjs'
       - 'empire-rebirth.html'
       - 'js/empire-rebirth.js'
       - 'tests/empire-rebirth-browser.cjs'
@@ -17,3 +20,4 @@ jobs:
       - run: npm install --no-save playwright
       - run: npx playwright install --with-deps chromium
       - run: node tests/empire-rebirth-browser.cjs
+      - run: node tests/empire-rebirth-admin-browser.cjs

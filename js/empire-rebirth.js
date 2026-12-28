@@ -9,7 +9,7 @@
   async function render(event){
     const generation=++version;
     if(!event){byId("rb-live-state").textContent="Event progress is temporarily unavailable. The registration panel remains available.";return;}
-    byId("rb-live-state").textContent=({REGISTRATION:"Registration phase • RE starts January 1 at 00:00 UTC",ACTIVE:"LIVE • RE resets daily at 00:00 UTC",CLOSED:"Event closed • Final results and rewards"})[event.phase]+" | Last updated "+new Date(event.server_time).toUTCString();
+    byId("rb-live-state").textContent=({REGISTRATION:"Registration phase • RE starts January 1 at 00:00 UTC",ACTIVE:"LIVE • RE resets daily at 00:00 UTC",CLOSED:"Event closed • Final results and rewards"})[event.phase]+(event.reward_hold?" • Reward distribution temporarily on hold":"")+" | Last updated "+new Date(event.server_time).toUTCString();
     const community=byId("rb-community");
     const goal=make("progress");goal.max=6000;goal.value=Math.min(event.community_re,6000);goal.setAttribute("aria-label","Community restoration progress");
     const districts=make("div",undefined,"live-grid");
@@ -24,6 +24,7 @@
     if(event.frozen_eligible_players){
       const frozen=make("details");frozen.append(make("summary","Frozen eligible list ("+event.frozen_eligible_players.length+" players)"),make("p","Frozen at "+new Date(event.closed_at).toUTCString()),make("pre",event.frozen_eligible_players.map(u=>"@"+u).join("\n")||"No eligible players","proof-code"));draw.append(frozen);
     }
+    if(event.hive_prize_source)draw.append(make("p","HIVE prizes are paid from @"+event.hive_prize_source+"."));
     if(event.proof){const proof=event.proof;draw.append(make("p","Hive block #"+proof.block.number+" • "+proof.block.id+" • "+proof.block.time));
       const winners=make("div",undefined,"live-list");
       for(const w of proof.winners){const payout=event.payouts.find(p=>p.reward_key===w.key);winners.append(line(w.label+" — @"+w.username,payout?.status||"PENDING",payout?.status==="PAID"));}
