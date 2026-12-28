@@ -1,0 +1,19 @@
+name: Empire Rebirth dashboard browser tests
+on:
+  pull_request:
+    paths:
+      - 'empire-rebirth.html'
+      - 'js/empire-rebirth.js'
+      - 'tests/empire-rebirth-browser.cjs'
+      - '.github/workflows/empire-rebirth-ui.yml'
+jobs:
+  browser:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: npm install --no-save playwright
+      - run: npx playwright install --with-deps chromium
+      - run: node tests/empire-rebirth-browser.cjs
