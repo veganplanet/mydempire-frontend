@@ -8,10 +8,11 @@
   const TICKET_EMP_COST = 50;
   const TICKET_R1_PER_INDUSTRY = 2;
   const TICKET_R2_COUNT = 4;
+  const TICKET_R2_EXTRA_COUNT = 2;
   const TICKET_R3_COUNT = 4;
   const TICKET_R4_COUNT = 3;
   const TICKET_R5_COUNT = 1;
-  const TICKET_TOTAL_GOODS = 22;
+  const TICKET_TOTAL_GOODS = 24;
 
   const TICKET_INDUSTRIES = [
     "FOOD",
@@ -302,6 +303,26 @@ function buildTicketAutoSelection() {
     usedIds,
   });
 
+  // Two additional R2 3★ Goods, from any valid industry.
+  // The first four slots prefer 2★, preserving 3★ for these slots.
+  const selectedExtraR2Goods = ticketInventory
+    .filter(
+      (good) =>
+        isAvailableTicketGood(good) &&
+        isTicketR2(good) &&
+        TICKET_INDUSTRIES.includes(normalizeTicketValue(good.industry)) &&
+        getTicketStars(good.quality) === 3 &&
+        !usedIds.has(Number(good.id)),
+    )
+    .sort(sortTicketGoodsByValue);
+  const extraR2Goods = [];
+  for (const good of selectedExtraR2Goods) {
+    if (extraR2Goods.length >= TICKET_R2_EXTRA_COUNT) break;
+    if (usedIds.has(Number(good.id))) continue;
+    extraR2Goods.push(good);
+    usedIds.add(Number(good.id));
+  }
+
   // R3 2★+ — four different industries
   const selectedR3Goods = selectTicketGoodsAcrossIndustries({
     rank: "R3",
@@ -345,6 +366,7 @@ function buildTicketAutoSelection() {
   const selectedGoods = [
     ...selectedR1Goods,
     ...selectedR2Goods,
+    ...extraR2Goods,
     ...selectedR3Goods,
     ...selectedR4Goods,
   ];
@@ -356,6 +378,7 @@ function buildTicketAutoSelection() {
   return {
     selectedR1ByIndustry,
     selectedR2Goods,
+    extraR2Goods,
     selectedR3Goods,
     selectedR4Goods,
     premiumR4,
@@ -491,7 +514,7 @@ function ensureTicketV3RecipeUI() {
   const recipeCard = document.querySelector(".ticket-recipe-head p");
   if (recipeCard) {
     recipeCard.textContent =
-      "Collect two R1 3★ Goods from every industry, four R2 and four R3 Goods from different industries, three R4 Goods from different industries (two 1★+ and one 2★+), and one R5 2★+ Good.";
+      "Collect two R1 3★ Goods from every industry, four R2 2★+ Goods from different industries, two additional R2 3★ Goods from any industry, four R3 2★+ Goods from different industries, three R4 Goods from different industries (two 1★+ and one 2★+), and one R5 2★+ Good.";
   }
 }
 
@@ -516,6 +539,12 @@ function renderTicketRecipe() {
     document.getElementById("ticket-r2-count"),
     result.selectedR2Goods,
     TICKET_R2_COUNT,
+  );
+
+  updateTicketGroupCell(
+    document.getElementById("ticket-r2-extra-count"),
+    result.extraR2Goods,
+    TICKET_R2_EXTRA_COUNT,
   );
 
   updateTicketGroupCell(
@@ -550,6 +579,7 @@ function renderTicketRecipe() {
 
   const hasAllR1 = missingR1Industries.length === 0;
   const hasAllR2 = result.selectedR2Goods.length === TICKET_R2_COUNT;
+  const hasExtraR2 = result.extraR2Goods.length === TICKET_R2_EXTRA_COUNT;
   const hasAllR3 = result.selectedR3Goods.length === TICKET_R3_COUNT;
   const hasAllR4 = result.selectedR4Goods.length === TICKET_R4_COUNT;
   const hasR5 = Boolean(result.selectedR5Good);
@@ -588,6 +618,7 @@ function renderTicketRecipe() {
   const recipeReady =
     hasAllR1 &&
     hasAllR2 &&
+    hasExtraR2 &&
     hasAllR3 &&
     hasAllR4 &&
     hasR5 &&
@@ -612,6 +643,11 @@ function renderTicketRecipe() {
       if (!hasAllR2) {
         missing.push(
           `${TICKET_R2_COUNT - result.selectedR2Goods.length} R2 2★+ Good(s) from different industries`,
+        );
+      }
+      if (!hasExtraR2) {
+        missing.push(
+          `${TICKET_R2_EXTRA_COUNT - result.extraR2Goods.length} additional R2 3★ Good(s) from any industry`,
         );
       }
       if (!hasAllR3) {
