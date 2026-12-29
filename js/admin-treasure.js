@@ -22,6 +22,13 @@
         const state=h.winner?"Claimed by @"+h.winner:new Date(h.closes)<=new Date()?"Expired":new Date(h.opens)<=new Date()?"Live":"Scheduled";
         for(const value of ["#"+h.id+(h.automatic?" · Auto":" · Manual"),utc(h.opens),utc(h.closes),h.label,h.reward+" EMP",state]){const td=document.createElement("td");td.textContent=value;tr.append(td);}
         const action=document.createElement("td");
+        // Only the admin endpoint returns these exact hiding coordinates.
+        if((state==="Live"||state==="Scheduled")&&/^[a-z0-9-]+\.html$/.test(h.page||"")&&/^[a-z0-9-]+$/.test(h.anchor||"")) {
+          const link=document.createElement("a");link.href=h.page+"#"+encodeURIComponent(h.anchor);link.target="_blank";link.rel="noopener noreferrer";
+          link.textContent=state==="Live"?"Preview chest ↗":"Open location ↗";
+          link.title=state==="Live"?"Owner can inspect the chest without claiming; open the named tab if needed.":"The chest appears when the hunt starts.";
+          action.append(link,document.createTextNode(" "));
+        }
         if(!h.automatic&&state==="Scheduled"){
           const button=document.createElement("button");button.type="button";button.textContent="Cancel";button.disabled=true;
           button.onclick=()=>{if(confirm("Cancel scheduled Treasure Hunt #"+h.id+"?"))run({action:"cancel",id:h.id});};
