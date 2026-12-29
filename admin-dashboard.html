@@ -2456,7 +2456,7 @@ forkyishere,529"
         </section>
         <section class="section" id="imperial-treasure-admin">
           <h2>Imperial Treasure Hunt</h2>
-          <p class="small">Hide a chest around MydEmpire and announce a clue in Empire Square. Pausing stops future automatic hunts; open hunts finish with their original rewards. All times UTC.</p>
+          <p class="small">Hide a chest around MydEmpire and announce a clue in Empire Square. Manual hunts run independently of automatic hunts. Scheduled hunts keep their saved reward and duration. All times UTC.</p>
           <div class="row" style="flex-wrap:wrap;gap:12px;align-items:center">
             <label><input type="checkbox" id="treasure-enabled"> Enable automatic hunts</label>
             <label>Hunts per week <input id="treasure-frequency" type="number" min="1" max="7" value="2" style="width:80px"></label>
@@ -2469,8 +2469,13 @@ forkyishere,529"
             <button type="button" id="treasure-start">Start hunt now</button>
             <button type="button" id="treasure-refresh">Refresh schedule</button>
           </div>
+          <div class="row" style="flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px">
+            <label>Start date (UTC) <input id="treasure-date" type="date" required></label>
+            <label>Start time (UTC) <input id="treasure-time" type="time" step="60" required></label>
+            <button type="button" id="treasure-plan">Schedule hunt</button>
+          </div>
           <p id="treasure-status" class="small" role="status"></p>
-          <div style="overflow-x:auto"><table style="width:100%"><thead><tr><th>Hunt</th><th>Starts</th><th>Ends</th><th>Hidden location</th><th>Reward</th><th>Status</th></tr></thead><tbody id="treasure-schedule"></tbody></table></div>
+          <div style="overflow-x:auto"><table style="width:100%"><thead><tr><th>Hunt</th><th>Starts</th><th>Ends</th><th>Hidden location</th><th>Reward</th><th>Status</th><th>Action</th></tr></thead><tbody id="treasure-schedule"></tbody></table></div>
         </section>
       </div>
       <div class="admin-tab-panel" data-admin-panel="academy">
@@ -12266,7 +12271,7 @@ document.addEventListener("DOMContentLoaded", loadDiwaliAdminSettings);
 <script src="js/admin-activity-bonuses.js?v=1"></script>
 <script src="js/christmas2026.js?v=gift-total"></script>
 <script src="js/admin-academy.js?v=1"></script>
-<script src="js/admin-treasure.js?v=1"></script>
+<script src="js/admin-treasure.js?v=2"></script>
 <script src="js/admin-player-hive-wallets.js?v=1"></script>
 <script src="js/admin-empire-rebirth.js?v=20261228"></script>
   </body>
