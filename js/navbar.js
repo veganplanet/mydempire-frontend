@@ -7,8 +7,11 @@
   let squareScript;
   if (user) {
     squareScript = document.createElement("script");
-    squareScript.src = "js/empire-square.js?v=20261228-markdown-bold";
+    squareScript.src = "js/empire-square.js?v=20261229-treasure";
     document.head.appendChild(squareScript);
+    const treasureScript = document.createElement("script");
+    treasureScript.src = "js/empire-treasure.js?v=1";
+    document.head.appendChild(treasureScript);
   }
   const params = new URLSearchParams(window.location.search);
   const viewedUser = params.get("user") || params.get("view") || user;
