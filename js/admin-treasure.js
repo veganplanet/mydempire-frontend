@@ -21,9 +21,16 @@
         const tr=document.createElement("tr");
         const state=h.winner?"Claimed by @"+h.winner:new Date(h.closes)<=new Date()?"Expired":new Date(h.opens)<=new Date()?"Live":"Scheduled";
         for(const value of ["#"+h.id+(h.automatic?" · Auto":" · Manual"),utc(h.opens),utc(h.closes),h.label,h.reward+" EMP",state]){const td=document.createElement("td");td.textContent=value;tr.append(td);}
-        rows.append(tr);
+        const action=document.createElement("td");
+        if(!h.automatic&&state==="Scheduled"){
+          const button=document.createElement("button");button.type="button";button.textContent="Cancel";button.disabled=true;
+          button.onclick=()=>{if(confirm("Cancel scheduled Treasure Hunt #"+h.id+"?"))run({action:"cancel",id:h.id});};
+          action.append(button);
+        }
+        tr.append(action);rows.append(tr);
       }
-      $("status").textContent=(s.enabled?"Enabled":"Paused")+" · "+data.locations.length+" hiding locations"+(body?" · Saved":"");
+      $("status").textContent=(s.enabled?"Automatic hunts enabled":"Automatic hunts paused")+" · "+data.locations.length+" hiding locations"+(body?.action==="schedule"?" · Hunt scheduled":body?.action==="cancel"?" · Hunt cancelled":body?.action==="start"?" · Hunt started":body?" · Saved":"");
+      if(body?.action==="schedule"){$("date").value="";$("time").value="";}
       loaded=true;
     }catch(e){$("status").textContent=e.message;}
     finally{busy=false;for(const button of root.querySelectorAll("button"))button.disabled=false;}
@@ -31,5 +38,14 @@
   $("save").onclick=()=>run({enabled:$("enabled").checked,frequency:Number($("frequency").value),duration:Number($("duration").value),reward:Number($("reward").value)});
   $("refresh").onclick=()=>run();
   $("start").onclick=()=>run({action:"start",location:$("location").value});
+  $("plan").onclick=()=>{
+    const date=$("date"),time=$("time");
+    if(!date.reportValidity()||!time.reportValidity())return;
+    const startsAt=date.value+"T"+time.value+"Z";
+    if(!Number.isFinite(Date.parse(startsAt))||Date.parse(startsAt)<=Date.now()){
+      $("status").textContent="Choose a future date and time (UTC).";return;
+    }
+    run({action:"schedule",location:$("location").value,startsAt});
+  };
   const timer=setInterval(()=>{if(loaded){clearInterval(timer);return;}if(root.getClientRects().length&&root.clientWidth&&!busy)run();},2000);
 })();
