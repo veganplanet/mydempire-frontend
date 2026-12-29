@@ -27,9 +27,12 @@ with sync_playwright() as pw:
             body=route.request.post_data_json
             actions.append(body)
             if body["action"]=="schedule":
-                hunts.append(dict(id=1,opens=body["startsAt"],closes=date+"T21:30Z",label="Codex",reward=25,winner=None,automatic=False))
+                hunts.append(dict(id=1,opens=body["startsAt"],closes=date+"T21:30Z",label="Codex",page="codex.html",anchor="loop",reward=25,winner=None,automatic=False))
             elif body["action"]=="cancel":
                 hunts.clear()
+            elif body["action"]=="start":
+                now=datetime.now(timezone.utc)
+                hunts.append(dict(id=2,opens=(now-timedelta(minutes=1)).isoformat(),closes=(now+timedelta(hours=3)).isoformat(),label="Codex",page="codex.html",anchor="loop",reward=25,winner=None,automatic=False))
         return route.fulfill(json=dict(settings=dict(enabled=False,frequency=2,duration=180,reward=25),locations=[dict(key="codex.html#loop",label="Codex")],hunts=hunts),headers={"Access-Control-Allow-Origin":"*"})
     page.route("**/*",handler)
     page.goto("http://localhost:1234/admin-dashboard.html")
@@ -43,6 +46,7 @@ with sync_playwright() as pw:
     assert actions==[dict(action="schedule",location="codex.html#loop",startsAt=start)]
     assert page.get_by_text(date+" 18:30 UTC").is_visible()
     assert page.locator("#treasure-date").input_value()==""
+    assert page.get_by_role("link",name="Open location").get_attribute("href")=="codex.html#loop"
     page.once("dialog",lambda d:d.accept())
     page.get_by_role("button",name="Cancel",exact=True).click()
     page.get_by_text("Hunt cancelled",exact=False).wait_for()
@@ -51,4 +55,5 @@ with sync_playwright() as pw:
     page.locator("#treasure-start").click()
     page.get_by_text("Hunt started",exact=False).wait_for()
     assert actions[-1]==dict(action="start",location="codex.html#loop")
+    assert page.get_by_role("link",name="Preview chest").get_attribute("href")=="codex.html#loop"
     browser.close()
