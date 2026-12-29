@@ -7,10 +7,10 @@
   let squareScript;
   if (user) {
     squareScript = document.createElement("script");
-    squareScript.src = "js/empire-square.js?v=20261229-treasure";
+    squareScript.src = "js/empire-square.js?v=20261229-treasure-key";
     document.head.appendChild(squareScript);
     const treasureScript = document.createElement("script");
-    treasureScript.src = "js/empire-treasure.js?v=1";
+    treasureScript.src = "js/empire-treasure.js?v=2";
     document.head.appendChild(treasureScript);
   }
   const params = new URLSearchParams(window.location.search);

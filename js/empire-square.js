@@ -99,6 +99,11 @@
   }
   #open .academy-hat{position:absolute;left:-5px;top:-23px;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;font-size:24px;line-height:1;background:linear-gradient(#fff7cd,#e9ac2f);border:2px solid #fff7de;box-shadow:0 3px 9px #49240055;padding:0}
   @media(prefers-reduced-motion:no-preference){#open .academy-hat{animation:academy-pulse 2s ease-in-out infinite}@keyframes academy-pulse{50%{box-shadow:0 0 0 4px #ffd05b65}}}
+  #treasure-key{position:fixed;right:15px;bottom:calc(43px + env(safe-area-inset-bottom));z-index:951;width:40px;height:40px;display:grid;place-items:center;padding:0;border-radius:50%;font-size:23px;line-height:1;background:linear-gradient(#fff9d9,#e9ac2f);border:2px solid #fff2bf;box-shadow:0 3px 9px #70460066;color:#613b0a}
+  #treasure-key:hover{background:linear-gradient(#fffbe7,#ffc84b)}
+  #open[hidden]+#treasure-key{display:none!important}
+  @media(max-width:540px){#treasure-key{bottom:calc(33px + env(safe-area-inset-bottom));right:14px}}
+  @media(prefers-reduced-motion:no-preference){#treasure-key{animation:treasure-key-glow 2s ease-in-out infinite}@keyframes treasure-key-glow{50%{box-shadow:0 0 0 4px #ffd05b65,0 3px 11px #d68c10}}}
   #academy-live{flex:none;display:flex;flex-direction:column;min-height:0;padding:7px 16px;background:#eaf2ff;border-bottom:1px solid #91b6ec;color:#14386d;max-height:40vh;overflow:hidden}
   #academy-summary{display:flex;align-items:center;gap:8px;justify-content:space-between;flex:none}
   #academy-live h3{font-size:14px;margin:0;line-height:1.3}
@@ -329,6 +334,7 @@
   .event-kind{display:block;color:var(--ink);font-weight:750;font-size:12px;line-height:1.4}
   </style>
   <button id="open" aria-haspopup="dialog" aria-expanded="false" hidden>💬 Empire Square</button>
+  <button id="treasure-key" type="button" hidden aria-label="Imperial Treasure Hunt active — view clue" title="Imperial Treasure Hunt active — view clue">🗝️</button>
   <dialog hidden id="panel" aria-label="Empire Square">
   <header><b>Empire Square</b>
   <nav><button id="chat">Chat</button><button id="updates">Updates</button><button id="archive">Archives</button><button id="manage" hidden>Manage</button></nav>
@@ -715,6 +721,37 @@
     const ticket=++academyRevision;
     try{const r=await request("/academy");if(ticket===academyRevision&&!academyPending)applyAcademy(r);}catch{/* independent of Square and gift availability */}
   }
+  let treasureLive=null,treasureUntil=0,treasureTimer,treasureRevision=0;
+  const treasureAvailable=()=>Boolean(treasureLive && Date.now()<treasureUntil);
+  function renderTreasure(){
+    $("#treasure-key").hidden=!treasureAvailable();
+  }
+  async function loadTreasure(){
+    if(document.hidden)return;
+    const ticket=++treasureRevision;
+    try{
+      const result=await request("/treasure/live");
+      if(ticket!==treasureRevision)return;
+      const h=result.hunt;
+      treasureLive=h&&Number.isInteger(h.id)&&Number.isFinite(h.seconds)&&h.seconds>0&&h.room&&typeof h.topic==="string"?h:null;
+      treasureUntil=treasureLive?Date.now()+treasureLive.seconds*1000:0;
+      clearTimeout(treasureTimer);
+      renderTreasure();
+      if(treasureLive)treasureTimer=setTimeout(()=>{treasureLive=null;renderTreasure();void loadTreasure();},Math.max(0,treasureUntil-Date.now()));
+    }catch{/* Preserve the last verified hunt only until its expiry. */}
+  }
+  $("#treasure-key").onclick=()=>run(async()=>{
+    const hunt=treasureAvailable()?treasureLive:null;
+    if(!hunt)return;
+    await sync();
+    if(!treasureAvailable()||treasureLive.id!==hunt.id)return;
+    const current=room();
+    returnFocus=open;
+    show(current?.id===hunt.room.id?"chat":"archive",current?.id===hunt.room.id?current:hunt.room,false,false,hunt.topic);
+  });
+  window.addEventListener("mde:treasure-claimed",()=>{
+    ++treasureRevision;treasureLive=null;clearTimeout(treasureTimer);renderTreasure();void loadTreasure();
+  });
   function renderCounts() {
     const n = updateCount ?? unreadUpdates();
     const label = (num, unit) =>
@@ -1022,7 +1059,7 @@
     open.setAttribute("aria-expanded", String(value && !inline));
     document.getElementById("empireSquareLink")?.setAttribute("aria-expanded", String(value && (inline || returnInline)));
   }
-  function show(page, p, asInline = false, allPosts = false) {
+  function show(page, p, asInline = false, allPosts = false, initialFocus = null) {
     hideMentions();
     saveDraft();
     topic = null;
@@ -1051,7 +1088,7 @@
     if(page==="chat")void loadAcademy();
     if (page === "chat" || page === "manage") void loadGift();
     limit = 30;
-    focusKey = null;
+    focusKey = initialFocus;
     version++;
     signature = "";
     choose(null);
@@ -1060,7 +1097,7 @@
     root = next;
     archiveAll = page === "archive" && !p && allPosts;
     panel.toggleAttribute("data-topic-view", topicView());
-    if (archivedWeek() && window.matchMedia("(max-width:740px)").matches)
+    if (archivedWeek() && !initialFocus && window.matchMedia("(max-width:740px)").matches)
       board.classList.add("listing");
     paintWeekNav();
     attach();
@@ -2437,6 +2474,8 @@
       }
       void loadGift();
       void loadAcademy();
+      void loadTreasure();
+      setInterval(loadTreasure,15000);
       setInterval(loadAcademy,60000);
       scheduleGiftCheck();
       void checkCounts();
@@ -2446,6 +2485,7 @@
         if (document.hidden) return;
         void loadGift();
         void loadAcademy();
+        void loadTreasure();
         void checkCounts();
         if (!panel.hidden && root) run(refresh);
       });

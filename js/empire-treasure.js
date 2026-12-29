@@ -43,6 +43,7 @@
       const data=await r.json();
       toast(data.won?"🏆 Treasure found! You earned "+data.reward+" EMP.":data.error||"This treasure is no longer available.");
       hunt=null;remove();
+      window.dispatchEvent(new Event("mde:treasure-claimed"));
     }catch{toast("Unable to claim. Please try again.");}
     finally{busy=false;if(chest)chest.disabled=false;refresh();}
   }
