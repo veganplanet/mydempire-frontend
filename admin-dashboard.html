@@ -2454,6 +2454,24 @@ forkyishere,529"
             </section>
           </div>
         </section>
+        <section class="section" id="imperial-treasure-admin">
+          <h2>Imperial Treasure Hunt</h2>
+          <p class="small">Hide a chest around MydEmpire and announce a clue in Empire Square. Pausing stops future automatic hunts; open hunts finish with their original rewards. All times UTC.</p>
+          <div class="row" style="flex-wrap:wrap;gap:12px;align-items:center">
+            <label><input type="checkbox" id="treasure-enabled"> Enable automatic hunts</label>
+            <label>Hunts per week <input id="treasure-frequency" type="number" min="1" max="7" value="2" style="width:80px"></label>
+            <label>Duration (minutes) <input id="treasure-duration" type="number" min="15" max="720" value="180" style="width:90px"></label>
+            <label>Reward (EMP) <input id="treasure-reward" type="number" min="1" max="1000" value="25" style="width:90px"></label>
+            <button type="button" id="treasure-save">Save settings</button>
+          </div>
+          <div class="row" style="flex-wrap:wrap;gap:12px;align-items:center;margin-top:12px">
+            <label>Manual hunt location <select id="treasure-location"><option value="">Random location</option></select></label>
+            <button type="button" id="treasure-start">Start hunt now</button>
+            <button type="button" id="treasure-refresh">Refresh schedule</button>
+          </div>
+          <p id="treasure-status" class="small" role="status"></p>
+          <div style="overflow-x:auto"><table style="width:100%"><thead><tr><th>Hunt</th><th>Starts</th><th>Ends</th><th>Hidden location</th><th>Reward</th><th>Status</th></tr></thead><tbody id="treasure-schedule"></tbody></table></div>
+        </section>
       </div>
       <div class="admin-tab-panel" data-admin-panel="academy">
         <section class="section">
@@ -12248,6 +12266,7 @@ document.addEventListener("DOMContentLoaded", loadDiwaliAdminSettings);
 <script src="js/admin-activity-bonuses.js?v=1"></script>
 <script src="js/christmas2026.js?v=gift-total"></script>
 <script src="js/admin-academy.js?v=1"></script>
+<script src="js/admin-treasure.js?v=1"></script>
 <script src="js/admin-player-hive-wallets.js?v=1"></script>
 <script src="js/admin-empire-rebirth.js?v=20261228"></script>
   </body>

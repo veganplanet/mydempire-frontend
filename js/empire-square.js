@@ -316,6 +316,7 @@
   #panel.compact footer{padding-block:3px}
   #panel [data-event="gift"]{--tint:#e4f7ed;--accent:#08764e;--ink:#075339}
   #panel [data-event="gold"]{--tint:#fff1c9;--accent:#b67505;--ink:#744300}
+  #panel [data-event="treasure"]{--tint:#f7e8df;--accent:#a14d37;--ink:#713321}
   #panel [data-event="quiz"]{--tint:#eaf2ff;--accent:#3167bb;--ink:#164483}
   #panel .topic[data-event],#panel #feed article[data-event]{
     background:var(--tint);border-inline-start:4px solid var(--accent);border-radius:8px}
@@ -458,6 +459,10 @@
                /^academy-\d+-(open|result)$/.test(message.permlink)) {
       container.dataset.event = "quiz";
       label = result ? "Quiz result" : "Academy quiz";
+    } else if ((message.author === "mydempire-admin" || message.author === publisher || (message.local && message.author === root?.author)) &&
+               /^imperial-treasure-\d+-(open|result)$/.test(message.permlink)) {
+      container.dataset.event = "treasure";
+      label = result ? "Treasure hunt result" : "Treasure hunt";
     } else return;
     add(copy, "span", label).className = "event-kind";
   }
