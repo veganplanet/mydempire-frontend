@@ -1,0 +1,35 @@
+(function(){
+  "use strict";
+  const root=document.getElementById("imperial-treasure-admin");if(!root)return;
+  const $=id=>document.getElementById("treasure-"+id);
+  const base=(/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?"http://localhost:10000":"https://mydempire-backend-1.onrender.com")+"/admin/imperial-treasure";
+  let busy=false,loaded=false;
+  const utc=value=>new Date(value).toISOString().slice(0,16).replace("T"," ")+" UTC";
+  async function run(body){
+    if(busy)return;busy=true;
+    for(const button of root.querySelectorAll("button"))button.disabled=true;
+    $("status").textContent="Loading…";
+    try{
+      const response=await fetch(base,body?{method:"POST",headers:{"Content-Type":"application/json"},body:JSON.stringify(body)}:{cache:"no-store"});
+      const data=await response.json();if(!response.ok)throw Error(data.error||"Request failed");
+      const s=data.settings;$("enabled").checked=s.enabled;$("frequency").value=s.frequency;$("duration").value=s.duration;$("reward").value=s.reward;
+      const selected=$("location").value;$("location").replaceChildren(new Option("Random location",""));
+      for(const l of data.locations)$("location").add(new Option(l.label,l.key));
+      $("location").value=selected;
+      const rows=$("schedule");rows.replaceChildren();
+      for(const h of [...data.hunts].sort((a,b)=>new Date(a.opens)-new Date(b.opens))){
+        const tr=document.createElement("tr");
+        const state=h.winner?"Claimed by @"+h.winner:new Date(h.closes)<=new Date()?"Expired":new Date(h.opens)<=new Date()?"Live":"Scheduled";
+        for(const value of ["#"+h.id+(h.automatic?" · Auto":" · Manual"),utc(h.opens),utc(h.closes),h.label,h.reward+" EMP",state]){const td=document.createElement("td");td.textContent=value;tr.append(td);}
+        rows.append(tr);
+      }
+      $("status").textContent=(s.enabled?"Enabled":"Paused")+" · "+data.locations.length+" hiding locations"+(body?" · Saved":"");
+      loaded=true;
+    }catch(e){$("status").textContent=e.message;}
+    finally{busy=false;for(const button of root.querySelectorAll("button"))button.disabled=false;}
+  }
+  $("save").onclick=()=>run({enabled:$("enabled").checked,frequency:Number($("frequency").value),duration:Number($("duration").value),reward:Number($("reward").value)});
+  $("refresh").onclick=()=>run();
+  $("start").onclick=()=>run({action:"start",location:$("location").value});
+  const timer=setInterval(()=>{if(loaded){clearInterval(timer);return;}if(root.getClientRects().length&&root.clientWidth&&!busy)run();},2000);
+})();
