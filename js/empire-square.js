@@ -662,6 +662,7 @@
   }
   let academyQuiz=null, academyUntil=0, academyRevision=0, academyPending=false, academyExpiry;
   const academyAvailable=()=>academyQuiz && Date.now()<academyUntil;
+  const academyIconAvailable=()=>academyAvailable()&&academyQuiz.selected==null&&(academyQuiz.canAnswer||user==="mydempire");
   // Keep preferences separate when switching between the tall dashboard and
   // the viewport-limited floating view. Refreshes must not reopen a hidden quiz.
   const academyExpanded={inline:true,modal:false};
@@ -680,7 +681,7 @@
   };
   function renderAcademy() {
     const section=$("#academy-live");
-    const showQuiz=tab==="chat" && academyAvailable();
+    const showQuiz=academyAvailable()&&(tab==="chat"||(tab==="archive"&&root&&academyQuiz.room?.id===root.id));
     section.hidden=!showQuiz;
     if(!showQuiz)return;
     const quiz=academyQuiz;
@@ -772,9 +773,9 @@
         b.title = text;
         parts.push(text);
       }
-      if(button===open && academyAvailable() && academyQuiz.selected==null && (academyQuiz.canAnswer || user==="mydempire")){
+      if(button===open && academyIconAvailable()){
         const hat=add(button,"span","🎓");
-        hat.className="academy-hat";hat.title="Empire Academy quiz available";
+        hat.className="academy-hat";hat.title="Open active Empire Academy discussion";
         parts.push("Empire Academy quiz available");
       }
       if (button === open && giftAvailable()) {
@@ -1084,7 +1085,6 @@
     highlights.clear();
     tab = page;
     drawGift();
-    renderAcademy();
     if(page==="chat")void loadAcademy();
     if (page === "chat" || page === "manage") void loadGift();
     limit = 30;
@@ -1095,6 +1095,7 @@
     const next = p || (page === "chat" ? room() : null);
     if (root?.id !== next?.id) input.value = "";
     root = next;
+    renderAcademy();
     archiveAll = page === "archive" && !p && allPosts;
     panel.toggleAttribute("data-topic-view", topicView());
     if (archivedWeek() && !initialFocus && window.matchMedia("(max-width:740px)").matches)
@@ -2407,7 +2408,29 @@
   }
   window.MDEOpenSquare = enter;
   window.MDEEmbedSquare = launcher => enter(launcher, true);
-  open.onclick = () => enter(open);
+  function openAcademyTopic(){
+    if(!academyIconAvailable()||!academyQuiz.topic||!academyQuiz.room){
+      enter(open);return;
+    }
+    const quiz=academyQuiz;
+    run(async()=>{
+      await sync();
+      if(!academyIconAvailable()||academyQuiz.id!==quiz.id){enter(open);return;}
+      const current=room();
+      const isCurrent=current?.id===quiz.room.id;
+      returnFocus=open;
+      if(!panel.hidden&&inline){
+        returnInline=true;mountPanel(false);$("#close").focus({preventScroll:true});
+      }
+      show(isCurrent?"chat":"archive",isCurrent?current:quiz.room,false,false,quiz.topic);
+    });
+  }
+  open.onclick = event => {
+    // When Academy is the only live activity, the main launcher also takes
+    // the player straight to it; with other events, the hat targets the quiz.
+    if(academyIconAvailable()&&(event.target.closest?.(".academy-hat")||(!giftAvailable()&&!treasureAvailable())))openAcademyTopic();
+    else enter(open);
+  };
   $("#expand").onclick = () => enter($("#expand"));
   function close(leaving = false) {
     if (panel.hidden) return;
