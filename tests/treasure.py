@@ -28,4 +28,23 @@ with sync_playwright() as p:
     page.get_by_text("Treasure found! You earned 25 EMP.",exact=False).wait_for()
     assert calls==[{"id":1,"token":"abc"}]
     assert chest.count()==0
+    # The owner sees the same chest, but clicking it never contacts /claim.
+    owner=browser.new_page()
+    owner_calls=[]
+    def preview_handler(route):
+        if route.request.url.endswith("/claim"):
+            owner_calls.append(route.request.post_data_json)
+            route.fulfill(json={"won":False},headers={"Access-Control-Allow-Origin":"*"})
+        else:
+            route.fulfill(json={"hunt":{"id":1,"anchor":"maintenance","seconds":100,"preview":True}},headers={"Access-Control-Allow-Origin":"*"})
+    owner.route("http://localhost:10000/square/treasure/**",preview_handler)
+    owner.route("http://localhost:1234/codex.html",lambda r:r.fulfill(body="<html><head></head><body><section id='maintenance'><h2>Maintenance</h2></section></body></html>",content_type="text/html"))
+    owner.goto("http://localhost:1234/codex.html#maintenance")
+    owner.evaluate("window.MDEAuth={getUsername:()=> 'mydempire'}")
+    owner.add_script_tag(content=source)
+    preview=owner.get_by_role("button",name="Imperial Treasure — admin preview (no reward)")
+    preview.wait_for()
+    preview.click()
+    owner.get_by_text("Admin preview only — players can claim this treasure.").wait_for()
+    assert preview.is_visible() and not owner_calls
     browser.close()
