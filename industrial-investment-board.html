@@ -87,7 +87,7 @@
         MYDEMPIRE
       </span>
       <h1>Industrial <span>Investment Board</span></h1>
-      <p>Invest IIC across industries. Returns update every two hours. Earn EMP on weekly profits in each industry.</p><p id="reward-rate" class="muted">Weekly EMP reward rate: loading…</p>
+      <p>Invest IIC across industries. Returns update every two hours. Earn EMP on weekly profits in each industry.</p><p id="reward-rate" class="muted">Weekly EMP reward rate: loading…</p><p id="deduction-rate" class="notice">Purchased IIC settlement deduction: loading…</p>
       <button type="button" id="open-iib-help" class="iib-help-link" aria-haspopup="dialog" aria-controls="iib-help-dialog">ⓘ Info &amp; How to Play</button>
     </div>
     <svg class="iib-art" viewBox="0 0 320 160" aria-hidden="true">
@@ -157,10 +157,10 @@
   <p class="iib-help-example"><strong>Example:</strong> If Food earns 100 IIC and Pharma loses 40 IIC, Food earns 100 EMP and Pharma earns no EMP. Your combined account result is +60 IIC.</p>
   <p id="ap-reward-help">Each new cycle awards <strong>1 AP</strong> for using the free IIC, <strong>2 AP</strong> for trading purchased IIC, and <strong>3 AP</strong> for both. Rewards are paid once at settlement. Simply receiving free IIC or buying IIC without making an investment does not count.</p>
   <h3>What carries forward?</h3>
-  <p>The free weekly allocation expires at the reset. Eligible players receive a new 1,000 free IIC for the new week. Purchased IIC, including purchased IIC carried in from earlier weeks, carries forward as available IIC after losses in purchased investments. Profits paid as EMP do not offset losses in other industries. Positive investment profits are converted to EMP at the current weekly rate; the profit itself is not carried forward as IIC. Investments close at the weekly reset, so choose industries again in the new week.</p>
-  <p class="iib-help-example"><strong>Example:</strong> If 1,000 purchased IIC in one industry falls to 900, 900 purchased IIC remains. The separate free allocation expires and an eligible player receives a fresh 1,000 free IIC next week.</p>
+  <p>The free weekly allocation expires at the reset. Eligible players receive a new 1,000 free IIC for the new week. Purchased IIC, including purchased IIC carried in from earlier weeks, carries forward as available IIC after losses in purchased investments. Profits paid as EMP do not offset losses in other industries. Positive investment profits are converted to EMP at the current weekly rate; the profit itself is not carried forward as IIC. At settlement, an additional IIC deduction is taken from the purchased principal carried forward, based only on EMP earned from purchased investments. Free IIC rewards are exempt. There is no additional deduction if no purchased-investment EMP is earned, and the deduction cannot exceed purchased principal after losses. The deduction rate is locked at the start of each cycle and shown at the top of this board. Investments close at the weekly reset, so choose industries again in the new week.</p>
+  <p id="deduction-example" class="iib-help-example"><strong>Example:</strong> If 1,000 purchased IIC in one industry falls to 900 and earns no EMP, 900 IIC carries forward. The separate free allocation expires at reset.</p><p><strong>Reward deduction:</strong> The exact additional IIC deduction is shown in your estimated weekly results. The deduction applies once at weekly settlement (not per trade).</p>
   <p class="muted">Check your balance after settlement and keep payment transaction IDs until your IIC has been credited.</p>
  </div>
 </dialog>
 <p id="message" role="status" aria-live="polite"></p>
-</main><script>document.getElementById("open-iib-help").addEventListener("click",function(){document.getElementById("iib-help-dialog").showModal();});</script><script src="js/navbar.js"></script><script src="js/notifications.js"></script><script src="js/iib-board.js?v=20261230-iib-rate-ap"></script><script src="js/iib-history-chart.js?v=20261123-game-factors"></script></body></html>
+</main><script>document.getElementById("open-iib-help").addEventListener("click",function(){document.getElementById("iib-help-dialog").showModal();});</script><script src="js/navbar.js"></script><script src="js/notifications.js"></script><script src="js/iib-board.js?v=20261230-iib-deduction"></script><script src="js/iib-history-chart.js?v=20261123-game-factors"></script></body></html>

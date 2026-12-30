@@ -717,13 +717,15 @@
           <p role="status">Select Refresh status to load settings.</p>
           <div class="bonus-actions"></div>
         </section>
-<section class="section" id="iib-rewards" data-control-title="IIB Reward Rate">
- <h2>🏭 IIB Reward Rate</h2>
- <p>Set the EMP earned per 100 IIC profit. Each week locks its reward rate at the start; saving here only changes future cycles.</p>
+<section class="section" id="iib-rewards" data-control-title="IIB Reward & Deduction Rates">
+ <h2>🏭 IIB Reward &amp; Deduction Rates</h2>
+ <p>Set the EMP earned per 100 IIC profit and IIC deducted from purchased principal per 100 EMP earned from purchased investments. Free IIC rewards are exempt. Each week locks both rates at its start; saving only changes future cycles.</p>
  <p id="iib-rate-current">Current week: —</p>
  <p id="iib-rate-next">Next cycle: —</p>
  <label for="iib-rate-input">EMP per 100 IIC profit (0–100)</label>
  <input id="iib-rate-input" type="number" min="0" max="100" step="1" disabled>
+ <label for="iib-deduction-input">IIC deduction per 100 EMP earned from purchased IIC (0–100)</label>
+ <input id="iib-deduction-input" type="number" min="0" max="100" step="1" disabled>
  <button type="button" id="iib-rate-refresh">Refresh rate</button>
  <button type="button" id="iib-rate-save" disabled>Save for next cycle</button>
  <p id="iib-rate-status" role="status"></p>
@@ -12325,7 +12327,7 @@ document.addEventListener("DOMContentLoaded", loadDiwaliAdminSettings);
 })();
 </script>
 
-<script src="js/admin-iib-wallet.js?v=20261230-iib-rate"></script>
+<script src="js/admin-iib-wallet.js?v=20261230-iib-deduction"></script>
 <script src="js/hive-avatars.js?v=20261209"></script>
 <script src="js/industrial-renovation.js?v=1"></script>
 <script src="js/renovation-report.js?v=1"></script>

@@ -111,7 +111,8 @@ function renderViewedPlayer(){
  title.className=loss>0n?'error':'ok';title.textContent='Loss in losing investments: '+micro(loss.toString())+' IIC';
  const totalLine=document.createElement('div');totalLine.textContent='Total current value: '+micro(total.toString())+' IIC';
  const hint=document.createElement('small');hint.textContent='Estimated at current published values; the final reward is calculated at the weekly reset.';
- box.append(reward,title,totalLine,rows,hint);
+ const deduction=document.createElement('div');deduction.textContent=typeof player.estimatedIicDeductionMicro==='string'?'Estimated IIC deduction at reset: '+micro(player.estimatedIicDeductionMicro)+' IIC (purchased only)':'Estimated IIC deduction unavailable.';
+ box.append(reward,deduction,title,totalLine,rows,hint);
 }
 el('view-player').addEventListener('change',()=>{
  state.viewPlayer=el('view-player').value;
@@ -148,8 +149,10 @@ async function refresh(){
   el('status').textContent=state.active?'Market open':'The market is not currently open.';
   el('week').textContent=market.week?'Week ends '+new Date(market.week.endsAt).toUTCString():'';
   const rate=el('reward-rate');if(rate){const current=market.week?.rewardPercent,next=market.nextRewardPercent;rate.textContent=Number.isInteger(current)?'Current reward: '+current+' EMP per 100 IIC profit'+(Number.isInteger(next)?' · Next cycle: '+next+' EMP per 100 IIC profit':''):'Weekly EMP reward rate unavailable.';}
+  const deduction=el('deduction-rate');if(deduction){const current=market.week?.iicDeductionPercent,next=market.nextIicDeductionPercent;deduction.textContent=Number.isInteger(current)?'Purchased IIC deduction: '+current+' IIC per 100 EMP earned from purchased investments'+(Number.isInteger(next)?' · Next cycle: '+next+' IIC per 100 purchased-investment EMP':'')+' · Free IIC rewards exempt.':'Purchased IIC deduction rate unavailable.';}
+  const example=el('deduction-example');if(example&&Number.isInteger(market.week?.rewardPercent)&&Number.isInteger(market.week?.iicDeductionPercent)){const reward=BigInt(market.week.rewardPercent)*1000000n,fee=reward*BigInt(market.week.iicDeductionPercent)/100n;example.textContent='Current cycle example: 1,000 purchased IIC + 100 IIC profit earns '+micro(reward.toString())+' EMP, deducts '+micro(fee.toString())+' IIC, and carries forward '+micro((1000000000n-fee).toString())+' IIC (no other losses).';}
   const apRule=el('ap-reward-rule');if(apRule){const split=market.week?.splitApRewards;apRule.textContent=split===true?'Weekly AP: 1 for free IIC, 2 for purchased IIC, 3 for both.':split===false?'Current week: 3 AP for participating. Next cycle: 1 AP for free IIC, 2 AP for purchased IIC, 3 AP for both.':'AP rewards are calculated at the weekly reset.';}
- }catch(e){state.active=false;state.prices={};el('status').textContent='Market data unavailable.';if(el('reward-rate'))el('reward-rate').textContent='Weekly EMP reward rate unavailable.';if(el('ap-reward-rule'))el('ap-reward-rule').textContent='AP rewards are calculated at the weekly reset.';}
+ }catch(e){state.active=false;state.prices={};el('status').textContent='Market data unavailable.';if(el('reward-rate'))el('reward-rate').textContent='Weekly EMP reward rate unavailable.';if(el('deduction-rate'))el('deduction-rate').textContent='Purchased IIC deduction rate unavailable.';if(el('ap-reward-rule'))el('ap-reward-rule').textContent='AP rewards are calculated at the weekly reset.';}
  try{state.purchase=await api('/purchase-options');}catch(e){state.purchase=null;}
  state.eligible=null;state.account=null;state.positions=[];state.dashboardPrices={};state.separateFree=false;state.freePosition=null;el('holdings').replaceChildren();
  el('liveProfit').hidden=true;el('liveProfit').textContent='';
@@ -198,7 +201,9 @@ async function refresh(){
      }
      const hint=document.createElement('small');
      hint.textContent='Each profitable industry earns EMP independently. Estimates use the latest published values; the final reward is calculated at the weekly reset.';
-     box.append(reward,title,details,sectors,hint);box.hidden=false;
+     const deduction=document.createElement('div');deduction.textContent=typeof d.estimatedIicDeductionMicro==='string'?'Estimated IIC deduction at reset: '+micro(d.estimatedIicDeductionMicro)+' IIC (purchased only)':'Estimated IIC deduction unavailable.';
+     const carry=document.createElement('div');carry.textContent=typeof d.estimatedPurchasedCarryForwardMicro==='string'?'Estimated purchased IIC carried forward: '+micro(d.estimatedPurchasedCarryForwardMicro)+' IIC':'';carry.hidden=!carry.textContent;
+     box.append(reward,deduction,carry,title,details,sectors,hint);box.hidden=false;
     }catch(_){
      const box=el('liveProfit');box.textContent='Weekly profit / loss is unavailable until all investment values load.';box.hidden=false;
     }
