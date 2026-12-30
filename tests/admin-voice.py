@@ -21,6 +21,19 @@ with sync_playwright() as pw:
   return route.fulfill(json=dict(settings=settings,polls=polls))
  page.route("**/*",handler);page.goto("http://localhost:1234/admin-dashboard.html");page.add_script_tag(content=source)
  page.get_by_text("Enabled",exact=True).wait_for()
+ assert page.locator("#voice-bank-question option").count()==51
+ assert page.locator("#voice-bank-use").is_disabled()
+ page.locator("#voice-bank-category").select_option("Events & activities")
+ assert page.locator("#voice-bank-question option").count()==10
+ page.locator("#voice-bank-search").fill("How difficult should Treasure Hunt clues be?")
+ assert page.locator("#voice-bank-question option").count()==2
+ page.locator("#voice-bank-question").select_option(index=1)
+ assert "Moderate" in page.locator("#voice-bank-preview").inner_text()
+ page.locator("#voice-bank-use").click()
+ assert page.locator("#voice-question").input_value()=="How difficult should Treasure Hunt clues be?"
+ assert page.locator("#voice-options input").nth(1).input_value()=="Moderate"
+ assert calls==[]
+ page.locator("#voice-reset").click()
  page.locator("#voice-question").fill("Which activity?")
  page.locator("#voice-options input").nth(0).fill("Academy")
  page.locator("#voice-options input").nth(1).fill("Treasure")
