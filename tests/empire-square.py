@@ -104,8 +104,12 @@ with sync_playwright() as pw:
                     if m['author']+'/'+m['permlink'] in receipts[-1]['keys']:
                         m['unread']=False
                 result=dict(ok=True)
-            if url.endswith('/seen'):
-                post['seen']=True
+            if url.endswith('/seen') or url.endswith('/seen-many'):
+                body=route.request.post_data_json
+                ids=body.get('ids',[body.get('id')])
+                for p in posts:
+                    if p['id'] in ids: p['seen']=True
+                result=dict(ok=True)
             if url.endswith('/vote-settings'):
                 setting.update(route.request.post_data_json)
                 result=setting
