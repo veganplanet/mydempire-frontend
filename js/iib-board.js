@@ -148,7 +148,8 @@ async function refresh(){
   el('status').textContent=state.active?'Market open':'The market is not currently open.';
   el('week').textContent=market.week?'Week ends '+new Date(market.week.endsAt).toUTCString():'';
   const rate=el('reward-rate');if(rate){const current=market.week?.rewardPercent,next=market.nextRewardPercent;rate.textContent=Number.isInteger(current)?'Current reward: '+current+' EMP per 100 IIC profit'+(Number.isInteger(next)?' · Next cycle: '+next+' EMP per 100 IIC profit':''):'Weekly EMP reward rate unavailable.';}
- }catch(e){state.active=false;state.prices={};el('status').textContent='Market data unavailable.';if(el('reward-rate'))el('reward-rate').textContent='Weekly EMP reward rate unavailable.';}
+  const apRule=el('ap-reward-rule');if(apRule){const split=market.week?.splitApRewards;apRule.textContent=split===true?'Weekly AP: 1 for free IIC, 2 for purchased IIC, 3 for both.':split===false?'Current week: 3 AP for participating. Next cycle: 1 AP for free IIC, 2 AP for purchased IIC, 3 AP for both.':'AP rewards are calculated at the weekly reset.';}
+ }catch(e){state.active=false;state.prices={};el('status').textContent='Market data unavailable.';if(el('reward-rate'))el('reward-rate').textContent='Weekly EMP reward rate unavailable.';if(el('ap-reward-rule'))el('ap-reward-rule').textContent='AP rewards are calculated at the weekly reset.';}
  try{state.purchase=await api('/purchase-options');}catch(e){state.purchase=null;}
  state.eligible=null;state.account=null;state.positions=[];state.dashboardPrices={};state.separateFree=false;state.freePosition=null;el('holdings').replaceChildren();
  el('liveProfit').hidden=true;el('liveProfit').textContent='';
