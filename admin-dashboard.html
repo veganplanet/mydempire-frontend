@@ -642,6 +642,7 @@
               <h3>Events &amp; activity</h3>
               <button class="admin-tab-btn" type="button" data-admin-tab="gifts">Imperial Gift Drop</button>
               <button class="admin-tab-btn" type="button" data-admin-tab="academy">Empire Academy</button>
+              <button class="admin-tab-btn" type="button" data-admin-tab="voice">Imperial Voice</button>
               <button class="admin-tab-btn" type="button" data-admin-tab="activity-wheel">League &amp; activity wheel</button>
               <button class="admin-tab-btn" type="button" data-admin-tab="seasons">Seasons &amp; referrals</button>
               <button class="admin-tab-btn" type="button" data-admin-tab="trade-fair">Trade Fair</button>
@@ -2523,6 +2524,44 @@ forkyishere,529"
             <label>Explanation <textarea id="academy-edit-explanation" maxlength="1600" required style="width:100%"></textarea></label>
             <button type="submit">Save question</button><button id="academy-edit-cancel" type="button">Cancel</button>
           </form>
+        </section>
+      </div>
+      <div class="admin-tab-panel" data-admin-panel="voice">
+        <section class="section" id="imperial-voice-admin">
+          <h2>Imperial Voice</h2>
+          <p class="small">Create one poll at a time. All schedules use UTC. Pausing cancels future polls; an active poll finishes normally. No rewards are issued.</p>
+          <div class="row" style="flex-wrap:wrap;gap:12px;align-items:center">
+            <label><input id="voice-enabled" type="checkbox"> Enable Imperial Voice</label>
+            <button type="button" id="voice-settings">Save status</button>
+            <button type="button" id="voice-refresh">Refresh polls</button>
+          </div>
+          <h3 id="voice-form-title">Create poll</h3>
+          <form id="voice-form">
+            <label>Question <input id="voice-question" maxlength="300" required style="width:100%"></label>
+            <div id="voice-options" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:8px;margin:10px 0"></div>
+            <div class="row" style="flex-wrap:wrap;gap:12px">
+              <label>Publish <select id="voice-mode"><option value="now">Immediately</option><option value="scheduled">Schedule UTC date/time</option></select></label>
+              <label>Start date (UTC) <input id="voice-date" type="date"></label>
+              <label>Start time (UTC) <input id="voice-time" type="time" step="60"></label>
+              <label>Duration (hours) <input id="voice-hours" type="number" min="1" max="168" value="48" required></label>
+            </div>
+            <div class="row" style="flex-wrap:wrap;gap:12px;margin-top:12px">
+              <label>Player IDs <select id="voice-privacy"><option value="anonymous">Anonymous to players</option><option value="participants" selected>Participant IDs, private choices</option><option value="public">Public IDs and choices</option></select></label>
+              <label>Results <select id="voice-visibility"><option value="live">Live</option><option value="after" selected>After voting</option><option value="closed">After closure</option></select></label>
+              <label><input id="voice-change" type="checkbox"> Allow vote changes</label>
+              <label><input id="voice-notify" type="checkbox" checked> Show poll alert</label>
+            </div>
+            <p class="small">Admin can privately inspect voting records in every mode. Hive announcements and final aggregate results do not list voter identities.</p>
+            <div class="row" style="gap:10px;flex-wrap:wrap">
+              <button type="button" id="voice-preview">Preview poll</button>
+              <button type="submit" id="voice-create">Create poll</button>
+              <button type="button" id="voice-reset">Reset form</button>
+            </div>
+          </form>
+          <section hidden id="voice-preview-box" style="padding:12px;margin:10px 0;border:1px solid #bca4e2;border-radius:10px;background:#f6efff"></section>
+          <p id="voice-status" role="status" class="small"></p>
+          <h3>Poll schedule and history</h3>
+          <div id="voice-history"></div>
         </section>
       </div>
       <div class="admin-tab-panel" data-admin-panel="activity-wheel">
@@ -12283,6 +12322,7 @@ document.addEventListener("DOMContentLoaded", loadDiwaliAdminSettings);
 <script src="js/christmas2026.js?v=gift-total"></script>
 <script src="js/admin-academy.js?v=1"></script>
 <script src="js/admin-treasure.js?v=3"></script>
+<script src="js/admin-voice.js?v=1"></script>
 <script src="js/admin-player-hive-wallets.js?v=1"></script>
 <script src="js/admin-empire-rebirth.js?v=20261228"></script>
   </body>
