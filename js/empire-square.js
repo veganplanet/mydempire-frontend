@@ -322,6 +322,7 @@
   #panel [data-event="gift"]{--tint:#e4f7ed;--accent:#08764e;--ink:#075339}
   #panel [data-event="gold"]{--tint:#fff1c9;--accent:#b67505;--ink:#744300}
   #panel [data-event="treasure"]{--tint:#f7e8df;--accent:#a14d37;--ink:#713321}
+  #panel [data-event="voice"]{--tint:#f0e9fb;--accent:#8254b6;--ink:#573183}
   #panel [data-event="quiz"]{--tint:#eaf2ff;--accent:#3167bb;--ink:#164483}
   #panel .topic[data-event],#panel #feed article[data-event]{
     background:var(--tint);border-inline-start:4px solid var(--accent);border-radius:8px}
@@ -331,13 +332,28 @@
   #panel .topic.has-unread,#panel .topic.has-unread[data-event]{
     border-color:#c04c2d;box-shadow:inset 0 0 0 2px #c04c2d}
   #panel .topic.has-unread .preview{font-weight:700}
+  #voice{color:#68419b;white-space:nowrap}
+  #voice[aria-current=true]{background:#eee3fa;color:#553282}
+  #voice .voice-dot{display:inline-block;width:9px;height:9px;border-radius:50%;background:#cf263f;margin-left:5px;vertical-align:middle}
+  #open .voice-alert{background:#7044a9;color:white;cursor:pointer}
+  @media(prefers-reduced-motion:no-preference){.voice-dot{animation:square-notice-pulse 1.5s ease-in-out infinite}}
+  .voice-card{border:1px solid #d8c6ed;background:#faf6ff;border-radius:12px;margin:12px 0;padding:16px;max-width:850px}
+  .voice-card h3{margin:0 0 8px;color:#553282;font-size:19px}
+  .voice-card .voice-meta{display:block;color:#665b77;margin:6px 0 12px}
+  .voice-option{display:block;margin:8px 0;padding:8px 10px;border:1px solid #d9c9ec;border-radius:8px;background:#fff}
+  .voice-option label{display:flex;gap:8px;align-items:center;cursor:pointer}
+  .voice-option input{accent-color:#7044a9}
+  .voice-bar{height:7px;border-radius:8px;background:#e7dcef;margin-top:5px;overflow:hidden}
+  .voice-bar span{display:block;height:100%;background:#8254b6;border-radius:8px}
+  .voice-card button.primary{background:#7044a9;color:white;margin-top:8px}
+  .voice-card small{display:block;overflow-wrap:anywhere}
   .event-kind{display:block;color:var(--ink);font-weight:750;font-size:12px;line-height:1.4}
   </style>
   <button id="open" aria-haspopup="dialog" aria-expanded="false" hidden>💬 Empire Square</button>
   <button id="treasure-key" type="button" hidden aria-label="Imperial Treasure Hunt active — view clue" title="Imperial Treasure Hunt active — view clue">🗝️</button>
   <dialog hidden id="panel" aria-label="Empire Square">
   <header><b>Empire Square</b>
-  <nav><button id="chat">Chat</button><button id="updates">Updates</button><button id="archive">Archives</button><button id="manage" hidden>Manage</button></nav>
+  <nav><button id="chat">Chat</button><button id="voice" type="button">🗳️ Imperial Voice</button><button id="updates">Updates</button><button id="archive">Archives</button><button id="manage" hidden>Manage</button></nav>
   <button id="expand" type="button" aria-label="Open full screen">⛶ Full screen</button><button id="close" aria-label="Close Empire Square" title="Return to game" autofocus>×</button></header>
   <div id="weekbar" hidden><span id="week-label"></span><button id="week-previous" type="button">‹ Previous weeks</button><button id="week-current" type="button">Current week</button><button id="week-mode" type="button">All posts</button></div>
   <div id="pin" hidden></div>
@@ -469,6 +485,9 @@
                /^imperial-treasure-\d+-(open|result)$/.test(message.permlink)) {
       container.dataset.event = "treasure";
       label = result ? "Treasure hunt result" : "Treasure hunt";
+    } else if ((message.author === "mydempire-admin" || message.author === publisher || (message.local && message.author === root?.author)) && /^imperial-voice-\d+-(open|result)$/.test(message.permlink)) {
+      container.dataset.event = "voice";
+      label = result ? "Imperial Voice results" : "Imperial Voice poll";
     } else return;
     add(copy, "span", label).className = "event-kind";
   }
@@ -753,6 +772,77 @@
   window.addEventListener("mde:treasure-claimed",()=>{
     ++treasureRevision;treasureLive=null;clearTimeout(treasureTimer);renderTreasure();void loadTreasure();
   });
+  let voicePolls=[],voiceOlder=[],voiceMore=false,voicePage=1,voiceRevision=0,voiceBusy=false,voiceLoaded=false,voiceExpiry;
+  const voiceDraft=new Map();
+  const activeVoice=()=>voicePolls.find(p=>!p.closed&&Date.parse(p.closes)>Date.now());
+  const voiceNotice=()=>{const p=activeVoice();return !!(p&&p.notify&&p.canVote&&p.selected==null);};
+  function voiceBadges(){
+    const b=$("#voice");b.textContent="🗳️ Imperial Voice";
+    if(voiceNotice()){const dot=add(b,"span","");dot.className="voice-dot";dot.setAttribute("aria-hidden","true");}
+    b.setAttribute("aria-label","Imperial Voice"+(voiceNotice()?" · Unanswered poll":""));
+  }
+  async function loadVoice(){
+    if(document.hidden||voiceBusy)return;
+    const ticket=++voiceRevision;
+    try {
+      const data=await request("/voice");
+      if(ticket!==voiceRevision||!Array.isArray(data.polls))return;
+      const changed=JSON.stringify(voicePolls)!==JSON.stringify(data.polls)||!voiceLoaded||(voicePage===1&&voiceMore!==!!data.more);
+      voicePolls=data.polls;voiceLoaded=true;if(voicePage===1)voiceMore=!!data.more;
+      clearTimeout(voiceExpiry);
+      const p=activeVoice();if(p)voiceExpiry=setTimeout(()=>{renderCounts();if(tab==="voice")renderVoice();void loadVoice();},Math.max(0,Date.parse(p.closes)-Date.now()+100));
+      renderCounts();if(tab==="voice"&&changed)renderVoice();
+    }catch{if(tab==="voice"&&!voiceLoaded){feed.replaceChildren();add(feed,"p","Polls unavailable. Try again shortly.");}}
+  }
+  function renderVoice(){
+    if(tab!=="voice")return;
+    feed.replaceChildren();
+    if(!voiceLoaded){add(feed,"p","Loading Imperial Voice…");return;}
+    const active=activeVoice();
+    if(!active)add(feed,"p","No active poll right now.");
+    const all=[...voicePolls,...voiceOlder.filter(p=>!voicePolls.some(x=>x.id===p.id))];
+    for(const p of all){
+      const closed=p.closed||Date.parse(p.closes)<=Date.now();
+      const card=add(feed,"section","");card.className="voice-card";
+      add(card,"h3",p.question);
+      const privacy=p.privacy==="anonymous"?"Anonymous to players":p.privacy==="participants"?"Participant IDs visible · choices private":"Player IDs and choices visible when results are shown";
+      add(card,"small",(closed?"Closed":"Closes "+new Date(p.closes).toISOString().slice(0,16).replace("T"," ")+" UTC")+" · "+p.total+" vote"+(p.total===1?"":"s")+" · "+privacy).className="voice-meta";
+      const allow=!closed&&p.canVote&&!voiceBusy;
+      const selected=voiceDraft.has(p.id)?voiceDraft.get(p.id):p.selected;
+      let submit;
+      p.options.forEach((option,i)=>{
+        const optionBox=add(card,"div","");optionBox.className="voice-option";
+        const label=add(optionBox,"label","");
+        if(!closed&&p.canVote){
+          const radio=document.createElement("input");radio.type="radio";radio.name="voice-"+p.id;radio.checked=selected===i;radio.disabled=!allow;
+          radio.onchange=()=>{voiceDraft.set(p.id,i);if(submit)submit.disabled=false;};label.append(radio);
+        }
+        add(label,"span",option+(p.selected===i?" · Your vote":""));
+        if(p.resultsVisible&&Array.isArray(p.counts)){
+          const count=p.counts[i]||0,percent=p.total?Math.round(1000*count/p.total)/10:0;
+          add(optionBox,"small",count+" vote"+(count===1?"":"s")+" · "+percent+"%");
+          const bar=add(optionBox,"div","");bar.className="voice-bar";const fill=add(bar,"span","");fill.style.width=percent+"%";
+          if(p.voters?.[i]?.length)add(optionBox,"small",p.voters[i].map(x=>"@"+x).join(", "));
+        }
+      });
+      if(p.participants?.length)add(card,"small","Participants: "+p.participants.map(x=>"@"+x).join(", "));
+      if(!p.resultsVisible)add(card,"small",p.visibility==="closed"?"Results visible after the poll closes.":"Results visible after you vote.");
+      if(!closed&&p.canVote){
+        submit=add(card,"button",p.selected==null?"Submit vote":"Change vote",async()=>{
+          const choice=voiceDraft.get(p.id)??p.selected;if(!Number.isInteger(choice)||voiceBusy)return;
+          voiceBusy=true;++voiceRevision;renderVoice();
+          try{const result=await request("/voice/vote",{id:p.id,choice});if(result.error)throw Error(result.error);voiceDraft.delete(p.id);status("Vote recorded.");}
+          catch(e){status(e.message);}
+          finally{voiceBusy=false;await loadVoice();if(tab==="voice")renderVoice();}
+        });submit.className="primary";submit.disabled=!allow||!Number.isInteger(selected);
+      }else if(!closed&&p.selected!=null)add(card,"small","Your vote is recorded.");
+    }
+    if(voiceMore)add(feed,"button","Load older polls",()=>run(async()=>{
+      const next=voicePage+1;const data=await request("/voice/history/"+next);
+      if(tab!=="voice"||!Array.isArray(data.polls))return;
+      voiceOlder.push(...data.polls.filter(p=>!voiceOlder.some(x=>x.id===p.id)));voicePage=next;voiceMore=!!data.more;renderVoice();
+    }));
+  }
   function renderCounts() {
     const n = updateCount ?? unreadUpdates();
     const label = (num, unit) =>
@@ -786,6 +876,10 @@
             : gift?.mystery ? "Imperial Mystery Gift available · AP, EMP, SMP or Fragment" : "Imperial Gift Drop available",
         );
       }
+      if(button===open&&voiceNotice()){
+        const mark=add(button,"span","🗳️");mark.className="badge voice-alert";mark.title="Imperial Voice poll available";
+        parts.push("Imperial Voice poll available");
+      }
       if (chat) {
         if(counts.mentions){
           if(counts.count)parts.push(label(counts.count,"unread chat message"));
@@ -800,6 +894,7 @@
     decorate(open, "💬 Empire Square", true, true);
     decorate($("#chat"), "Chat", true, false);
     decorate($("#updates"), "Updates", false, true);
+    voiceBadges();
   }
   async function checkCounts() {
     if (document.hidden || !state) return;
@@ -1115,6 +1210,8 @@
       status("Loading discussion…");
       if (page !== "chat") run(() => seen(root));
       run(refresh);
+    } else if (page === "voice") {
+      voiceOlder=[];voicePage=1;renderVoice();void loadVoice();
     } else if (page === "updates") {
       if (!updates().length) add(feed, "p", "No updates yet.");
       for (const post of updates()) {
@@ -2376,7 +2473,7 @@
         return register({ permlink: permlink.trim(), popup: flag.checked });
     });
   }
-  for (const page of ["chat", "updates", "archive", "manage"])
+  for (const page of ["chat", "voice", "updates", "archive", "manage"])
     $("#" + page).onclick = () => show(page);
   function enter(launcher = open, asInline = false) {
     if (asInline && !embeddedActive()) return;
@@ -2428,7 +2525,8 @@
   open.onclick = event => {
     // When Academy is the only live activity, the main launcher also takes
     // the player straight to it; with other events, the hat targets the quiz.
-    if(academyIconAvailable()&&(event.target.closest?.(".academy-hat")||(!giftAvailable()&&!treasureAvailable())))openAcademyTopic();
+    if(event.target.closest?.(".voice-alert")||(voiceNotice()&&!academyIconAvailable()&&!giftAvailable()&&!treasureAvailable())){returnFocus=open;show("voice");}
+    else if(academyIconAvailable()&&(event.target.closest?.(".academy-hat")||(!giftAvailable()&&!treasureAvailable()&&!voiceNotice())))openAcademyTopic();
     else enter(open);
   };
   $("#expand").onclick = () => enter($("#expand"));
@@ -2498,6 +2596,8 @@
       void loadGift();
       void loadAcademy();
       void loadTreasure();
+      void loadVoice();
+      setInterval(loadVoice,30000);
       setInterval(loadTreasure,15000);
       setInterval(loadAcademy,60000);
       scheduleGiftCheck();
@@ -2509,6 +2609,7 @@
         void loadGift();
         void loadAcademy();
         void loadTreasure();
+        void loadVoice();
         void checkCounts();
         if (!panel.hidden && root) run(refresh);
       });
