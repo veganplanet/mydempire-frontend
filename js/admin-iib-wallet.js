@@ -28,24 +28,25 @@ async function load(){
   selected();el('iib-wallet-status').textContent='';
  }catch(e){el('iib-wallet-status').textContent=e.message||'Unable to load purchases.';}
 }
-const rateInput=el('iib-rate-input'),rateSave=el('iib-rate-save'),rateStatus=el('iib-rate-status');
+const rateInput=el('iib-rate-input'),deductionInput=el('iib-deduction-input'),rateSave=el('iib-rate-save'),rateStatus=el('iib-rate-status');
 function renderRate(data){
  const when=data.nextStartsAt?new Date(data.nextStartsAt).toUTCString():'when a new cycle starts';
- el('iib-rate-current').textContent='Current week: '+(data.currentRewardPercent==null?'No active cycle':data.currentRewardPercent+' EMP per 100 IIC profit');
- el('iib-rate-next').textContent='Next cycle: '+data.nextRewardPercent+' EMP per 100 IIC profit · '+when;
- rateInput.value=String(data.nextRewardPercent);rateInput.disabled=false;rateSave.disabled=false;
+ el('iib-rate-current').textContent='Current week: '+(data.currentRewardPercent==null?'No active cycle':data.currentRewardPercent+' EMP per 100 IIC profit · '+(Number.isInteger(data.currentIicDeductionPercent)?data.currentIicDeductionPercent+' IIC deducted per 100 purchased-investment EMP':'Deduction unavailable'));
+ el('iib-rate-next').textContent='Next cycle: '+data.nextRewardPercent+' EMP per 100 IIC profit · '+(Number.isInteger(data.nextIicDeductionPercent)?data.nextIicDeductionPercent+' IIC deducted per 100 purchased-investment EMP':'Deduction unavailable')+' · '+when;
+ rateInput.value=String(data.nextRewardPercent);rateInput.disabled=false;
+ const available=Number.isInteger(data.nextIicDeductionPercent);deductionInput.value=available?String(data.nextIicDeductionPercent):'';deductionInput.disabled=!available;rateSave.disabled=!available;
 }
 async function rateRequest(save){
- rateStatus.textContent=save?'Saving…':'Loading…';rateSave.disabled=true;rateInput.disabled=true;
+ rateStatus.textContent=save?'Saving…':'Loading…';rateSave.disabled=true;rateInput.disabled=true;deductionInput.disabled=true;
  try{
-  const r=await fetch(base+'/reward-rate',{cache:'no-store',headers:{...auth(),...(save?{'Content-Type':'application/json'}:{})},...(save?{method:'POST',body:JSON.stringify({nextRewardPercent:Number(rateInput.value)})}:{})});
+  const r=await fetch(base+'/reward-rate',{cache:'no-store',headers:{...auth(),...(save?{'Content-Type':'application/json'}:{})},...(save?{method:'POST',body:JSON.stringify({nextRewardPercent:Number(rateInput.value),nextIicDeductionPercent:Number(deductionInput.value)})}:{})});
   const data=await r.json();if(!r.ok||!data.success)throw Error(data.error||'Reward settings unavailable');
-  renderRate(data);rateStatus.textContent=save?'Saved. The current cycle rate is unchanged.':'';
+  renderRate(data);rateStatus.textContent=save?'Saved. The current cycle rates are unchanged.':'';
  }catch(e){rateStatus.textContent=e.message||'Reward settings unavailable. Refresh to retry.';}
 }
-if(rateInput&&rateSave&&rateStatus){
+if(rateInput&&deductionInput&&rateSave&&rateStatus){
  el('iib-rate-refresh').addEventListener('click',()=>rateRequest(false));
- rateSave.addEventListener('click',()=>{if(rateInput.value.trim()===''||!rateInput.checkValidity()){rateStatus.textContent='Enter a whole number from 0 to 100.';return;}void rateRequest(true);});
+ rateSave.addEventListener('click',()=>{if([rateInput,deductionInput].some(input=>input.value.trim()===''||!input.checkValidity())){rateStatus.textContent='Enter a whole number from 0 to 100.';return;}void rateRequest(true);});
  if(auth()['x-admin-key'])void rateRequest(false);
 }
 el('iib-wallet-refresh').addEventListener('click',load);
