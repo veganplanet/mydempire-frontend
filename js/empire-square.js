@@ -144,6 +144,8 @@
   aside{flex:0 0 clamp(285px,32%,360px);background:#f3f5ee;border-right:1px solid var(--edge)}
   #topic-tools,#threadbar{justify-content:space-between;min-height:58px;padding:10px 16px;flex:none}
   #topic-tools b{font-size:14px}
+  #mark-chat-read{white-space:nowrap;font-size:11px;border:1px solid var(--edge);border-radius:7px;padding:5px 7px}
+  #mark-chat-read:hover{background:#e4f2e8}
   #threadbar{border-bottom:1px solid var(--edge);padding-inline:22px;color:var(--muted);font-size:13px}
   #threadbar a{margin-left:auto}
   #vote-bar{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;padding:3px 12px;background:#f5f8f3;border-bottom:1px solid var(--edge)}
@@ -238,7 +240,7 @@
   @media(min-width:741px){
     .folded aside{flex-basis:72px}
     .folded #topic-tools{flex-direction:column;padding:10px 0}
-    .folded #topic-count,.folded .topic-copy,.folded #new-topic span,.folded #topics>p,.folded #earlier span{display:none}
+    .folded #topic-count,.folded .topic-copy,.folded #new-topic span,.folded #mark-chat-read span,.folded #topics>p,.folded #earlier span{display:none}
     .folded #topics{padding:0 6px 10px}
     .folded .topic{padding:8px 0;justify-content:center}
     .folded #earlier{width:100%}
@@ -360,7 +362,7 @@
   <div id="gift" hidden><div><b id="gift-title" role="status"></b><small id="gift-detail"></small></div><button id="claim-gift"></button><button id="gift-dismiss" aria-label="Dismiss gift result">×</button></div>
   <section id="academy-live" hidden aria-label="Empire Academy quiz"><div id="academy-summary"><h3>🎓 Empire Academy</h3><button type="button" id="academy-toggle" aria-expanded="false" aria-controls="academy-content">Show quiz ▾</button></div><small id="academy-time"></small><div id="academy-question" hidden></div><div id="academy-content" hidden><div id="academy-full-question"></div><div id="academy-options"></div><small id="academy-feedback" role="status"></small><small id="academy-submitters"></small></div></section>
   <div id="board">
-  <aside hidden><div id="topic-tools"><button id="fold" aria-controls="topics"></button><b id="topic-count">Topics</b><button id="new-topic" class="primary" title="New topic" aria-label="New topic">+<span> New topic</span></button></div><div id="topics"></div></aside>
+  <aside hidden><div id="topic-tools"><button id="fold" aria-controls="topics"></button><b id="topic-count">Topics</b><button id="mark-chat-read" type="button" hidden title="Mark all chat messages read" aria-label="Mark all chat messages read">✓<span> All read</span></button><button id="new-topic" class="primary" title="New topic" aria-label="New topic">+<span> New topic</span></button></div><div id="topics"></div></aside>
   <main><div id="threadbar" hidden><button id="back">‹ Topics</button><button id="mobile-new">+ New topic</button><span id="thread-label"></span></div>
   <div id="vote-bar" hidden><button id="vote-settings"></button></div>
   <div id="status" role="status"></div><div id="feed"></div>
@@ -919,7 +921,7 @@
           show("chat");
       }
       counts = result;
-      updateCount = result.updates;
+      updateCount = unreadUpdates();
       renderCounts();
     } catch {
       /* Retain the last successful counts during a connection failure. */
@@ -927,10 +929,34 @@
   }
   // Only acknowledge the conversation actually visible to the player.
   // Other conversations retain their unread state across polling and sessions.
-  const readingTopics = new Set();
+  const readingTopics = new Set(), confirmedReads=new Map(), confirmedUpdates=new Set();
+  let markingAll=false,currentDataRoot=null;
+  const readSet=id=>{if(!confirmedReads.has(id))confirmedReads.set(id,new Set());return confirmedReads.get(id);};
+  function paintReadMessages(id,keys){
+    const known=readSet(id);for(const key of keys)known.add(key);
+    if(currentDataRoot===id&&currentData)for(const m of currentData.items)if(known.has(messageKey(m)))m.unread=false;
+  }
+  async function acknowledgeKeys(id,keys){
+    const pending=[...new Set(keys)].filter(k=>!readSet(id).has(k));
+    ++pollTicket;
+    for(let i=0;i<pending.length;i+=150){
+      const batch=pending.slice(i,i+150), result=await request("/chat-read",{id,keys:batch});
+      if(!result.ok)throw Error("Read receipt unavailable");
+      paintReadMessages(id,batch);
+    }
+    ++pollTicket;
+  }
+  $("#mark-chat-read").onclick=()=>run(async()=>{
+    if(markingAll||tab!=="chat"||!root||currentDataRoot!==root.id||!currentData||currentData.closed)return;
+    const id=root.id,keys=currentData.items.filter(m=>m.unread&&m.author!==user).map(messageKey);
+    if(!keys.length)return;
+    markingAll=true;$("#mark-chat-read").disabled=true;
+    try{await acknowledgeKeys(id,keys);}
+    finally{markingAll=false;if(tab==="chat"&&root?.id===id)drawList();void checkCounts();}
+  });
   async function acknowledgeVisible() {
     if (document.hidden || panel.hidden || tab !== "chat" ||
-        !root || !currentData || !feed.getClientRects().length) return;
+        !root || currentDataRoot!==root.id || !currentData || !feed.getClientRects().length) return;
     const id = root.id, v = version;
     const active = threads.find(t => t.id === selected);
     if (!active || currentData.closed) return;
@@ -939,19 +965,9 @@
     const keys = active.rows.filter(n => n.m.unread && n.m.author !== user).map(n => n.id);
     if (!keys.length) return;
     readingTopics.add(lock);
-    ++pollTicket;
     try {
-      for (let i = 0; i < keys.length; i += 150) {
-        const result = await request("/chat-read", { id, keys: keys.slice(i, i + 150) });
-        if (!result.ok) throw Error("Read receipt unavailable");
-      }
-      ++pollTicket;
-      if (version === v && root?.id === id && currentData) {
-        const read = new Set(keys);
-        for (const m of currentData.items)
-          if (read.has(messageKey(m))) m.unread = false;
-        drawList();
-      }
+      await acknowledgeKeys(id,keys);
+      if(version===v&&root?.id===id&&currentDataRoot===id)drawList();
       void checkCounts();
     } catch {
       signature = ""; // Retry while the conversation remains visible.
@@ -972,16 +988,29 @@
   }
   async function sync() {
     state = await request();
+    for(const p of state.posts)if(confirmedUpdates.has(p.id))p.seen=true;
     open.hidden = !panel.hidden && !inline;
     badges();
   }
+  function applySeen(ids){
+    for(const id of ids)confirmedUpdates.add(id);
+    for(const p of state.posts)if(confirmedUpdates.has(p.id))p.seen=true;
+    ++pollTicket;
+    badges();
+    if(tab==="updates")for(const btn of feed.querySelectorAll("[data-update-read]"))
+      if(confirmedUpdates.has(Number(btn.dataset.updateRead)))btn.remove();
+  }
   async function seen(p) {
     if (!p || p.monday || p.seen) return;
-    await request("/seen", { id: p.id });
-    ++pollTicket;
-    const current = updates().find((item) => item.id === p.id);
-    if (current) current.seen = true;
-    badges();
+    const result=await request("/seen",{id:p.id});
+    if(result.ok===false)throw Error("Read receipt unavailable");
+    applySeen([p.id]);
+  }
+  async function seenUpdates(posts){
+    const ids=posts.filter(p=>!p.seen&&p.author!==user).map(p=>p.id);
+    if(!ids.length||document.hidden)return;
+    try{const r=await request("/seen-many",{ids});if(!r.ok)throw Error("Read receipt unavailable");applySeen(ids);}
+    catch{ /* Keep individual Mark read controls as a retry path. */ }
   }
   function notify() {
     const p = updates().find((p) => p.popup && !p.seen && p.author !== user);
@@ -1162,6 +1191,7 @@
     selected = null;
     board.classList.remove("listing");
     $("aside").hidden = true;
+    $("#mark-chat-read").hidden = true;
     $("#threadbar").hidden = true;
     $("#vote-bar").hidden = true;
     if (voteDialog.open) voteDialog.close();
@@ -1217,11 +1247,10 @@
       for (const post of updates()) {
         const card = summary(post);
         add(card, "button", "Discussion", () => show("updates", post));
-        if (!post.seen)
-          add(card, "button", "Mark read", async () => {
-            await seen(post);
-            show("updates");
-          });
+        if (!post.seen) {
+          const mark=add(card,"button","Mark read",async()=>{await seen(post);});
+          mark.dataset.updateRead=post.id;
+        }
         if (state.admin)
           add(card, "button", "Withdraw", async () => {
             if (
@@ -1237,6 +1266,7 @@
             show("updates");
           });
       }
+      void seenUpdates(updates());
     } else if (page === "archive") run(() => archive());
     else if (page === "manage") manage();
     else
@@ -1789,6 +1819,9 @@
       threads.length + " topic" + (threads.length === 1 ? "" : "s");
     $("#mobile-new").hidden = !writable || selected === "new";
     $("#new-topic").hidden = !writable;
+    const allRead=$("#mark-chat-read");
+    allRead.hidden=tab!=="chat"||!threads.some(t=>t.rows.some(n=>n.m.unread&&n.m.author!==user));
+    allRead.disabled=markingAll;
     if (!threads.length) add(topics, "p", "No topics yet.");
     for (const t of threads.slice(0, limit)) {
       const btn = add(topics, "button", "", () => selectTopic(t.id));
@@ -1961,7 +1994,7 @@
     destination();
   }
   function present(data) {
-    currentData = data;
+    currentData = data;currentDataRoot=root?.id;
     writable = !$("footer").hidden;
     const nodes = new Map(
       data.items.map((m) => [messageKey(m), { m, id: messageKey(m) }]),
@@ -2134,6 +2167,7 @@
         }
       }
       if (v !== version || document.hidden) return;
+      const known=readSet(root.id);for(const m of data.items)if(known.has(messageKey(m)))m.unread=false;
       if (edit !== editRevision && currentData) {
         const previous = new Map(currentData.items.map(m => [messageKey(m), m]));
         for (const m of data.items) {
