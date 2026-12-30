@@ -2535,6 +2535,17 @@ forkyishere,529"
             <button type="button" id="voice-settings">Save status</button>
             <button type="button" id="voice-refresh">Refresh polls</button>
           </div>
+          <div style="border:1px solid #d9c9ec;border-radius:10px;padding:12px;margin-top:14px">
+            <h3>Poll question bank (50 questions)</h3>
+            <div class="row" style="flex-wrap:wrap;gap:12px;align-items:flex-end">
+              <label>Category <select id="voice-bank-category"><option value="">All categories</option></select></label>
+              <label>Search <input id="voice-bank-search" type="search" placeholder="Search questions or options"></label>
+            </div>
+            <label>Choose a question <select id="voice-bank-question" style="width:100%;max-width:100%"></select></label>
+            <p id="voice-bank-preview" class="small" style="white-space:pre-line"></p>
+            <button type="button" id="voice-bank-use">Use selected question</button>
+            <span id="voice-bank-count" class="small" role="status"></span>
+          </div>
           <h3 id="voice-form-title">Create poll</h3>
           <form id="voice-form">
             <label>Question <input id="voice-question" maxlength="300" required style="width:100%"></label>
@@ -12322,7 +12333,7 @@ document.addEventListener("DOMContentLoaded", loadDiwaliAdminSettings);
 <script src="js/christmas2026.js?v=gift-total"></script>
 <script src="js/admin-academy.js?v=1"></script>
 <script src="js/admin-treasure.js?v=3"></script>
-<script src="js/admin-voice.js?v=1"></script>
+<script src="js/admin-voice.js?v=2"></script>
 <script src="js/admin-player-hive-wallets.js?v=1"></script>
 <script src="js/admin-empire-rebirth.js?v=20261228"></script>
   </body>
