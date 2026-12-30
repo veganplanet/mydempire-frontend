@@ -147,7 +147,8 @@ async function refresh(){
   state.prices=Object.fromEntries((market.prices||[]).filter(p=>ids.includes(p.industry)).map(p=>[p.industry,p]));
   el('status').textContent=state.active?'Market open':'The market is not currently open.';
   el('week').textContent=market.week?'Week ends '+new Date(market.week.endsAt).toUTCString():'';
- }catch(e){state.active=false;state.prices={};el('status').textContent='Market data unavailable.';}
+  const rate=el('reward-rate');if(rate){const current=market.week?.rewardPercent,next=market.nextRewardPercent;rate.textContent=Number.isInteger(current)?'Current reward: '+current+' EMP per 100 IIC profit'+(Number.isInteger(next)?' · Next cycle: '+next+' EMP per 100 IIC profit':''):'Weekly EMP reward rate unavailable.';}
+ }catch(e){state.active=false;state.prices={};el('status').textContent='Market data unavailable.';if(el('reward-rate'))el('reward-rate').textContent='Weekly EMP reward rate unavailable.';}
  try{state.purchase=await api('/purchase-options');}catch(e){state.purchase=null;}
  state.eligible=null;state.account=null;state.positions=[];state.dashboardPrices={};state.separateFree=false;state.freePosition=null;el('holdings').replaceChildren();
  el('liveProfit').hidden=true;el('liveProfit').textContent='';
