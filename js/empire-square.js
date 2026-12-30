@@ -144,6 +144,13 @@
   aside{flex:0 0 clamp(285px,32%,360px);background:#f3f5ee;border-right:1px solid var(--edge)}
   #topic-tools,#threadbar{justify-content:space-between;min-height:58px;padding:10px 16px;flex:none}
   #topic-tools b{font-size:14px}
+  #topic-filters{display:flex;flex-wrap:wrap;gap:4px;flex:none;padding:0 10px 8px}
+  #topic-filters button{border:1px solid #d4e0d6;border-radius:7px;background:#fff;padding:4px 8px;font-size:11px;line-height:1.4;white-space:nowrap}
+  #topic-filters button:hover{background:#e5f1e8}
+  #topic-filters button[aria-pressed=true]{background:#126b4d;border-color:#126b4d;color:white}
+  #panel[data-empty-filter] footer{display:none}
+  @media(min-width:741px){.folded #topic-filters{display:none}}
+  @media(max-width:740px){#topic-filters button{min-height:30px;font-size:12px}}
   #mark-chat-read{white-space:nowrap;font-size:11px;border:1px solid var(--edge);border-radius:7px;padding:5px 7px}
   #mark-chat-read:hover{background:#e4f2e8}
   #threadbar{border-bottom:1px solid var(--edge);padding-inline:22px;color:var(--muted);font-size:13px}
@@ -362,7 +369,7 @@
   <div id="gift" hidden><div><b id="gift-title" role="status"></b><small id="gift-detail"></small></div><button id="claim-gift"></button><button id="gift-dismiss" aria-label="Dismiss gift result">×</button></div>
   <section id="academy-live" hidden aria-label="Empire Academy quiz"><div id="academy-summary"><h3>🎓 Empire Academy</h3><button type="button" id="academy-toggle" aria-expanded="false" aria-controls="academy-content">Show quiz ▾</button></div><small id="academy-time"></small><div id="academy-question" hidden></div><div id="academy-content" hidden><div id="academy-full-question"></div><div id="academy-options"></div><small id="academy-feedback" role="status"></small><small id="academy-submitters"></small></div></section>
   <div id="board">
-  <aside hidden><div id="topic-tools"><button id="fold" aria-controls="topics"></button><b id="topic-count">Topics</b><button id="mark-chat-read" type="button" hidden title="Mark all chat messages read" aria-label="Mark all chat messages read">✓<span> All read</span></button><button id="new-topic" class="primary" title="New topic" aria-label="New topic">+<span> New topic</span></button></div><div id="topics"></div></aside>
+  <aside hidden><div id="topic-tools"><button id="fold" aria-controls="topics"></button><b id="topic-count">Topics</b><button id="mark-chat-read" type="button" hidden title="Mark all chat messages read" aria-label="Mark all chat messages read">✓<span> All read</span></button><button id="new-topic" class="primary" title="New topic" aria-label="New topic">+<span> New topic</span></button></div><div id="topic-filters" role="group" aria-label="Filter conversations"></div><div id="topics"></div></aside>
   <main><div id="threadbar" hidden><button id="back">‹ Topics</button><button id="mobile-new">+ New topic</button><span id="thread-label"></span></div>
   <div id="vote-bar" hidden><button id="vote-settings"></button></div>
   <div id="status" role="status"></div><div id="feed"></div>
@@ -469,29 +476,35 @@
     const match = /^imperial-gift-(\d{4}-\d{2}-\d{2})-(\d{1,2})$/.exec(m.permlink);
     return match ? {day:match[1],slot:Number(match[2])} : null;
   }
-  function markEvent(container, copy, message) {
+  function eventInfo(message) {
     const result = message.permlink?.endsWith("-result");
     const original = result ? message.permlink.slice(0,-7) : message.permlink;
-    let label;
+    let kind, label;
     const event=giftMessage({...message, permlink: original});
     if (event) {
       const parent=result ? currentData?.items?.find(m=>m.permlink===original && m.author===message.author) : null;
       const gold=event.slot===11 || [message.body,parent?.body].some(body=>body?.startsWith("🌟 Golden Mystery Gift")||body?.startsWith("🌟 Golden Gift"));
-      container.dataset.event = gold ? "gold" : "gift";
+      kind = gold ? "gold" : "gift";
       label = result ? (gold ? "Golden gift result" : "Gift result") : gold ? "Golden gift" : "Gift drop";
     } else if (message.local && message.author === root?.author &&
                /^academy-\d+-(open|result)$/.test(message.permlink)) {
-      container.dataset.event = "quiz";
+      kind = "quiz";
       label = result ? "Quiz result" : "Academy quiz";
     } else if ((message.author === "mydempire-admin" || message.author === publisher || (message.local && message.author === root?.author)) &&
                /^imperial-treasure-\d+-(open|result)$/.test(message.permlink)) {
-      container.dataset.event = "treasure";
+      kind = "treasure";
       label = result ? "Treasure hunt result" : "Treasure hunt";
     } else if ((message.author === "mydempire-admin" || message.author === publisher || (message.local && message.author === root?.author)) && /^imperial-voice-\d+-(open|result)$/.test(message.permlink)) {
-      container.dataset.event = "voice";
+      kind = "voice";
       label = result ? "Imperial Voice results" : "Imperial Voice poll";
-    } else return;
-    add(copy, "span", label).className = "event-kind";
+    } else return null;
+    return {kind,label};
+  }
+  function markEvent(container, copy, message) {
+    const info=eventInfo(message);
+    if (!info) return;
+    container.dataset.event=info.kind;
+    add(copy, "span", info.label).className = "event-kind";
   }
   function canClaimGift(day, slot) {
     return !!(tab === "chat" && gift?.enabled && gift.live && gift.day === day &&
@@ -1189,6 +1202,8 @@
     saveDraft();
     topic = null;
     selected = null;
+    topicFilter = "all";
+    panel.removeAttribute("data-empty-filter");
     board.classList.remove("listing");
     $("aside").hidden = true;
     $("#mark-chat-read").hidden = true;
@@ -1290,11 +1305,45 @@
   let selected = null,
     topic = null,
     threads = [],
+    topicFilter = "all",
     writable = false,
     currentData;
   const drafts = new Map();
   const board = $("#board"),
     topics = $("#topics");
+  const categories = [
+    ["all","All"], ["players","Players"], ["gift","Gift drop"],
+    ["gold","Golden gift"], ["quiz","Academy"], ["voice","Imperial Voice"],
+    ["treasure","Treasure hunt"]
+  ];
+  const filters = $("#topic-filters");
+  const visibleThreads = () => topicFilter === "all" ? threads :
+    threads.filter(t => (eventInfo(t.m)?.kind || "players") === topicFilter);
+  const filterLabel = () => categories.find(([id])=>id===topicFilter)?.[1] || "All";
+  function paintFilters(){
+    for(const button of filters.children)
+      button.setAttribute("aria-pressed",String(button.dataset.filter===topicFilter));
+  }
+  function changeFilter(id){
+    if(sending || id===topicFilter || !topicView() || !root || currentDataRoot!==root.id)return;
+    saveDraft();
+    const before=selected;
+    topicFilter=id;
+    const matches=visibleThreads();
+    if(!matches.some(t=>t.id===selected))
+      selected=matches[0]?.id || (id==="all" && writable ? "new" : null);
+    limit=Math.max(30,matches.findIndex(t=>t.id===selected)+1);
+    topics.scrollTop=0;
+    renderDiscussion(before!==selected);
+    if(before!==selected)restoreDraft();
+    void acknowledgeVisible();
+  }
+  for(const [id,label] of categories){
+    const button=add(filters,"button",label,()=>changeFilter(id));
+    button.type="button";
+    button.dataset.filter=id;
+  }
+  paintFilters();
   const toggle = $("#fold"),
     pref = "square-fold-" + user;
   function fold(value) {
@@ -1548,6 +1597,7 @@
   function selectTopic(id) {
     if (sending) return;
     saveDraft();
+    if(id==="new"){topicFilter="all";limit=30;}
     selected = id;
     board.classList.remove("listing");
     renderDiscussion(true);
@@ -1815,15 +1865,17 @@
   function drawList() {
     const prev = topics.scrollTop;
     topics.replaceChildren();
+    const matches=visibleThreads();
+    paintFilters();
     $("#topic-count").textContent =
-      threads.length + " topic" + (threads.length === 1 ? "" : "s");
+      matches.length + " topic" + (matches.length === 1 ? "" : "s");
     $("#mobile-new").hidden = !writable || selected === "new";
     $("#new-topic").hidden = !writable;
     const allRead=$("#mark-chat-read");
     allRead.hidden=tab!=="chat"||!threads.some(t=>t.rows.some(n=>n.m.unread&&n.m.author!==user));
     allRead.disabled=markingAll;
-    if (!threads.length) add(topics, "p", "No topics yet.");
-    for (const t of threads.slice(0, limit)) {
+    if (!matches.length) add(topics, "p", topicFilter==="all" ? "No topics yet." : "No "+filterLabel().toLowerCase()+" topics in this week.");
+    for (const t of matches.slice(0, limit)) {
       const btn = add(topics, "button", "", () => selectTopic(t.id));
       const unread = t.rows.some(n => n.m.unread && n.m.author !== user);
       btn.className = "topic" + (unread ? " has-unread" : "");
@@ -1858,7 +1910,7 @@
       else if ((!t.m.local || t.m.sent) && currentData.commentPercent !== undefined)
         voteButton(copy.lastChild, t.m, false, t.m.vote, false);
     }
-    if (threads.length > limit) {
+    if (matches.length > limit) {
       const earlier = add(topics, "button", "", () => {
         limit += 30;
         drawList();
@@ -1877,6 +1929,8 @@
     const split = topicView();
     const t = threads.find((t) => t.id === selected);
     topic = split ? t?.m : null;
+    const emptyFilter=split && topicFilter!=="all" && !t;
+    panel.toggleAttribute("data-empty-filter",emptyFilter);
     photoObserver.disconnect();
     feed.replaceChildren();
     const bar = $("#vote-bar");
@@ -1888,14 +1942,15 @@
       drawList();
       $("#thread-label").textContent = topic
         ? "Conversation with @" + topic.author
-        : archivedWeek() ? "Archived topics" : "Start a new topic";
+        : emptyFilter ? filterLabel() : archivedWeek() ? "Archived topics" : "Start a new topic";
       $("#threadbar a")?.remove();
       link($("#threadbar"), root);
       if (!topic) {
         const blank = add(feed, "div", "");
         blank.className = "empty";
-        add(blank, "h3", writable ? "Start a conversation" : "No topics yet");
-        if (writable)
+        add(blank, "h3", emptyFilter ? "No matching topics" : writable ? "Start a conversation" : "No topics yet");
+        if (emptyFilter) add(blank,"p","Choose another category or All to see more conversations.");
+        else if (writable)
           add(
             blank,
             "p",
@@ -2034,15 +2089,21 @@
     const sent =
       focusKey && threads.find((t) => t.rows.some((n) => n.id === focusKey));
     if (topicView()) {
-      if (sent) selected = sent.id;
-      else if (!selected)
-        selected = (threads.find((t) => t.direct) || threads[0])?.id || (archivedWeek() ? null : "new");
-      else if (selected !== "new" && !groups.has(selected)) {
-        saveDraft();
-        selected = threads[0]?.id || (archivedWeek() ? null : "new");
-        status("The previous topic is unavailable.");
+      if (sent) {
+        if (!visibleThreads().some(t=>t.id===sent.id)) topicFilter="all";
+        selected = sent.id;
+      } else {
+        const matches=visibleThreads();
+        const fallback=()=> (matches.find(t=>t.direct)||matches[0])?.id ||
+          (topicFilter==="all"&&!archivedWeek() ? "new" : null);
+        if (!selected) selected=fallback();
+        else if (selected!=="new"&&!matches.some(t=>t.id===selected)) {
+          saveDraft();
+          selected=fallback();
+          if(!groups.has(previous))status("The previous topic is unavailable.");
+        }
       }
-      limit = Math.max(limit, threads.findIndex((t) => t.id === selected) + 1);
+      limit = Math.max(limit, visibleThreads().findIndex((t) => t.id === selected) + 1);
     }
     renderDiscussion(previous !== selected);
     if (previous !== selected) restoreDraft();
@@ -2274,7 +2335,7 @@
         processing ||
         (!body && !image) ||
         !root ||
-        $("footer").hidden
+        $("footer").hidden || panel.hasAttribute("data-empty-filter")
       )
         return;
       if (image && pick.hidden)
@@ -2675,3 +2736,4 @@
     document.addEventListener("DOMContentLoaded", start, { once: true });
   else start();
 })();
+

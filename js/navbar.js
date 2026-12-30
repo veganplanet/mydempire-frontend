@@ -7,7 +7,7 @@
   let squareScript;
   if (user) {
     squareScript = document.createElement("script");
-    squareScript.src = "js/empire-square.js?v=20261230-read-alerts";
+    squareScript.src = "js/empire-square.js?v=20261230-square-filters";
     document.head.appendChild(squareScript);
     const treasureScript = document.createElement("script");
     treasureScript.src = "js/empire-treasure.js?v=3";
@@ -247,3 +247,4 @@ ${
     });
   }
 })();
+
