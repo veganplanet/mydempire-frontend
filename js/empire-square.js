@@ -37,7 +37,10 @@
   :focus-visible{outline:2px solid #15825c;outline-offset:-2px}
   button:disabled{opacity:.55;cursor:wait}
   #open,.primary{border-radius:10px;padding:9px 14px;background:#f3c773;color:#142032;font-weight:750}
-  #open{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));right:16px;z-index:950;box-shadow:0 4px 18px #060e2066}
+  #launcher{position:fixed;bottom:calc(16px + env(safe-area-inset-bottom));right:16px;z-index:950;width:max-content;max-width:calc(100vw - 24px)}
+  #open{position:relative;box-shadow:0 4px 18px #060e2066}
+  /* Three reserved positions: Academy left, Hunt middle when Gift occupies right. */
+  #launcher:has(#open .gift):has(#treasure-key:not([hidden])) #open{min-width:150px}
   #panel,dialog{background:#fffefa;color:#22372f;border:1px solid #d6ded3;border-radius:18px;
     width:min(430px,calc(100vw - 20px));box-shadow:0 14px 60px #00191140;overflow-wrap:anywhere;color-scheme:light}
   #panel{position:fixed;inset:auto;top:var(--viewport-top,0px);left:var(--viewport-left,0px);margin:0;
@@ -99,10 +102,10 @@
   }
   #open .academy-hat{position:absolute;left:-5px;top:-23px;width:40px;height:40px;display:grid;place-items:center;border-radius:50%;font-size:24px;line-height:1;background:linear-gradient(#fff7cd,#e9ac2f);border:2px solid #fff7de;box-shadow:0 3px 9px #49240055;padding:0}
   @media(prefers-reduced-motion:no-preference){#open .academy-hat{animation:academy-pulse 2s ease-in-out infinite}@keyframes academy-pulse{50%{box-shadow:0 0 0 4px #ffd05b65}}}
-  #treasure-key{position:fixed;right:15px;bottom:calc(43px + env(safe-area-inset-bottom));z-index:951;width:40px;height:40px;display:grid;place-items:center;padding:0;border-radius:50%;font-size:23px;line-height:1;background:linear-gradient(#fff9d9,#e9ac2f);border:2px solid #fff2bf;box-shadow:0 3px 9px #70460066;color:#613b0a}
+  #treasure-key{position:absolute;right:-5px;top:-23px;z-index:1;width:40px;height:40px;display:grid;place-items:center;padding:0;border-radius:50%;font-size:23px;line-height:1;background:linear-gradient(#fff9d9,#e9ac2f);border:2px solid #fff2bf;box-shadow:0 3px 9px #70460066;color:#613b0a}
   #treasure-key:hover{background:linear-gradient(#fffbe7,#ffc84b)}
   #open[hidden]+#treasure-key{display:none!important}
-  @media(max-width:540px){#treasure-key{bottom:calc(33px + env(safe-area-inset-bottom));right:14px}}
+  #open:has(.gift)+#treasure-key{right:calc(50% - 20px)}
   @media(prefers-reduced-motion:no-preference){#treasure-key{animation:treasure-key-glow 2s ease-in-out infinite}@keyframes treasure-key-glow{50%{box-shadow:0 0 0 4px #ffd05b65,0 3px 11px #d68c10}}}
   #academy-live{flex:none;display:flex;flex-direction:column;min-height:0;padding:7px 16px;background:#eaf2ff;border-bottom:1px solid #91b6ec;color:#14386d;max-height:40vh;overflow:hidden}
   #academy-summary{display:flex;align-items:center;gap:8px;justify-content:space-between;flex:none}
@@ -290,7 +293,7 @@
   .badge.mention-alert{background:#814ac8;color:#fff;font-size:15px;line-height:18px;font-weight:800;min-width:22px;padding:1px 5px;vertical-align:middle}
   @media(prefers-reduced-motion:no-preference){.badge.unread,.badge.mention-alert{animation:square-notice-pulse 1.5s ease-in-out infinite}@keyframes square-notice-pulse{50%{opacity:.45}}}
   .direct{background:#067449}.official{background:#f3c773;color:#142032}
-  @media(max-width:540px){#open{font-size:12px;padding:8px 10px;bottom:calc(10px + env(safe-area-inset-bottom))}}
+  @media(max-width:540px){#launcher{bottom:calc(10px + env(safe-area-inset-bottom))}#open{font-size:12px;padding:8px 10px}}
   /* Keep the reading area dense without reducing the message type size. */
   #panel header{min-height:50px;padding:calc(5px + env(safe-area-inset-top)) 14px 5px 18px;gap:16px}
   #panel header b{font-size:22px}
@@ -358,8 +361,8 @@
   .voice-card small{display:block;overflow-wrap:anywhere}
   .event-kind{display:block;color:var(--ink);font-weight:750;font-size:12px;line-height:1.4}
   </style>
-  <button id="open" aria-haspopup="dialog" aria-expanded="false" hidden>💬 Empire Square</button>
-  <button id="treasure-key" type="button" hidden aria-label="Imperial Treasure Hunt active — view clue" title="Imperial Treasure Hunt active — view clue">🗝️</button>
+  <div id="launcher"><button id="open" aria-haspopup="dialog" aria-expanded="false" hidden>💬 Empire Square</button>
+  <button id="treasure-key" type="button" hidden aria-label="Imperial Treasure Hunt active — view clue" title="Imperial Treasure Hunt active — view clue">🗝️</button></div>
   <dialog hidden id="panel" aria-label="Empire Square">
   <header><b>Empire Square</b>
   <nav><button id="chat">Chat</button><button id="voice" type="button">🗳️ Imperial Voice</button><button id="updates">Updates</button><button id="archive">Archives</button><button id="manage" hidden>Manage</button></nav>
@@ -2736,4 +2739,5 @@
     document.addEventListener("DOMContentLoaded", start, { once: true });
   else start();
 })();
+
 
