@@ -35,6 +35,13 @@ for(const width of [390,1280]){
  assert.equal(await page.getByText("RE counts on the UTC day the quiz result is published",{exact:false}).count(),1);
  assert.equal(await page.locator("#rb-community .live-card").count(),5);
  assert.equal(await page.locator("#rb-milestones .live-line").count(),7);
+ assert.equal(await page.getByRole("heading",{name:"Personal milestone rewards — entire event"}).count(),1);
+ assert.equal(await page.locator("#rb-milestones").getByText("490 total RE",{exact:true}).count(),1);
+ assert.equal(await page.getByText("Milestones use your total RE accumulated throughout",{exact:false}).count(),1);
+ assert.equal(await page.getByText("Factory construction and upgrades earn RE when they are completed during the event",{exact:false}).count(),1);
+ assert.equal(await page.getByRole("link",{name:"Daily Empire Report",exact:true}).getAttribute("href"),"player-dashboard.html#daily-empire-report");
+ assert.equal(await page.getByText("you do not need to complete all 18 activities",{exact:false}).count(),1);
+ assert.equal(await page.getByText("350 total event RE required",{exact:false}).count(),1);
  assert.equal(await page.locator("#rb-register").isDisabled(),true);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
  event.phase="CLOSED";event.proof={block:{number:50,id:"a".repeat(40),time:"2027-01-08T13:00:00Z"},winners:[{label:"5 HIVE",username:"alice",key:"HIVE_5"}],ranking:[],eligible_players:["alice"]};event.payouts=[{reward_key:"HIVE_5",status:"PAID"}];
