@@ -1,7 +1,7 @@
 const {chromium}=require("playwright"),fs=require("fs"),assert=require("assert/strict");
 const root=process.cwd();
 const R={
- ACTIVITIES:[["LOGIN","Daily login",2],["HIVE_CLAIM","Claim HIVE reward",3],["GOODS","Collect Factory Goods",5],["OPERATION","Complete Empire Operation",10],["FULFILLMENT","Complete Fulfillment",10],["RAT","Rat Cleanup",10],["CRATE","Open Daily Crate",5],["REPORT","Claim Empire Report",5],["MAINTENANCE","Factory Maintenance",5],["BANK","Imperial Bank Treasury Draw",5],["REDEMPTION","Submit 100 PV in regular Goods Redemption",5],["BUILD","Complete construction",10],["UPGRADE","Complete upgrade",10],["FOUNDRY","Craft blueprint",10],["PACK","Open Pack",10],["ACADEMY","Correct Empire Academy answer",3],["GIFT","Claim regular Imperial Gift Drop",5],["GOLDEN_GIFT","Claim Golden Gift",7],["CULTURE","Vote in Empire Culture",5,"event"],["TREASURE","Win Imperial Treasure Hunt",7],["WHEEL","Spin Activity Wheel",5],["IIB_TRADE","Execute an IIB trade",5,"event"]].map(([code,label,re,limit="daily"])=>({code,label,re,limit})),
+ ACTIVITIES:[["LOGIN","Daily login",2],["HIVE_CLAIM","Claim HIVE reward",3],["GOODS","Collect Factory Goods",5],["OPERATION","Complete Empire Operation",10],["FULFILLMENT","Complete Fulfillment",10],["RAT","Rat Cleanup",10],["CRATE","Open Daily Crate",5],["REPORT","Claim Empire Report",5],["MAINTENANCE","Factory Maintenance",5],["BANK","Imperial Bank Treasury Draw",5],["REDEMPTION","Submit 100 PV in regular Goods Redemption",5],["BUILD","Complete construction",10],["UPGRADE","Complete upgrade",10],["FOUNDRY","Craft blueprint",10],["PACK","Open Pack",10],["ACADEMY","Correct Empire Academy answer",3],["GIFT","Claim regular Imperial Gift Drop",5],["GOLDEN_GIFT","Claim Golden Gift",7],["CULTURE","Vote in Empire Culture",5,"event"],["TREASURE","Win Imperial Treasure Hunt",7],["WHEEL","Spin Activity Wheel",5],["IIB_TRADE","Execute an IIB trade",5,"event"]].map(([code,label,re,limit="daily"])=>({code,label,re,limit,...(code==="PACK"?{max_count:3,max_re:30}:{})})),
  MILESTONES:[70,140,210,280,350,420,490].map((re,i)=>({re,emp:[25,50,100,200,250,350,500][i],ap:[5,10,15,25,35,40,50][i],smp:re>=210?1:0,fragment:re>=350?1:0})),
  PRIZES:[["HIVE_3","3 HIVE"],["HIVE_5","5 HIVE"],["B4","B4 Blueprint"],["PACK","Genesis Pack"],["MINT","Imperial Mint Blueprint"]].map(([key,label],i)=>({key,label,re:1200*(i+1)})),
  DISTRICTS:["Food","Textile","Pharma","Chemical","Supermarket"],
@@ -19,7 +19,7 @@ for(const width of [390,1280]){
   if(u.pathname==="/js/empire-rebirth.js")return fulfill(fs.readFileSync(root+"/js/empire-rebirth.js","utf8"),"application/javascript");
   if(u.pathname==="/js/player-auth.js")return fulfill("window.MDEAuth={getUsername:()=> 'alice',getToken:()=> 'test-fixture'};","application/javascript");
   if(u.pathname==="/empire-rebirth/registrations")return fulfill(JSON.stringify({success:true,total_registered:1,registered_players:[{username:"alice"}],registration_open:true,event}),"application/json");
-  if(u.pathname==="/auth/rebirth")return fulfill(JSON.stringify({success:true,registered:true,total_re:365,today_re:40,draw_eligible:true,milestone:R.milestone(365),pv:70,daily:[{activity:"LOGIN",re:2},{activity:"WHEEL",re:5}],history:[{activity:"CULTURE",re:5,utc_day:"2027-01-01"},{activity:"TREASURE",re:7,utc_day:"2027-01-01"}],rewards:[]}),"application/json");
+  if(u.pathname==="/auth/rebirth")return fulfill(JSON.stringify({success:true,registered:true,total_re:365,today_re:40,draw_eligible:true,milestone:R.milestone(365),pv:70,daily:[{activity:"LOGIN",re:2},{activity:"WHEEL",re:5},{activity:"PACK",re:10}],history:[{activity:"CULTURE",re:5,utc_day:"2027-01-01"},{activity:"TREASURE",re:7,utc_day:"2027-01-01"}],rewards:[]}),"application/json");
   return fulfill("");
  });
  await page.goto("http://localhost/empire-rebirth.html");
@@ -35,6 +35,8 @@ for(const width of [390,1280]){
  assert.equal(await page.locator("#rb-activities .live-line").filter({hasText:"Execute an IIB trade (once per event)"}).locator("strong").textContent(),"5 RE");
  assert.equal(await page.locator("#rb-activities .live-line").filter({hasText:"Win Imperial Treasure Hunt"}).locator("strong").textContent(),"7 RE");
  assert.equal(await page.locator("#rb-activities .live-line").filter({hasText:"Spin Activity Wheel"}).locator("strong").textContent(),"5 RE credited");
+ assert.equal(await page.locator("#rb-activities .live-line").filter({hasText:"Open Pack (up to 3 packs daily)"}).locator("strong").textContent(),"10 / 30 RE credited");
+ assert.equal(await page.getByText("Pack opening earns 10 RE per pack, for the first 3 packs opened per UTC day",{exact:false}).count(),1);
  assert.equal(await page.getByText("eligible actions since 1 January 00:00 UTC",{exact:false}).count(),1);
  assert.equal(await page.getByText("A Golden Gift does not also count as a regular gift.",{exact:false}).count(),1);
  assert.equal(await page.getByText("RE counts on the UTC day the quiz result is published",{exact:false}).count(),1);

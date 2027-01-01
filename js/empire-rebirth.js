@@ -46,10 +46,14 @@
     for(const a of event.activities){
       const once=a.limit==="event";
       const done=(once?p?.history:p?.daily)?.find(d=>d.activity===a.code);
-      const label=a.label+(once?" (once per event)":"")+(a.code==="REDEMPTION"&&p?.registered?" ("+Math.min(100,p.pv)+"/100 PV)":"");
-      list.append(line(label,done?done.re+" RE credited":a.re+" RE",!!done));
+      const multi=a.code==="PACK"&&a.max_count>1;
+      const label=a.label+(once?" (once per event)":multi?" (up to "+a.max_count+" packs daily)":" (once daily)")+(a.code==="REDEMPTION"&&p?.registered?" ("+Math.min(100,p.pv)+"/100 PV)":"");
+      const value=multi?(done?done.re+" / "+a.max_re+" RE credited":a.re+" RE per pack · max "+a.max_re+" RE/day"):(done?done.re+" RE credited":a.re+" RE");
+      list.append(line(label,value,multi?done?.re>=a.max_re:!!done));
     }
-    const notes=[make("p","Activities count once per UTC day unless marked once per event. Earn up to "+event.daily_cap+" RE daily and "+event.event_cap+" total RE over the entire event. The daily allowance resets at 00:00 UTC; your earned RE stays in your event total. Excess above the daily cap does not carry forward.")];
+    const notes=[make("p","Activities count once per UTC day unless marked once per event or with a different daily limit. Earn up to "+event.daily_cap+" RE daily and "+event.event_cap+" total RE over the entire event. The daily allowance resets at 00:00 UTC; your earned RE stays in your event total. Excess above the daily cap does not carry forward.")];
+    const pack=event.activities.find(a=>a.code==="PACK"&&a.max_count>1);
+    if(pack)notes.push(make("p","Pack opening earns "+pack.re+" RE per pack, for the first "+pack.max_count+" packs opened per UTC day (maximum "+pack.max_re+" RE). Opening multiple packs together also counts. Eligible earlier openings since the event started are credited against their original UTC day, subject to the remaining daily allowance."));
     if(event.activities.some(a=>a.code==="BUILD"||a.code==="UPGRADE"))notes.push(make("p","Factory construction and upgrades earn RE when they are completed during the event, not when they are started. Plan ahead or choose other activities."));
     if(event.activities.some(a=>a.code==="REPORT")){
       const report=make("p","To earn Empire Report RE, open your ");
