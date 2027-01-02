@@ -14,8 +14,8 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   const calls=[];
   const players=Array.from({length:27},(_,i)=>({username:"player"+String(i).padStart(2,"0"),registered_at:"2026-12-28T08:00:00Z",fee_emp:100,total_re:i===0?350:70,daily:{"2027-01-01":70},milestone:{re:i===0?350:70},draw_eligible:i===0,personal_status:"EARNED"}));
   const data=()=>({success:true,settings,event:{phase:"ACTIVE",start:"2027-01-01T00:00:00Z",end:"2027-01-08T00:00:00Z",draw_at:"2027-01-08T13:00:00Z",server_time:"2027-01-03T00:01:00Z",community_re:2400,eligible_count:1,
-     prizes:["Food","Textile","Pharma","Chemical","Supermarket"].map((district,i)=>({district,progress:i<2?1200:0,label:i===0?"3 HIVE":"Prize",unlocked:i<2})),proof:null,frozen_eligible_players:null},
-     players,registration_count:27,registration_fees_emp:2700,personal_totals:{emp:900,ap:100,smp:1,fragment:1},personal_outstanding:{emp:900,ap:100,smp:1,fragment:1},hive_source:"mydempire-reward",hive_key_configured:true,hive_unlocked:8,hive_outstanding:0,hive_paid:0,rewards:[],audit:[]});
+     prizes:["Food","Textile","Pharma","Chemical","Supermarket"].map((district,i)=>({district,progress:i<2?1200:0,label:["10 HIVE","15 HIVE","B4 + B1 Blueprints","3 Genesis Packs","Imperial Mint Blueprint"][i],unlocked:i<2})),proof:null,frozen_eligible_players:null},
+     players,registration_count:27,registration_fees_emp:2700,personal_totals:{emp:900,ap:100,smp:1,fragment:1},personal_outstanding:{emp:900,ap:100,smp:1,fragment:1},hive_source:"mydempire-reward",hive_key_configured:true,hive_unlocked:25,hive_outstanding:0,hive_paid:0,rewards:[],audit:[]});
   await page.route("**/*",async route=>{
     const u=new URL(route.request().url());
     const headers={"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization,content-type","Access-Control-Allow-Methods":"GET,POST,OPTIONS"};
@@ -30,6 +30,7 @@ const {chromium}=require("playwright"),fs=require("node:fs"),assert=require("nod
   await page.getByRole("button",{name:"Close new registrations"}).waitFor();
   assert.equal(await page.locator("#rb-admin-player-rows tr").count(),20);
   assert.match(await page.locator("#rb-admin-wallet").textContent(),/@mydempire-reward/);
+  assert.match(await page.locator("#rb-admin-liabilities").textContent(),/Unlocked HIVE prizes\s*25 HIVE/);
   await page.getByRole("button",{name:"Next",exact:true}).click();assert.equal(await page.locator("#rb-admin-player-rows tr").count(),7);
   await page.locator("#rb-admin-search").fill("player00");assert.equal(await page.locator("#rb-admin-player-rows tr").count(),1);
   await page.getByRole("button",{name:"Close new registrations"}).click();await page.getByRole("button",{name:"Open new registrations"}).waitFor();

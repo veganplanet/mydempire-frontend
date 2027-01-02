@@ -3,7 +3,7 @@ const root=process.cwd();
 const R={
  ACTIVITIES:[["LOGIN","Daily login",2],["HIVE_CLAIM","Claim HIVE reward",3],["GOODS","Collect Factory Goods",5],["OPERATION","Complete Empire Operation",10],["FULFILLMENT","Complete Fulfillment",10],["RAT","Rat Cleanup",10],["CRATE","Open Daily Crate",5],["REPORT","Claim Empire Report",5],["MAINTENANCE","Factory Maintenance",5],["BANK","Imperial Bank Treasury Draw",5],["REDEMPTION","Submit 100 PV in regular Goods Redemption",5],["BUILD","Complete construction",10],["UPGRADE","Complete upgrade",10],["FOUNDRY","Craft blueprint",10],["PACK","Open Pack",10],["ACADEMY","Correct Empire Academy answer",3],["GIFT","Claim regular Imperial Gift Drop",5],["GOLDEN_GIFT","Claim Golden Gift",7],["CULTURE","Vote in Empire Culture",5,"event"],["TREASURE","Win Imperial Treasure Hunt",7],["WHEEL","Spin Activity Wheel",5],["IIB_TRADE","Execute an IIB trade",5,"event"]].map(([code,label,re,limit="daily"])=>({code,label,re,limit,...(code==="PACK"?{max_count:3,max_re:30}:{})})),
  MILESTONES:[70,140,210,280,350,420,490].map((re,i)=>({re,emp:[25,50,100,200,250,350,500][i],ap:[5,10,15,25,35,40,50][i],smp:re>=210?1:0,fragment:re>=350?1:0})),
- PRIZES:[["HIVE_3","3 HIVE"],["HIVE_5","5 HIVE"],["B4","B4 Blueprint"],["PACK","Genesis Pack"],["MINT","Imperial Mint Blueprint"]].map(([key,label],i)=>({key,label,re:1200*(i+1)})),
+ PRIZES:[["HIVE_10","10 HIVE"],["HIVE_15","15 HIVE"],["B4","B4 + B1 Blueprints"],["PACK","3 Genesis Packs"],["MINT","Imperial Mint Blueprint"]].map(([key,label],i)=>({key,label,re:1200*(i+1)})),
  DISTRICTS:["Food","Textile","Pharma","Chemical","Supermarket"],
  milestone:()=>({re:350,emp:250,ap:35,smp:1,fragment:1})
 };
@@ -41,6 +41,12 @@ for(const width of [390,1280]){
  assert.equal(await page.getByText("A Golden Gift does not also count as a regular gift.",{exact:false}).count(),1);
  assert.equal(await page.getByText("RE counts on the UTC day the quiz result is published",{exact:false}).count(),1);
  assert.equal(await page.locator("#rb-community .live-card").count(),5);
+ for(const title of ["10 HIVE","15 HIVE","B4 + B1 Blueprints","3 Genesis Packs","Imperial Mint Blueprint"]){
+   assert.equal(await page.locator("#rb-community .live-card").filter({hasText:title}).count(),1);
+ }
+ for(const title of ["2nd · 3 Genesis Packs","3rd · B4 + B1 Blueprints","4th · 15 HIVE","5th · 10 HIVE"]){
+   assert.equal(await page.getByText(title,{exact:true}).count(),1);
+ }
  assert.equal(await page.locator("#rb-milestones .live-line").count(),7);
  assert.equal(await page.getByRole("heading",{name:"Personal milestone rewards — entire event"}).count(),1);
  assert.equal(await page.locator("#rb-milestones").getByText("490 total RE",{exact:true}).count(),1);
@@ -51,9 +57,9 @@ for(const width of [390,1280]){
  assert.equal(await page.getByText("350 total event RE required",{exact:false}).count(),1);
  assert.equal(await page.locator("#rb-register").isDisabled(),true);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
- event.phase="CLOSED";event.proof={block:{number:50,id:"a".repeat(40),time:"2027-01-08T13:00:00Z"},winners:[{label:"5 HIVE",username:"alice",key:"HIVE_5"}],ranking:[],eligible_players:["alice"]};event.payouts=[{reward_key:"HIVE_5",status:"PAID"}];
+ event.phase="CLOSED";event.proof={block:{number:50,id:"a".repeat(40),time:"2027-01-08T13:00:00Z"},winners:[{label:"15 HIVE",username:"alice",key:"HIVE_15"}],ranking:[],eligible_players:["alice"]};event.payouts=[{reward_key:"HIVE_15",status:"PAID"}];
  await page.evaluate(e=>window.dispatchEvent(new CustomEvent("rebirth-state",{detail:e})),event);
- await page.getByText("5 HIVE — @alice",{exact:true}).waitFor();
+ await page.getByText("15 HIVE — @alice",{exact:true}).waitFor();
  assert.equal(errors.length,0,errors.join(";"));
  console.log("PASS mocked dashboard and draw proof, viewport",width);
  await page.close();
