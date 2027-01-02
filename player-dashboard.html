@@ -61,6 +61,19 @@
       .daily-empire-report-card ol { min-height: 130px; padding-left: 24px; }
       .daily-empire-report-card li { margin: 8px 0; }
       .daily-report-note { display: block; box-sizing: border-box; width: 100%; min-height: 120px; margin: 10px 0 6px; padding: 12px; border: 1px solid #bbcbd0; border-radius: 9px; font: inherit; resize: vertical; background: #fff; color: #102a43; }
+      .daily-report-fields { display: grid; gap: 9px; }
+      .daily-report-fields label:not(.daily-report-check) { font-size: 13px; font-weight: 700; }
+      .daily-report-fields input:not([type="checkbox"]), .daily-report-fields select { box-sizing: border-box; width: 100%; min-height: 40px; border: 1px solid #bbcbd0; border-radius: 8px; padding: 8px 10px; background: #fff; color: #102a43; font: inherit; }
+      .daily-report-check { display: flex; align-items: center; gap: 7px; font-size: 13px; }
+      .daily-report-settings { margin: 0; padding: 0; border: 0; min-width: 0; }
+      .daily-report-settings [hidden] { display: none !important; }
+      .daily-report-preview { margin-top: 14px; padding: 12px 16px; border-radius: 10px; background: rgba(255,255,255,.72); }
+      .daily-report-preview[hidden] { display: none; }
+      .daily-report-preview summary { cursor: pointer; font-weight: 700; }
+      .daily-report-preview pre { white-space: pre-wrap; overflow-wrap: anywhere; max-height: 260px; overflow-y: auto; color: #102a43; font: inherit; font-size: 13px; line-height: 1.5; }
+      .daily-report-actions { margin-top: 14px; display: flex; flex-wrap: wrap; align-items: center; gap: 10px; }
+      .daily-report-actions .status-text { flex: 1; min-width: 180px; }
+      .daily-report-secondary { border: 1px solid #a6c2c3; border-radius: 8px; background: white; color: #0b7285; padding: 7px 10px; cursor: pointer; font: inherit; font-size: 12px; }
       .daily-report-referral { display: block; margin-top: 14px; color: #0b7285; overflow-wrap: anywhere; font-size: 13px; }
       .daily-report-hint { color: #52606d; font-size: 13px; line-height: 1.5; }
       @media (max-width: 700px) { .daily-empire-report-grid > .daily-empire-report-card { width: 100%; box-sizing: border-box; } }
@@ -527,6 +540,7 @@
 .genesis-promo-audit-empty{padding:10px;color:#64748b}
 </style>
     <script src="js/player-auth.js?v=20261209-shared-session"></script>
+    <script src="js/daily-report-publishing.js?v=20270101"></script>
     <script src="js/player-honors.js?v=20260912b"></script>
 <style>
       #hive-top .reward-boards { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(100%,400px),1fr)); gap:12px; }
@@ -1527,17 +1541,62 @@ font-weight:900;
     <div class="daily-empire-report-card">
       <h3>Important Activities</h3>
       <ol id="daily-empire-report-activities"><li>Loading verified game records...</li></ol>
-      <div id="daily-empire-report-status" class="status-text">Loading report...</div>
-      <button id="daily-empire-report-publish" class="primary-button" type="button" disabled>Publish on Hive + Claim Reward</button>
+      <h3>Publishing Preferences</h3>
+      <fieldset id="daily-report-settings" class="daily-report-settings daily-report-fields" disabled>
+        <label for="daily-report-destination">Publish to</label>
+        <select id="daily-report-destination">
+          <option value="snap">Snaps</option>
+          <option value="blog">My Hive Blog</option>
+          <option value="community">Hive Community</option>
+        </select>
+        <div id="daily-report-community-fields" class="daily-report-fields" hidden>
+          <label for="daily-report-community">Community ID</label>
+          <input id="daily-report-community" type="text" list="daily-report-community-list" placeholder="hive-123456" autocomplete="off" maxlength="24">
+          <datalist id="daily-report-community-list"></datalist>
+          <div class="daily-report-hint">Choose a subscribed community or enter its Hive ID. Respect its posting rules. Add meaningful personal commentary to full posts.</div>
+        </div>
+        <label for="daily-report-payout">Hive content rewards</label>
+        <select id="daily-report-payout">
+          <option value="standard">Standard (50% liquid / 50% Hive Power)</option>
+          <option value="power">100% Hive Power</option>
+          <option value="decline">Decline payout</option>
+        </select>
+        <div id="daily-report-beneficiary-section" class="daily-report-fields">
+          <label class="daily-report-check"><input id="daily-report-beneficiary" type="checkbox"> Add a reward beneficiary (optional)</label>
+          <div id="daily-report-beneficiary-fields" class="daily-report-fields" hidden>
+            <label for="daily-report-beneficiary-account">Hive account</label>
+            <input id="daily-report-beneficiary-account" type="text" placeholder="e.g. mydempire-reward" autocomplete="off" maxlength="17">
+            <label for="daily-report-beneficiary-percent">Beneficiary share of author rewards (%)</label>
+            <input id="daily-report-beneficiary-percent" type="number" min="1" max="100" step="1" value="10">
+            <div id="daily-report-beneficiary-hint" class="daily-report-hint"></div>
+          </div>
+        </div>
+        <div class="daily-report-hint">These choices affect Hive content payouts only, not your in-game EMP or AP. Beneficiary settings cannot be changed after publishing.</div>
+        <label class="daily-report-check"><input id="daily-report-remember" type="checkbox"> Remember these preferences in this browser</label>
+      </fieldset>
     </div>
     <div class="daily-empire-report-card">
-      <h3>Make It Your Own</h3>
-      <label for="daily-report-note">Add a personal message (optional)</label>
-      <textarea id="daily-report-note" class="daily-report-note" maxlength="400" placeholder="Share a thought about your empire..."></textarea>
-      <div class="daily-report-hint">Your message will be public on Hive. Up to 400 characters.</div>
+      <h3>Edit Your Report</h3>
+      <fieldset id="daily-report-editor" class="daily-report-settings daily-report-fields" disabled>
+        <label for="daily-report-title">Title</label>
+        <input id="daily-report-title" type="text" maxlength="200">
+        <label for="daily-report-note">Report text (Markdown)</label>
+        <textarea id="daily-report-note" class="daily-report-note" maxlength="6000" rows="9" placeholder="Edit your report and add your own thoughts..."></textarea>
+        <button id="daily-report-reset" class="daily-report-secondary" type="button">Restore generated report</button>
+      </fieldset>
+      <div class="daily-report-hint">Your report will be public on Hive. Keep the details accurate and add your own experiences. Your referral link and verification marker are appended automatically.</div>
       <a id="daily-report-referral" class="daily-report-referral" target="_blank" rel="noopener noreferrer"></a>
-      <div class="daily-report-hint">Your referral link will be included in your report.</div>
     </div>
+  </div>
+  <details id="daily-report-preview" class="daily-report-preview" open>
+    <summary>Report preview</summary>
+    <p id="daily-report-preview-destination" class="daily-report-hint"></p>
+    <strong id="daily-report-preview-title"></strong>
+    <pre id="daily-report-preview-text" aria-label="Exact report text">Preparing report...</pre>
+  </details>
+  <div class="daily-report-actions">
+    <button id="daily-empire-report-publish" class="primary-button" type="button" disabled>Publish on Hive + Claim Reward</button>
+    <div id="daily-empire-report-status" class="status-text" role="status" aria-live="polite">Loading report...</div>
   </div>
   <a id="daily-empire-report-hive-link" class="daily-empire-report-link" href="#" target="_blank" rel="noopener" hidden>View Report on Hive ↗</a>
 </section>
@@ -2542,70 +2601,139 @@ let seasonHistoryIndex = 0;
           statusEl.textContent = "Writ pack availability is temporarily unavailable.";
         }
       }
-      const dailyEmpireReportState = { report: null, publishing: false };
+      const dailyEmpireReportState = { report: null, publishing: false, initializedFor: "", pending: null };
+      const reportField = (id) => document.getElementById(id);
 
       function setDailyEmpireReportStatus(message) {
-        const status = document.getElementById("daily-empire-report-status");
+        const status = reportField("daily-empire-report-status");
         if (status) status.textContent = message;
       }
-     async function showDailyEmpireReportHiveLink(author, permlink) {
-  const hiveLink = document.getElementById(
-    "daily-empire-report-hive-link",
-  );
-  const cleanAuthor = String(author || "").trim();
-  const cleanPermlink = String(permlink || "").trim();
 
-  if (!hiveLink || !cleanAuthor || !cleanPermlink) {
-    return;
-  }
+      function readReportPreferences() {
+        return {
+          destination: reportField("daily-report-destination").value,
+          community: reportField("daily-report-community").value,
+          payout: reportField("daily-report-payout").value,
+          beneficiary: reportField("daily-report-beneficiary").checked,
+          account: reportField("daily-report-beneficiary-account").value,
+          percent: reportField("daily-report-beneficiary-percent").value,
+        };
+      }
 
-  hiveLink.href =
-    `https://peakd.com/hive-124838/@${cleanAuthor}/${cleanPermlink}`;
-  hiveLink.hidden = false;
-}
+      function readReportDraft() {
+        return { title: reportField("daily-report-title").value, text: reportField("daily-report-note").value };
+      }
+
+      function updateReportPreview() {
+        const report = dailyEmpireReportState.report;
+        if (!report) return;
+        const prefs = MDEReportPublishing.normalizePreferences(readReportPreferences());
+        const draft = readReportDraft();
+        reportField("daily-report-community-fields").hidden = prefs.destination !== "community";
+        if (prefs.destination === "community") void loadReportCommunities(report.username);
+        reportField("daily-report-beneficiary-section").hidden = prefs.payout === "decline";
+        reportField("daily-report-beneficiary-fields").hidden = !prefs.beneficiary;
+        reportField("daily-report-beneficiary-hint").textContent =
+          Number.isInteger(prefs.percent) && prefs.percent >= 1 && prefs.percent <= 100
+            ? prefs.percent + "% to the beneficiary · " + (100 - prefs.percent) + "% retained by you (author share)."
+            : "Enter a whole percentage from 1 to 100.";
+        const destination = prefs.destination === "snap" ? "Snaps" :
+          prefs.destination === "blog" ? "My Hive Blog" : (prefs.community || "Hive Community");
+        const payout = { standard: "Standard Hive payout", power: "100% Hive Power", decline: "Decline payout" }[prefs.payout];
+        const beneficiary = prefs.beneficiary ? " · Beneficiary: @" + (prefs.account || "not selected") + " (" + prefs.percent + "%)" : "";
+        reportField("daily-report-preview-destination").textContent = destination + " · " + payout + beneficiary;
+        reportField("daily-report-preview-title").textContent = draft.title.trim();
+        reportField("daily-report-preview-text").textContent = MDEReportPublishing.composeBody(report, draft.text);
+      }
+
+      function resetReportDraft() {
+        if (!dailyEmpireReportState.report) return;
+        const draft = MDEReportPublishing.defaultDraft(dailyEmpireReportState.report);
+        reportField("daily-report-title").value = draft.title;
+        reportField("daily-report-note").value = draft.text;
+        updateReportPreview();
+      }
+
+      function initializeReportEditor(report) {
+        const key = report.username + ":" + report.report_date;
+        if (dailyEmpireReportState.initializedFor === key) return;
+        dailyEmpireReportState.initializedFor = key;
+        dailyEmpireReportState.pending = null;
+        let saved = null;
+        try { saved = MDEReportPublishing.loadPreferences(window.localStorage, report.username); } catch (_) {}
+        const prefs = saved || MDEReportPublishing.DEFAULTS;
+        reportField("daily-report-destination").value = prefs.destination;
+        reportField("daily-report-community").value = prefs.community;
+        reportField("daily-report-payout").value = prefs.payout;
+        reportField("daily-report-beneficiary").checked = prefs.beneficiary;
+        reportField("daily-report-beneficiary-account").value = prefs.account;
+        reportField("daily-report-beneficiary-percent").value = Number.isFinite(prefs.percent) ? prefs.percent : 10;
+        reportField("daily-report-remember").checked = !!saved;
+        resetReportDraft();
+      }
+
+      function showDailyEmpireReportHiveLink(author, permlink, comment) {
+        const hiveLink = reportField("daily-empire-report-hive-link");
+        const url = MDEReportPublishing.postUrl(author, permlink, comment);
+        if (!hiveLink || !url) return;
+        hiveLink.href = url;
+        hiveLink.hidden = false;
+        // For newly published posts loaded later, resolve the actual category.
+        if (!comment && String(permlink).startsWith("mydempire-daily-report-")) {
+          hiveRpc("database_api.find_comments", { comments: [[author, permlink]] })
+            .then((result) => {
+              const found = result?.comments?.[0];
+              if (found?.author === author && found?.permlink === permlink &&
+                  dailyEmpireReportState.report?.claim?.hive_permlink === permlink) {
+                hiveLink.href = MDEReportPublishing.postUrl(author, permlink, found);
+              }
+            }).catch(() => {});
+        }
+      }
+
+      function updateReportControls() {
+        const { report, publishing, pending } = dailyEmpireReportState;
+        const canPublish = !!report && !report.claim && Array.isArray(report.activities) && !!report.activities.length &&
+          !(typeof IS_VISITOR_MODE !== "undefined" && IS_VISITOR_MODE);
+        reportField("daily-report-preview").hidden = !!report?.claim;
+        reportField("daily-report-settings").disabled = !canPublish || publishing || !!pending;
+        reportField("daily-report-editor").disabled = !canPublish || publishing || !!pending;
+        const button = reportField("daily-empire-report-publish");
+        button.disabled = !canPublish || publishing;
+        const apRange = report?.apReward === null ? "0–1" : "1";
+        button.textContent = report?.claim ? "Reward claimed" : publishing
+          ? "Publishing / verifying..." : pending ? "Retry reward verification"
+          : "Publish on Hive + Claim 1–5 EMP + " + apRange + " AP";
+      }
+
       function renderDailyEmpireReport(report) {
         dailyEmpireReportState.report = report;
-        const apRange = report.apReward === null ? '0–1' : '1';
+        const apRange = report.apReward === null ? "0–1" : "1";
         const rewardBadge = document.querySelector(".daily-empire-report-reward");
-        if (rewardBadge) rewardBadge.textContent = report.claim ? "Reward claimed" : `1–5 EMP · ${apRange} AP`;
-        const dateEl = document.getElementById("daily-empire-report-date");
-        const list = document.getElementById("daily-empire-report-activities");
-        const publish = document.getElementById("daily-empire-report-publish");
-        if (publish) publish.textContent = `Publish on Hive + Claim 1–5 EMP + ${apRange} AP`;
-        const hiveLink = document.getElementById("daily-empire-report-hive-link");
-        const referralLink = document.getElementById("daily-report-referral");
-        if (referralLink) {
-          const url = `https://mydempire.com/shop.html?ref=${encodeURIComponent(report.username)}`;
-          referralLink.href = url;
-          referralLink.textContent = url;
-        }
-        if (dateEl) dateEl.textContent = `Previous UTC day: ${report.report_date}`;
-        if (list) {
-          list.replaceChildren();
-          (report.activities || []).forEach((activity) => {
-            const item = document.createElement("li");
-            item.textContent = `${activity.activity_type}: ${activity.description}`;
-            list.appendChild(item);
-          });
-          if (!list.children.length) list.innerHTML = "<li>No important activity was recorded.</li>";
-        }
-                if (report.claim?.hive_author && report.claim?.hive_permlink) {
-          if (publish) publish.disabled = true;
-          void showDailyEmpireReportHiveLink(
-            report.claim.hive_author,
-            report.claim.hive_permlink,
-          );
-          setDailyEmpireReportStatus(
-            "Already published and credited.",
-          );
+        if (rewardBadge) rewardBadge.textContent = report.claim ? "Reward claimed" : ["1–5 EMP", apRange + " AP"].join(" · ");
+        const referralLink = reportField("daily-report-referral");
+        const url = MDEReportPublishing.referralFor(report.username);
+        referralLink.href = url;
+        referralLink.textContent = url;
+        reportField("daily-empire-report-date").textContent = "Previous UTC day: " + report.report_date;
+        const list = reportField("daily-empire-report-activities");
+        list.replaceChildren();
+        (report.activities || []).forEach((activity) => {
+          const item = document.createElement("li");
+          item.textContent = activity.activity_type + ": " + activity.description;
+          list.appendChild(item);
+        });
+        if (!list.children.length) list.innerHTML = "<li>No important activity was recorded.</li>";
+        initializeReportEditor(report);
+        updateReportPreview();
+        updateReportControls();
+        if (report.claim?.hive_author && report.claim?.hive_permlink) {
+          showDailyEmpireReportHiveLink(report.claim.hive_author, report.claim.hive_permlink);
+          setDailyEmpireReportStatus("Already published and credited.");
         } else if (!Array.isArray(report.activities) || report.activities.length === 0) {
-          if (publish) publish.disabled = true;
-          setDailyEmpireReportStatus(
-            "No game activity was recorded for the previous UTC day. EMP and AP are not available.",
-          );
-        } else if (publish) {
-          publish.disabled = false;
-          setDailyEmpireReportStatus("Ready to publish from your Hive account.");
+          setDailyEmpireReportStatus("No game activity was recorded for the previous UTC day. EMP and AP are not available.");
+        } else {
+          setDailyEmpireReportStatus("Ready to publish from your Hive account. Review the preview before publishing.");
         }
       }
 
@@ -2622,179 +2750,166 @@ let seasonHistoryIndex = 0;
 
       async function getLatestSnapsContainer() {
         const posts = await hiveRpc("condenser_api.get_discussions_by_blog", [{ tag: "peak.snaps", limit: 20 }]);
-        const authored = (posts || []).filter((post) => String(post.author).toLowerCase() === "peak.snaps");
-        const container = authored.find((post) => /snaps container/i.test(`${post.title || ""} ${post.body || ""}`)) || authored[0];
+        const container = (posts || []).find((post) => String(post.author).toLowerCase() === "peak.snaps" &&
+          /snaps container/i.test((post.title || "") + " " + (post.body || "")));
         if (!container?.permlink) throw new Error("The latest @peak.snaps Snaps Container could not be found.");
         return container;
       }
 
-function requestHiveComment(username, title, body, parent) {
-  return new Promise((resolve, reject) => {
-    if (!window.hive_keychain) {
-      return reject(new Error("Hive Keychain is not installed or enabled."));
-    }
-
-    const parentAuthor = String(parent?.author || "").trim().toLowerCase();
-    const parentPermlink = String(parent?.permlink || "").trim();
-
-    if (!parentAuthor || !parentPermlink) {
-      return reject(new Error("The latest @peak.snaps container is invalid."));
-    }
-
-    const permlink = `daily-empire-report-${dailyEmpireReportState.report.report_date}-${Math.random().toString(36).slice(2, 10)}`;
-    const metadata = {
-      app: "mydempire/1.0",
-      format: "markdown",
-      tags: ["mydempire", "dailyreport"],
-    };
-
-    const operation = [
-      "comment",
-      {
-        parent_author: parentAuthor,
-        parent_permlink: parentPermlink,
-        author: username,
-        permlink,
-        title,
-        body,
-        json_metadata: JSON.stringify(metadata),
-      },
-    ];
-
-    window.hive_keychain.requestBroadcast(
-      username,
-      [operation],
-      "Posting",
-      (response) => {
-        if (!response?.success) {
-          return reject(new Error(response?.message || "Hive publication was cancelled."));
+      async function loadReportCommunities(username) {
+        if (dailyEmpireReportState.communitiesFor === username) return;
+        dailyEmpireReportState.communitiesFor = username;
+        const list = reportField("daily-report-community-list");
+        list.replaceChildren();
+        try {
+          const subscriptions = await hiveRpc("bridge.list_all_subscriptions", { account: username });
+          if (!Array.isArray(subscriptions) || dailyEmpireReportState.report?.username !== username) return;
+          for (const entry of subscriptions) {
+            if (!Array.isArray(entry) || !/^hive-\d+$/.test(entry[0])) continue;
+            const option = document.createElement("option");
+            option.value = entry[0];
+            option.label = String(entry[1] || entry[0]);
+            list.appendChild(option);
+          }
+        } catch (_) {
+          // Manual community IDs remain usable when subscription lookup is unavailable.
         }
+      }
 
-        resolve({
-          permlink,
-          transactionId: response.result?.id || response.result?.tx_id || "",
+      async function validateHiveReportPreferences(prefs, username) {
+        if (prefs.destination === "community") {
+          const community = await hiveRpc("bridge.get_community", { name: prefs.community, observer: username });
+          if (community?.name !== prefs.community) throw new Error("Hive community not found. Check the community ID.");
+        }
+        if (prefs.beneficiary) {
+          const accounts = await hiveRpc("condenser_api.get_accounts", [[prefs.account]]);
+          if (!Array.isArray(accounts) || !accounts.some((account) => account.name === prefs.account)) {
+            throw new Error("Beneficiary Hive account not found.");
+          }
+        }
+      }
+
+      function requestHiveComment(username, operations) {
+        return new Promise((resolve, reject) => {
+          if (!window.hive_keychain) return reject(new Error("Hive Keychain is not installed or enabled."));
+          window.hive_keychain.requestBroadcast(username, operations, "Posting", (response) => {
+            if (!response?.success) return reject(new Error(response?.message || "Hive publication was cancelled."));
+            resolve(response.result);
+          });
         });
       }
-    );
-  });
-}
-      async function verifyDailyEmpireComment(username, permlink, marker) {
+
+      async function findDailyEmpireComment(username, permlink) {
+        const result = await hiveRpc("database_api.find_comments", { comments: [[username, permlink]] });
+        if (!Array.isArray(result?.comments)) throw new Error("Hive comment lookup is temporarily unavailable.");
+        return result.comments[0] || null;
+      }
+
+      async function verifyDailyEmpireComment(report, permlink) {
         for (let attempt = 0; attempt < 8; attempt += 1) {
-          const result = await hiveRpc("database_api.find_comments", {
-            comments: [[username, permlink]],
-          });
-          const comment = result?.comments?.[0];
-
-          if (
-            String(comment?.author).toLowerCase() === username.toLowerCase() &&
-            String(comment?.parent_author).toLowerCase() === "peak.snaps" &&
-            String(comment?.body || "").includes(marker)
-          ) {
-            return comment;
+          try {
+            const comment = await findDailyEmpireComment(report.username, permlink);
+            if (MDEReportPublishing.matchesPublication(comment, report, permlink)) return comment;
+          } catch (error) {
+            if (attempt === 7) throw error;
           }
-
-          await new Promise((resolve) => setTimeout(resolve, 1500));
+          if (attempt < 7) await new Promise((resolve) => setTimeout(resolve, 1500));
         }
-
-        throw new Error(
-          "Hive publication could not be verified yet. No EMP or AP was credited.",
-        );
+        throw new Error("Hive publication could not be verified yet. Please retry reward verification; do not publish again.");
       }
 
       async function publishDailyEmpireReport() {
-        if (dailyEmpireReportState.publishing || !dailyEmpireReportState.report) return;
+        const report = dailyEmpireReportState.report;
+        if (dailyEmpireReportState.publishing || !report || report.claim) return;
         if (typeof IS_VISITOR_MODE !== "undefined" && IS_VISITOR_MODE) {
           setDailyEmpireReportStatus("Visitor mode cannot publish or claim rewards.");
           return;
         }
-        if (
-          !Array.isArray(dailyEmpireReportState.report.activities) ||
-          dailyEmpireReportState.report.activities.length === 0
-        ) {
-          setDailyEmpireReportStatus(
-            "No game activity was recorded for the previous UTC day. EMP and AP are not available.",
-          );
+        if (!Array.isArray(report.activities) || !report.activities.length) {
+          setDailyEmpireReportStatus("No game activity was recorded for the previous UTC day. EMP and AP are not available.");
           return;
         }
         dailyEmpireReportState.publishing = true;
-        const button = document.getElementById("daily-empire-report-publish");
-        if (button) { button.disabled = true; button.textContent = "Waiting for Hive Keychain..."; }
+        updateReportControls();
+        const permlink = MDEReportPublishing.permlinkFor(report.report_date);
+        let storageWarning = "";
         try {
-          const report = dailyEmpireReportState.report;
-          const parent = await getLatestSnapsContainer();
-          const activityText = (report.activities || []).map((item) => `- ${item.activity_type}: ${item.description}`).join("\n") || "- No important activity recorded.";
-          const personalNote = String(document.getElementById("daily-report-note")?.value || "").trim().slice(0, 400);
-          const personalSection = personalNote ? `\n\n${personalNote}` : "";
-          const referralUrl = `https://mydempire.com/shop.html?ref=${encodeURIComponent(report.username)}`;
-          const body = `## MydEmpire Daily Empire Report\n\n**UTC date:** ${report.report_date}\n\n${activityText}${personalSection}\n\n🎮 Join my empire: ${referralUrl}\n\n#mydempire #hivegame #web3game #hive\n\n${report.marker}`;
-          const published = await requestHiveComment(report.username, `Daily Empire Report — ${report.report_date}`, body, parent);
-          setDailyEmpireReportStatus("Comment broadcast. Verifying it on Hive...");
-          const verified = await verifyDailyEmpireComment(report.username, published.permlink, report.marker);
-          const claimResponse = await fetch(apiUrl(`/player/${encodeURIComponent(report.username)}/daily-empire-report/claim`), {
+          setDailyEmpireReportStatus("Checking for an existing report on Hive...");
+          let verified = await findDailyEmpireComment(report.username, permlink);
+          if (verified && !MDEReportPublishing.matchesPublication(verified, report, permlink)) {
+            throw new Error("This report's Hive permlink is already occupied by unrelated content. Contact support; no new post was created.");
+          }
+          if (!verified && !dailyEmpireReportState.pending) {
+            const prefs = MDEReportPublishing.validatePreferences(readReportPreferences(), report.username);
+            const draft = readReportDraft();
+            const remember = reportField("daily-report-remember").checked;
+            await validateHiveReportPreferences(prefs, report.username);
+            const parent = prefs.destination === "snap" ? await getLatestSnapsContainer() : null;
+            const operations = MDEReportPublishing.buildOperations(report, draft, prefs, parent);
+            setDailyEmpireReportStatus("Confirm the publication and Hive payout settings in Hive Keychain...");
+            await requestHiveComment(report.username, operations);
+            // A successful broadcast is never repeated on verification failure.
+            dailyEmpireReportState.pending = permlink;
+            try {
+              if (!MDEReportPublishing.savePreferences(window.localStorage, report.username, prefs, remember)) {
+                storageWarning = " Publishing preferences could not be saved in this browser.";
+              }
+            } catch (_) { storageWarning = " Publishing preferences could not be saved in this browser."; }
+          } else if (verified) {
+            dailyEmpireReportState.pending = permlink;
+          }
+          setDailyEmpireReportStatus("Checking the publication on Hive and claiming the existing game reward...");
+          verified = verified || await verifyDailyEmpireComment(report, permlink);
+          const claimResponse = await fetch(apiUrl("/player/" + encodeURIComponent(report.username) + "/daily-empire-report/claim"), {
             method: "POST",
             headers: getActorHeaders(),
             body: JSON.stringify({ reportDate: report.report_date, hiveAuthor: verified.author, hivePermlink: verified.permlink }),
           });
-            const claim = await claimResponse.json();
+          const claim = await claimResponse.json();
           if (!claimResponse.ok || !claim.success) {
-            throw new Error(
-              claim.error ||
-                "Hive was verified, but the EMP and AP rewards could not be credited.",
-            );
+            throw new Error(claim.error || "Hive was verified, but the EMP and AP rewards could not be credited.");
           }
 
           report.claim = {
-            hive_author: verified.author,
-            hive_permlink: verified.permlink,
+            hive_author: claim.hiveAuthor || verified.author,
+            hive_permlink: claim.hivePermlink || verified.permlink,
           };
+          dailyEmpireReportState.pending = null;
           renderDailyEmpireReport(report);
-
+          showDailyEmpireReportHiveLink(report.claim.hive_author, report.claim.hive_permlink,
+            report.claim.hive_permlink === verified.permlink ? verified : null);
           const empReward = Number(claim.amount ?? 0);
-          const apReward = Number(claim.apAmount ?? 1);
-
-          setDailyEmpireReportStatus(
-            claim.duplicate
-              ? "Daily Empire Report reward was already claimed."
-              : `Verified on Hive. ${empReward} EMP + ${apReward} AP credited.`,
-          );
-
-          await Promise.allSettled([
-            loadDashboardSummary(),
-            loadDashboardActivityWheelStrip(),
-          ]);
-
-                    await showDailyEmpireReportHiveLink(
-            verified.author,
-            verified.permlink,
-          );
-                } catch (error) {
-          setDailyEmpireReportStatus(
-            error.message ||
-              "Daily Empire Report publication failed. No EMP or AP was credited.",
-          );
-          if (button) {
-            button.disabled = false;
-            button.textContent = `Publish on Hive + Claim 1–5 EMP + ${dailyEmpireReportState.report.apReward === null ? '0–1' : '1'} AP`;
-          }
+          const apReward = Number(claim.apAmount ?? 0);
+          setDailyEmpireReportStatus((claim.duplicate
+            ? "Daily Empire Report reward was already claimed."
+            : "Verified on Hive. " + empReward + " EMP + " + apReward + " AP credited.") + storageWarning);
+          await Promise.allSettled([loadDashboardSummary(), loadDashboardActivityWheelStrip()]);
+        } catch (error) {
+          setDailyEmpireReportStatus((error.message || "Daily Empire Report publication failed.") +
+            (dailyEmpireReportState.pending ? " Your publication may already be on Hive. Use Retry reward verification." : "") + storageWarning);
         } finally {
           dailyEmpireReportState.publishing = false;
+          updateReportControls();
         }
       }
 
       async function loadDailyEmpireReport() {
-        setDailyEmpireReportStatus("");
+        setDailyEmpireReportStatus("Loading report...");
         try {
-          const response = await fetch(apiUrl(`/player/${encodeURIComponent(PLAYER_USERNAME)}/daily-empire-report`));
+          const response = await fetch(apiUrl("/player/" + encodeURIComponent(PLAYER_USERNAME) + "/daily-empire-report"), { headers: getActorHeaders() });
           const data = await response.json();
           if (!response.ok || !data.success) throw new Error(data.error || "Failed to load Daily Empire Report.");
           renderDailyEmpireReport(data.report);
-          setDailyEmpireReportStatus("");
         } catch (error) {
           setDailyEmpireReportStatus(error.message || "Failed to load Daily Empire Report.");
         }
       }
 
-      document.getElementById("daily-empire-report-publish")?.addEventListener("click", publishDailyEmpireReport);
+      reportField("daily-empire-report-publish")?.addEventListener("click", publishDailyEmpireReport);
+      reportField("daily-report-settings")?.addEventListener("input", updateReportPreview);
+      reportField("daily-report-settings")?.addEventListener("change", updateReportPreview);
+      reportField("daily-report-editor")?.addEventListener("input", updateReportPreview);
+      reportField("daily-report-reset")?.addEventListener("click", resetReportDraft);
       async function loadDashboardActivityWheelStrip() {
   const strip = document.getElementById("dashboard-activity-wheel-strip");
   if (!strip) return;
