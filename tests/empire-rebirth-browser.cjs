@@ -11,7 +11,7 @@ const R={
 for(const width of [390,1280]){
  const page=await browser.newPage({viewport:{width,height:900}});
  const errors=[];page.on("pageerror",e=>errors.push(e.message));
- const event={phase:"ACTIVE",server_time:"2027-01-03T10:00:00Z",daily_cap:70,event_cap:490,activities:R.ACTIVITIES,milestones:R.MILESTONES,community_re:2900,prizes:R.PRIZES.map((p,i)=>({...p,district:R.DISTRICTS[i],progress:Math.min(1200,Math.max(0,2900-i*1200)),unlocked:2900>=p.re})),eligible_count:1,payouts:[],proof:null};
+ const event={phase:"ACTIVE",server_time:"2027-01-03T10:00:00Z",daily_cap:70,event_cap:490,activities:R.ACTIVITIES,milestones:R.MILESTONES,community_re:2900,prizes:R.PRIZES.map((p,i)=>({...p,district:R.DISTRICTS[i],progress:Math.min(1200,Math.max(0,2900-i*1200)),unlocked:2900>=p.re})),eligible_count:1,consolation_hive:3,payouts:[],proof:null};
  await page.route("**/*",async route=>{
   const u=new URL(route.request().url());const fulfill=(body,type="text/plain")=>route.fulfill({body,contentType:type,status:200,headers:{"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization,content-type"}});
   if(route.request().method()==="OPTIONS")return route.fulfill({status:204,headers:{"Access-Control-Allow-Origin":"*","Access-Control-Allow-Headers":"authorization,content-type","Access-Control-Allow-Methods":"GET,OPTIONS"}});
@@ -55,11 +55,14 @@ for(const width of [390,1280]){
  assert.equal(await page.getByRole("link",{name:"Daily Empire Report",exact:true}).getAttribute("href"),"player-dashboard.html#daily-empire-report");
  assert.equal(await page.getByText("you do not need to complete every activity",{exact:false}).count(),1);
  assert.equal(await page.getByText("350 total event RE required",{exact:false}).count(),1);
+ assert.equal(await page.getByText("Every remaining eligible player receives 3 HIVE",{exact:false}).count(),1);
  assert.equal(await page.locator("#rb-register").isDisabled(),true);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth<=innerWidth),true);
- event.phase="CLOSED";event.proof={block:{number:50,id:"a".repeat(40),time:"2027-01-08T13:00:00Z"},winners:[{label:"15 HIVE",username:"alice",key:"HIVE_15"}],ranking:[],eligible_players:["alice"]};event.payouts=[{reward_key:"HIVE_15",status:"PAID"}];
+ event.phase="CLOSED";event.proof={block:{number:50,id:"a".repeat(40),time:"2027-01-08T13:00:00Z"},winners:[{label:"15 HIVE",username:"alice",key:"HIVE_15"},{label:"3 HIVE — guaranteed draw prize",username:"bob",key:"HIVE_CONSOLATION"},{label:"3 HIVE — guaranteed draw prize",username:"carol",key:"HIVE_CONSOLATION"}],ranking:[],eligible_players:["alice","bob","carol"]};event.payouts=[{username:"alice",reward_key:"HIVE_15",status:"PAID"},{username:"bob",reward_key:"HIVE_CONSOLATION",status:"PAID"},{username:"carol",reward_key:"HIVE_CONSOLATION",status:"PENDING"}];
  await page.evaluate(e=>window.dispatchEvent(new CustomEvent("rebirth-state",{detail:e})),event);
  await page.getByText("15 HIVE — @alice",{exact:true}).waitFor();
+ assert.equal(await page.locator("#rb-draw .live-line").filter({hasText:"@bob"}).locator("strong").textContent(),"PAID");
+ assert.equal(await page.locator("#rb-draw .live-line").filter({hasText:"@carol"}).locator("strong").textContent(),"PENDING");
  assert.equal(errors.length,0,errors.join(";"));
  console.log("PASS mocked dashboard and draw proof, viewport",width);
  await page.close();

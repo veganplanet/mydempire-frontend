@@ -19,16 +19,17 @@
     for(const m of event.milestones)ml.append(line(m.re+" total RE",m.emp+" EMP · "+m.ap+" AP"+(m.smp?" · 1 SMP":"")+(m.fragment?" · 1 Fragment":"")));
     milestones.replaceChildren(make("h3","Personal milestone rewards — entire event"),make("p","Milestones use your total RE accumulated throughout 1–7 January 2027 (UTC), not your daily RE. Only the highest milestone achieved is awarded automatically after closure; rewards are not cumulative."),ml);
     const draw=byId("rb-draw");
-    draw.replaceChildren(make("h3","Verifiable Hive draw"),make("p","8 January 2027, 13:00 UTC • 350 total event RE required • one equal entry per eligible player • maximum one prize."));
+    draw.replaceChildren(make("h3","Verifiable Hive draw"),make("p","8 January 2027, 13:00 UTC • 350 total event RE required • one equal entry per eligible player • exactly one prize per eligible player."));
     draw.append(make("p","The first irreversible Hive block at or after the scheduled time seeds SHA-256(block ID:username). Ascending hash order wins the unlocked prizes, highest prize first."));
+    if(event.consolation_hive)draw.append(make("p","Every remaining eligible player receives "+event.consolation_hive+" HIVE, even if fewer than five major prizes are unlocked."));
     if(event.frozen_eligible_players){
       const frozen=make("details");frozen.append(make("summary","Frozen eligible list ("+event.frozen_eligible_players.length+" players)"),make("p","Frozen at "+new Date(event.closed_at).toUTCString()),make("pre",event.frozen_eligible_players.map(u=>"@"+u).join("\n")||"No eligible players","proof-code"));draw.append(frozen);
     }
     if(event.hive_prize_source)draw.append(make("p","HIVE prizes are paid from @"+event.hive_prize_source+"."));
     if(event.proof){const proof=event.proof;draw.append(make("p","Hive block #"+proof.block.number+" • "+proof.block.id+" • "+proof.block.time));
       const winners=make("div",undefined,"live-list");
-      for(const w of proof.winners){const payout=event.payouts.find(p=>p.reward_key===w.key);winners.append(line(w.label+" — @"+w.username,payout?.status||"PENDING",payout?.status==="PAID"));}
-      if(!proof.winners.length)winners.append(make("p","No unlocked prizes or eligible players."));
+      for(const w of proof.winners){const payout=event.payouts.find(p=>p.reward_key===w.key&&p.username===w.username);winners.append(line(w.label+" — @"+w.username,payout?.status||"PENDING",payout?.status==="PAID"));}
+      if(!proof.winners.length)winners.append(make("p","No eligible players."));
       const details=make("details");details.append(make("summary","Full public verification record"),make("pre",JSON.stringify(proof,null,2),"proof-code"));draw.append(winners,details);
     }else draw.append(make("p","Draw results appear after the scheduled Hive block becomes irreversible."));
     const personal=byId("rb-personal"),activity=byId("rb-activities");
