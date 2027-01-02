@@ -4395,7 +4395,10 @@ ${netOperationEmpResult >= 0 ? "+" : ""}${netOperationEmpResult.toFixed(3)} EMP
     return null;
   }
 
-  return `https://peakd.com/hive-124838/@${cleanAuthor}/${cleanPermlink}`;
+  const target = `@${encodeURIComponent(cleanAuthor)}/${encodeURIComponent(cleanPermlink)}`;
+  return cleanPermlink.startsWith("mydempire-daily-report-")
+    ? `https://peakd.com/${target}`
+    : `https://peakd.com/hive-124838/${target}`;
 }
 
 
