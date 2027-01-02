@@ -12,8 +12,8 @@
   }
   function render(){
     const s=data.settings;
-    el("phase").textContent=data.active?"Active":s.enabled?"Scheduled for "+new Date(s.starts_at).toISOString().replace("T"," ").slice(0,16)+" UTC":"Disabled — no player-facing Bingo; existing AP unchanged.";
-    el("enable").checked=s.enabled; el("pack").value=s.pack_ap;el("vote").value=s.vote_ap;
+    el("phase").textContent=data.active?"Active":s.enabled?"Scheduled for "+new Date(s.starts_at).toISOString().replace("T"," ").slice(0,16)+" UTC":"Disabled — no player-facing Bingo.";
+    el("enable").checked=s.enabled;
     s.rewards.forEach((r,i)=>el("reward-"+i).value=r);
     el("catalog").replaceChildren(...data.catalog.map(item=>{
       const row=node("tr"), enabled=node("input"), pct=node("input");
@@ -43,7 +43,7 @@
   }
   function inputs(){
     const value=id=>Number(el(id).value);
-    return {enabled:el("enable").checked,pack_ap:value("pack"),vote_ap:value("vote"),rewards:names.map((_,i)=>value("reward-"+i)),
+    return {enabled:el("enable").checked,rewards:names.map((_,i)=>value("reward-"+i)),
       disabled_activities:Array.from(el("catalog").querySelectorAll("input[data-key]")).filter(e=>!e.checked).map(e=>e.dataset.key),
       target_percent:Object.fromEntries(Array.from(el("catalog").querySelectorAll("input[data-target]")).map(e=>[e.dataset.target,Number(e.value)]))};
   }
@@ -58,11 +58,19 @@
   el("form").onsubmit=async e=>{
     e.preventDefault();if(busy||!data)return;
     const next=inputs();
-    if(next.enabled&&!data.settings.enabled&&!confirm("Schedule Imperial Bingo and the Pack / Culture AP changes for the next full Monday UTC cycle? This will not start before 11 January 2027."))return;
+    if(next.enabled&&!data.settings.enabled&&!confirm("Schedule Imperial Bingo for the next full Monday UTC cycle? This will not start before 11 January 2027."))return;
     busy=true;el("save").disabled=true;
     try{await request("/settings",{method:"POST",body:JSON.stringify(next)});busy=false;await load("Settings saved.");}
     catch(e){el("status").textContent=e.message;busy=false;el("save").disabled=false;}
   };
   new MutationObserver(()=>{if(root.classList.contains("active"))load();}).observe(root,{attributes:true,attributeFilter:["class"]});
   if(root.classList.contains("active"))load();
+  const apPanel=document.querySelector('[data-admin-panel="activity-wheel"]');
+  const apForm=document.getElementById("ib-ap-form"),apSave=document.getElementById("ib-ap-save"),apStatus=document.getElementById("ib-ap-status");
+  let apBusy=false;
+  async function apRequest(opts={}){const r=await fetch(api+"/admin/activity-ap",{...opts,cache:"no-store",headers:{"Content-Type":"application/json"}});const d=await r.json();if(!r.ok||!d.success)throw Error(d.error||"AP settings unavailable.");return d;}
+  async function loadAp(){if(apBusy)return;apBusy=true;apSave.disabled=true;try{const d=await apRequest();el("pack").value=d.pack_ap;el("vote").value=d.vote_ap;apStatus.textContent="Activity AP settings loaded.";apSave.disabled=false;}catch(e){apStatus.textContent=e.message;}finally{apBusy=false;}}
+  apForm.onsubmit=async e=>{e.preventDefault();if(apBusy)return;apBusy=true;apSave.disabled=true;try{await apRequest({method:"POST",body:JSON.stringify({pack_ap:Number(el("pack").value),vote_ap:Number(el("vote").value)})});apStatus.textContent="Activity AP settings saved.";}catch(e){apStatus.textContent=e.message;}finally{apBusy=false;apSave.disabled=false;}};
+  new MutationObserver(()=>{if(apPanel.classList.contains("active"))loadAp();}).observe(apPanel,{attributes:true,attributeFilter:["class"]});
+  if(apPanel.classList.contains("active"))loadAp();
 })();

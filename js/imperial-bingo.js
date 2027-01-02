@@ -25,7 +25,7 @@
     try{
       const data=await request("/status");active=data.active===true;
       el("tabs").hidden=!active;
-      el("vote-ap").hidden=!active||data.vote_ap<=0;
+      el("vote-ap").hidden=data.vote_ap<=0;
       el("vote-ap").textContent="Your first valid Empire Culture vote each UTC week earns "+fmt(data.vote_ap)+" AP.";
       if(!active){generation++;select(false);el("boards").replaceChildren();}
     }catch(_){

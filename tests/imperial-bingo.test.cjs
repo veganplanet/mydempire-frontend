@@ -22,4 +22,9 @@ test("Admin activation is unchecked and explicitly confirmed; AP dynamic display
  assert.match(codex,/id="codex-pack-ap">8 per pack/);
  assert.match(codex,/imperial-bingo\/status/);
  assert.match(wheel,/d\.pack_ap\+" AP per pack"/);
+ assert.match(wheel,/if\(d.active\)sources.push/);
+ assert.match(codex,/hidden=!d.active/);
+ assert.match(admin,/data-admin-panel="activity-wheel">[\s\S]*?id="ib-ap-form"/);
+ assert.match(js,/\/admin\/activity-ap/);
+ assert.doesNotMatch(admin,/Enable Imperial Bingo and associated AP changes/);
 });

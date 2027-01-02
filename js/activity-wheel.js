@@ -360,9 +360,10 @@
     try {
       const r=await fetch(getApiBase()+"/imperial-bingo/status",{cache:"no-store"});
       const d=await r.json();
-      if(r.ok&&d.success&&d.active&&Number.isInteger(d.pack_ap)&&Number.isInteger(d.vote_ap)){
+      if(r.ok&&d.success&&Number.isInteger(d.pack_ap)&&Number.isInteger(d.vote_ap)){
         sources=ACTIVITY_SOURCES.map(([name,ap])=>[name,name==="Open Pack"?d.pack_ap+" AP per pack":ap]);
-        sources.push(["Empire Culture Vote",d.vote_ap+" AP/week"],["Imperial Bingo","Milestone AP"]);
+        if(d.vote_ap>0)sources.push(["Empire Culture Vote",d.vote_ap+" AP/week"]);
+        if(d.active)sources.push(["Imperial Bingo","Milestone AP"]);
       }
     } catch (_) { /* older backend: preserve existing rules */ }
     list.innerHTML = sources.map(
