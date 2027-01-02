@@ -52,7 +52,7 @@
       const v=card(p.district,fmt(p.progress)+" / 1,200 RE",p.label+" · "+(p.unlocked?"Unlocked":"Locked"));
       const meter=node("progress");meter.max=1200;meter.value=p.progress;meter.style.width="100%";meter.setAttribute("aria-label",p.district+" RE");v.append(meter);return v;
     }));
-    const draw=el("draw");draw.replaceChildren(node("p","350 RE minimum · one equal entry per player · one prize maximum."));
+    const draw=el("draw");draw.replaceChildren(node("p","350 RE minimum · one equal entry per player · one prize guaranteed (3 HIVE if no unlocked major prize)."));
     if(e.frozen_eligible_players!==null&&e.frozen_eligible_players!==undefined){
       const details=node("details");details.append(node("summary","Frozen eligible list ("+e.frozen_eligible_players.length+")"),node("p","Frozen "+utc(e.closed_at)),node("p",e.frozen_eligible_players.map(u=>"@"+u).join(", ")||"No eligible players"));draw.append(details);
     }
@@ -61,8 +61,8 @@
       const details=node("details");const pre=node("pre",JSON.stringify(e.proof,null,2));pre.style.cssText="max-height:360px;overflow:auto;white-space:pre-wrap;overflow-wrap:anywhere";details.append(node("summary","Full verifiable Hive draw record"),pre);draw.append(details);
     }else draw.append(node("p","Draw proof will be published after the scheduled irreversible Hive block."));
     const liabilities=el("liabilities");
-    liabilities.replaceChildren(...[["EMP","emp"],["AP","ap"],["SMP","smp"],["Fragments","fragment"]].map(([label,k])=>card("Earned "+label,fmt(data.personal_totals[k]),"Outstanding: "+fmt(data.personal_outstanding[k]))),card("Unlocked HIVE prizes",fmt(data.hive_unlocked)+" HIVE"),card("HIVE pending / paid",fmt(data.hive_outstanding)+" / "+fmt(data.hive_paid),"Actual draw payouts"));
-    el("wallet").textContent="HIVE prize source: @"+data.hive_source+" · "+(data.hive_key_configured?"Signing key configured (authority checked before transfer)":"Signing key not configured")+" · Check wallet funding, up to 8 HIVE.";
+    liabilities.replaceChildren(...[["EMP","emp"],["AP","ap"],["SMP","smp"],["Fragments","fragment"]].map(([label,k])=>card("Earned "+label,fmt(data.personal_totals[k]),"Outstanding: "+fmt(data.personal_outstanding[k]))),card("Unlocked major HIVE prizes",fmt(data.hive_unlocked)+" HIVE"),card("Guaranteed 3 HIVE prizes",fmt(data.projected_consolation_count)+" players",fmt(data.projected_consolation_hive)+" HIVE at current standings"),card("Projected total HIVE",fmt(data.projected_hive_total)+" HIVE"),card("Maximum HIVE reserve",fmt(data.max_hive_reserve)+" HIVE","Current registered population"),card("HIVE pending / paid",fmt(data.hive_outstanding)+" / "+fmt(data.hive_paid),"Actual draw payouts"));
+    el("wallet").textContent="HIVE prize source: @"+data.hive_source+" · "+(data.hive_key_configured?"Signing key configured (authority checked before transfer)":"Signing key not configured")+" · Ensure sufficient liquid HIVE; current maximum reserve "+fmt(data.max_hive_reserve)+" HIVE.";
     const rewardRows=el("rewards");
     if(data.rewards.length)rewardRows.replaceChildren(...data.rewards.map(r=>row(["@"+r.username,rewardLabel(r),r.status,[r.tx_id,r.last_error].filter(Boolean).join(" — ")||"—",utc(r.paid_at)])));
     else empty(rewardRows,5,"No payout records yet. Earned personal rewards become due at closure.");
