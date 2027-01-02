@@ -352,11 +352,20 @@
     });
   }
 
-  function renderActivitySources() {
+  async function renderActivitySources() {
     const list = document.getElementById("activity-source-list");
     if (!list) return;
 
-    list.innerHTML = ACTIVITY_SOURCES.map(
+    let sources=ACTIVITY_SOURCES;
+    try {
+      const r=await fetch(getApiBase()+"/imperial-bingo/status",{cache:"no-store"});
+      const d=await r.json();
+      if(r.ok&&d.success&&d.active&&Number.isInteger(d.pack_ap)&&Number.isInteger(d.vote_ap)){
+        sources=ACTIVITY_SOURCES.map(([name,ap])=>[name,name==="Open Pack"?d.pack_ap+" AP per pack":ap]);
+        sources.push(["Empire Culture Vote",d.vote_ap+" AP/week"],["Imperial Bingo","Milestone AP"]);
+      }
+    } catch (_) { /* older backend: preserve existing rules */ }
+    list.innerHTML = sources.map(
       ([name, ap]) => `
         <div class="activity-source-row">
           <span>${name}</span>

@@ -647,6 +647,7 @@
               <button class="admin-tab-btn" type="button" data-admin-tab="seasons">Seasons &amp; referrals</button>
               <button class="admin-tab-btn" type="button" data-admin-tab="trade-fair">Trade Fair</button>
               <button class="admin-tab-btn" type="button" data-admin-tab="empire-rebirth">Empire Rebirth 2027</button>
+              <button class="admin-tab-btn" type="button" data-admin-tab="imperial-bingo">Imperial Bingo</button>
               <button type="button" data-event="christmas-2026">Christmas Bonanza</button>
               <button type="button" data-event="diwali-controls">Diwali Festival</button>
             </div>
@@ -3364,6 +3365,36 @@ forkyishere,529"
               </div>
             </div>
           </div>
+        </div>
+      </div>
+      <div class="admin-tab-panel" data-admin-panel="imperial-bingo">
+        <div class="section">
+          <h2>Imperial Bingo — Controls</h2>
+          <p id="ib-admin-phase">Loading…</p>
+          <p class="small">Disabled by default. Manual enable schedules the next full Monday UTC cycle, no earlier than 11 January 2027. Existing Pack Opening AP and voting remain unchanged until that cycle starts. Current issued boards retain their targets and milestone rewards; activity settings affect new boards.</p>
+          <button id="ib-admin-refresh" type="button">Refresh</button>
+          <p id="ib-admin-status" role="status"></p>
+          <form id="ib-admin-form">
+            <div class="row"><label><input id="ib-admin-enable" type="checkbox"> Enable Imperial Bingo and associated AP changes</label></div>
+            <div class="row">
+              <label>Pack Opening AP <input id="ib-admin-pack" type="number" min="0" max="100" value="6" required></label>
+              <label>Weekly Culture Vote AP <input id="ib-admin-vote" type="number" min="0" max="100" value="1" required></label>
+            </div>
+            <div class="row">
+              <label>First Bingo AP <input id="ib-admin-reward-0" type="number" min="0" max="100" value="2" required></label>
+              <label>Double Bingo AP <input id="ib-admin-reward-1" type="number" min="0" max="100" value="3" required></label>
+              <label>Triple Bingo AP <input id="ib-admin-reward-2" type="number" min="0" max="100" value="5" required></label>
+              <label>Blackout AP <input id="ib-admin-reward-3" type="number" min="0" max="100" value="10" required></label>
+            </div>
+            <h3>Activity bank and target adjustment</h3>
+            <p class="small">100% = evidence-based personalized target. Eligibility and capacity caps always apply. Pack Opening is reserved in one corner.</p>
+            <div style="overflow-x:auto"><table><thead><tr><th>Activity</th><th>Enabled</th><th>Target %</th></tr></thead><tbody id="ib-admin-catalog"></tbody></table></div>
+            <button id="ib-admin-save" type="submit" class="primary" disabled>Save settings</button>
+          </form>
+        </div>
+        <div class="section"><h2>Private player boards and rewards</h2><input id="ib-admin-search" type="search" placeholder="Search username" aria-label="Search Bingo players">
+          <div style="overflow-x:auto"><table><thead><tr><th>Player</th><th>Week UTC</th><th>Milestones claimed</th><th>AP claimed</th><th>Blackout claimed</th><th>Details</th></tr></thead><tbody id="ib-admin-players"></tbody></table></div>
+          <div id="ib-admin-detail"></div>
         </div>
       </div>
       <div class="admin-tab-panel" data-admin-panel="empire-rebirth">
@@ -12341,5 +12372,6 @@ document.addEventListener("DOMContentLoaded", loadDiwaliAdminSettings);
 <script src="js/admin-voice.js?v=2"></script>
 <script src="js/admin-player-hive-wallets.js?v=1"></script>
 <script src="js/admin-empire-rebirth.js?v=20261228"></script>
+<script src="js/admin-imperial-bingo.js?v=20270102"></script>
   </body>
 </html>
