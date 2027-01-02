@@ -117,7 +117,8 @@
       .foundry-recipe-grid button:disabled + .foundry-craft-status { color: #913b18; }
       .foundry-recipe-grid .foundry-b3-card { border-top: 5px solid #8756de; background: linear-gradient(#f7f3ff, white); }
     </style>
-  </head>
+  <link rel="stylesheet" href="imperial-bingo.css?v=20270102">
+</head>
 
   <body class="player-dashboard-page empire-hub-wide">
     <div id="mde-navbar"></div>
@@ -870,6 +871,13 @@
 </section>
 
    <section id="culture-panel" class="hub-panel" style="display: none;">
+  <div id="bingo-tabs" class="ib-tabs" role="tablist" aria-label="Empire Culture" hidden>
+    <button type="button" role="tab" id="bingo-tab-vote" aria-controls="bingo-voting" aria-selected="true">Factory Spotlight</button>
+    <button type="button" role="tab" id="bingo-tab-bingo" aria-controls="bingo-view" aria-selected="false" tabindex="-1">Imperial Bingo</button>
+  </div>
+  <div id="bingo-voting" role="tabpanel" aria-labelledby="bingo-tab-vote">
+  <p id="bingo-vote-ap" hidden></p>
+
 
   <div
     style="
@@ -1214,6 +1222,13 @@
 
     
 
+</div>
+  <div id="bingo-view" role="tabpanel" aria-labelledby="bingo-tab-bingo" hidden>
+    <div class="ib-hero"><h2>Imperial Bingo</h2><p>Complete your private weekly challenges to earn AP. Every player can claim each milestone. Open one Genesis Pack to unlock Imperial Blackout.</p></div>
+    <p id="bingo-status" role="status" aria-live="polite"></p>
+    <button type="button" id="bingo-refresh" class="ib-primary">Refresh progress</button>
+    <div id="bingo-boards"></div>
+  </div>
 </section>
 
 <section id="foundry-panel" class="hub-panel" style="display:none;">
@@ -6288,7 +6303,7 @@ if (initialTab === "management") {
 </script>
     <script src="js/navbar.js"></script>
 <script src="js/notifications.js"></script>
-<script src="js/activity-wheel.js?v=20261214-league-pages"></script>
+<script src="js/activity-wheel.js?v=20270102-bingo"></script>
 <script src="js/imperial-bank.js?v=20261226-chance-nowrap"></script>
 
 <style>
@@ -7644,5 +7659,6 @@ if (initialTab === "management") {
   else initialise();
 })();
 </script>
-  </body>
+  <script src="js/imperial-bingo.js?v=20270102"></script>
+</body>
 </html>

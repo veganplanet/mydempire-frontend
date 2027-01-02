@@ -470,8 +470,10 @@
             <tbody>
               <tr>
                 <td>Open Pack</td>
-                <td>8 per pack</td>
+                <td id="codex-pack-ap">8 per pack</td>
               </tr>
+              <tr id="codex-culture-ap" hidden><td>Empire Culture Vote</td><td id="codex-vote-value"></td></tr>
+              <tr id="codex-bingo-ap" hidden><td>Imperial Bingo</td><td>Weekly milestone AP; view your board under Empire Culture.</td></tr>
               <tr>
                 <td>Build / Upgrade Factory</td>
                 <td>2 / 3</td>
@@ -712,5 +714,8 @@
     </script>
     <script src="js/navbar.js"></script>
     <script src="js/notifications.js"></script>
-  </body>
+  <script>
+(async()=>{try{const api=/^(localhost|127\.0\.0\.1)$/.test(location.hostname)?"http://localhost:10000":"https://mydempire-backend-1.onrender.com";const r=await fetch(api+"/imperial-bingo/status",{cache:"no-store"});const d=await r.json();if(r.ok&&d.success&&d.active){document.getElementById("codex-pack-ap").textContent=d.pack_ap+" per pack";document.getElementById("codex-vote-value").textContent=d.vote_ap+" per UTC week (first valid vote)";document.getElementById("codex-culture-ap").hidden=false;document.getElementById("codex-bingo-ap").hidden=false;}}catch(_){} })();
+</script>
+</body>
 </html>

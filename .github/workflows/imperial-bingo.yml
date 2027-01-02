@@ -1,0 +1,21 @@
+name: Imperial Bingo frontend checks
+on:
+  pull_request:
+    paths:
+      - 'empire-hub.html'
+      - 'admin-dashboard.html'
+      - 'codex.html'
+      - 'imperial-bingo.css'
+      - 'js/*imperial-bingo.js'
+      - 'js/activity-wheel.js'
+      - 'tests/imperial-bingo.test.cjs'
+      - '.github/workflows/imperial-bingo.yml'
+jobs:
+  test:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - run: node --check js/imperial-bingo.js && node --check js/admin-imperial-bingo.js && node --check js/activity-wheel.js && node --test tests/imperial-bingo.test.cjs
